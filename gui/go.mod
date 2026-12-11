@@ -1,6 +1,6 @@
 module github.com/CharlyCeballos/soundsync/gui
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/CharlyCeballos/soundsync v0.0.0
