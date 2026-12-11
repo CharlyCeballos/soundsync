@@ -183,6 +183,10 @@ func Write(w io.Writer, f Format, rows []Row) error {
 }
 
 func writeCSV(w io.Writer, rows []Row) error {
+	// UTF-8 BOM so Excel on Windows decodes accents and emojis as UTF-8 (todo R.10).
+	if _, err := io.WriteString(w, "\xef\xbb\xbf"); err != nil {
+		return err
+	}
 	cw := csv.NewWriter(w)
 	cw.Write(header)
 	for _, r := range rows {

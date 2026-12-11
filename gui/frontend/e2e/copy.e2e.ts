@@ -52,7 +52,8 @@ test("copies two playlists, keeping each brand in its own view", async ({ page, 
   await expect(saved).toBeVisible();
   const reportPath = (await saved.innerText()).replace(/^Saved to /, "").trim();
   const csv = fs.readFileSync(reportPath, "utf8");
-  expect(csv.split("\n")[0]).toBe("playlist,position,spotify_artists,spotify_track,spotify_track_url,status,youtube_title,youtube_channel,youtube_video_url,why,attribution");
+  expect(csv.startsWith("\uFEFF")).toBe(true);
+  expect(csv.slice(1).split("\n")[0]).toBe("playlist,position,spotify_artists,spotify_track,spotify_track_url,status,youtube_title,youtube_channel,youtube_video_url,why,attribution");
   expect(csv).toContain("added");
 
   await page.getByRole("button", { name: "Copy more playlists" }).click();

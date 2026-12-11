@@ -25,12 +25,14 @@ func TestYouTubeAddReportCSV(t *testing.T) {
 		t.Errorf("no save confirmation:\n%s", out)
 	}
 
-	f, err := os.Open(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
-	records, err := csv.NewReader(f).ReadAll()
+	if !strings.HasPrefix(string(raw), "\xef\xbb\xbf") {
+		t.Fatal("CSV report must start with a UTF-8 BOM")
+	}
+	records, err := csv.NewReader(strings.NewReader(strings.TrimPrefix(string(raw), "\xef\xbb\xbf"))).ReadAll()
 	if err != nil {
 		t.Fatal(err)
 	}

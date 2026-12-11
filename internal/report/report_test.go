@@ -120,7 +120,10 @@ func TestWriteFormats(t *testing.T) {
 	if err := Write(&csvOut, CSV, rows); err != nil {
 		t.Fatal(err)
 	}
-	records, err := csv.NewReader(&csvOut).ReadAll()
+	if !bytes.HasPrefix(csvOut.Bytes(), []byte{0xEF, 0xBB, 0xBF}) {
+		t.Error("CSV must start with a UTF-8 BOM for Excel")
+	}
+	records, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(csvOut.Bytes(), []byte{0xEF, 0xBB, 0xBF}))).ReadAll()
 	if err != nil || len(records) != 2 {
 		t.Fatalf("records=%v err=%v", records, err)
 	}
@@ -165,7 +168,7 @@ func TestSaveNeverOverwrites(t *testing.T) {
 	if err := Save(path, nil); !errors.Is(err, fs.ErrExist) {
 		t.Errorf("second save: err = %v, want fs.ErrExist", err)
 	}
-	if b, _ := os.ReadFile(path); !strings.HasPrefix(string(b), "playlist,position") {
+	if b, _ := os.ReadFile(path); !strings.HasPrefix(string(b), "\xef\xbb\xbfplaylist,position") {
 		t.Errorf("file = %q", b)
 	}
 	if err := Save(filepath.Join(dir, "run.txt"), nil); !errors.Is(err, ErrFormat) {
