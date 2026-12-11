@@ -50,6 +50,15 @@ var es = map[string]string{
 
 	"%s is required (Google Desktop clients need it even with PKCE)": "%s es obligatorio (los clientes Desktop de Google lo requieren aun con PKCE)",
 
+	// internal/oauth
+	"%s login: link not part of this session":         "Inicio de sesión de %s: este enlace no pertenece a esta sesión",
+	"%s login failed":                                 "Error al iniciar sesión en %s",
+	"Return to Soundsync for details.":                "Regresa a Soundsync para ver los detalles.",
+	"%s connected":                                    "%s conectado",
+	"You can close this tab and return to Soundsync.": "Ya puedes cerrar esta pestaña y regresar a Soundsync.",
+
+	"This page does not belong to the login in progress. Finish the login in the tab that Soundsync opened.": "Esta página no pertenece al inicio de sesión en curso. Termina el inicio de sesión en la pestaña que abrió Soundsync.",
+
 	// internal/copier
 	"that playlist is not one of the playlists offered for this Spotify playlist": "esa playlist no es una de las que se ofrecieron para esta playlist de Spotify",
 

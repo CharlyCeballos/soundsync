@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/CharlyCeballos/soundsync/internal/i18n"
+
 	"golang.org/x/oauth2"
 )
 
@@ -153,8 +155,9 @@ func callbackHandler(path, state, provider string, logf func(string, ...any), re
 			}
 			logf("Ignored a request to the callback URL (%s); still waiting for the %s redirect.", reason, provider)
 			w.WriteHeader(http.StatusBadRequest)
-			writePage(w, provider+" login: link not part of this session",
-				"This page does not belong to the login in progress. Finish the login in the tab that Soundsync opened.")
+			writePage(w,
+				fmt.Sprintf(i18n.T("%s login: link not part of this session"), provider),
+				i18n.T("This page does not belong to the login in progress. Finish the login in the tab that Soundsync opened."))
 			return
 		}
 
@@ -170,9 +173,9 @@ func callbackHandler(path, state, provider string, logf func(string, ...any), re
 
 		if res.err != nil {
 			w.WriteHeader(http.StatusBadRequest)
-			writePage(w, provider+" login failed", "Return to the terminal for details.")
+			writePage(w, fmt.Sprintf(i18n.T("%s login failed"), provider), i18n.T("Return to Soundsync for details."))
 		} else {
-			writePage(w, provider+" connected", "You can close this tab and return to the terminal.")
+			writePage(w, fmt.Sprintf(i18n.T("%s connected"), provider), i18n.T("You can close this tab and return to Soundsync."))
 		}
 
 		// Only the first valid callback counts; later ones are ignored.
@@ -186,10 +189,10 @@ func callbackHandler(path, state, provider string, logf func(string, ...any), re
 
 func writePage(w http.ResponseWriter, heading, body string) {
 	title := "Soundsync: " + heading
-	fmt.Fprintf(w, `<!doctype html><html><head><meta charset="utf-8"><title>%[1]s</title></head>
+	fmt.Fprintf(w, `<!doctype html><html lang="%[3]s"><head><meta charset="utf-8"><title>%[1]s</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem">
 <h1 style="font-size:1.25rem">%[1]s</h1><p>%[2]s</p></body></html>`,
-		html.EscapeString(title), html.EscapeString(body))
+		html.EscapeString(title), html.EscapeString(body), html.EscapeString(i18n.Current()))
 }
 
 func randomState() (string, error) {

@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CharlyCeballos/soundsync/internal/i18n"
+
 	"golang.org/x/oauth2"
 )
 
@@ -308,5 +310,29 @@ func TestOpenErrorStopsLogin(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "no browser") {
 		t.Fatalf("want open error, got %v", err)
+	}
+}
+
+func TestCallbackPageLocalizedAndMentionsSoundsync(t *testing.T) {
+	t.Cleanup(func() { _ = i18n.Set(i18n.EN) })
+	for _, tc := range []struct {
+		lang string
+		want string
+	}{
+		{i18n.EN, "return to Soundsync"},
+		{i18n.ES, "regresar a Soundsync"},
+	} {
+		_ = i18n.Set(tc.lang)
+		results := make(chan callbackResult, 1)
+		h := callbackHandler("/callback", "st", "Spotify", func(string, ...any) {}, results)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/callback?state=st&code=abc", nil))
+		body := rec.Body.String()
+		if !strings.Contains(body, tc.want) || strings.Contains(strings.ToLower(body), "terminal") {
+			t.Errorf("lang=%s body = %q", tc.lang, body)
+		}
+		if !strings.Contains(body, `<html lang="`+tc.lang+`">`) {
+			t.Errorf("lang=%s missing html lang attr: %q", tc.lang, body)
+		}
 	}
 }
