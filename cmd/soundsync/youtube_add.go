@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
@@ -246,7 +245,7 @@ func printPlan(out io.Writer, j *copier.Job) {
 		replaced[r.Entry.Position] = r.Item
 	}
 
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	tw := newTable(out, 2)
 	fmt.Fprintln(tw, i18n.T("  #\tSPOTIFY\tYOUTUBE\tWHY\tACTION"))
 	for _, m := range j.Matched {
 		t := m.Entry.Track

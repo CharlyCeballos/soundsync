@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/url"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/session"
@@ -111,7 +110,7 @@ func resolvePlaylist(ctx context.Context, s *session.Spotify, ref string) (spoti
 
 func printPlaylists(out io.Writer, playlists []spotify.Playlist, userID string) {
 	fmt.Fprintf(out, i18n.T("\nPlaylists in your Spotify library: %d\n\n"), len(playlists))
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	tw := newTable(out, 2)
 	fmt.Fprintln(tw, i18n.T("  #\tNAME\tTRACKS\tACCESS\tLINK"))
 	followed := 0
 	for i, p := range playlists {
@@ -138,7 +137,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 		title = fmt.Sprintf(i18n.T("%q (%s)"), p.Name, p.URL())
 	}
 	fmt.Fprintf(out, i18n.T("\nPlaylist %s: %d entries\n\n"), title, len(entries))
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	tw := newTable(out, 2)
 	var tracks, local, episodes, unavailable, noISRC int
 	for _, e := range entries {
 		if e.Skip != "" {
