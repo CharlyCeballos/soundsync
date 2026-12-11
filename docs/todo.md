@@ -13,7 +13,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 
 **Prueba en Ubuntu 24.04, 2026-11-14 (T.14):** GUI compilada desde fuente con cuentas reales. No abre sin un perfil AppArmor (P.1); con él, todo el flujo pasa. Salieron 6 pendientes (P.1–P.6).
 
-**Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); los 5 más urgentes de código ya están cerrados (**R.1–R.4, R.11 done**). Antes de D.3 solo queda **R.14** (alertas y protección en GitHub, ajustes de la cuenta del autor).
+**Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); todo lo urgente previo a D.3 ya quedó cerrado (**R.1–R.4, R.11 y R.14 done**).
 
 ### Riesgos abiertos (al cerrar la fase 3, 2026-11-02)
 
@@ -38,7 +38,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** R.14 en GitHub (decisión del autor, antes de D.3); siguiente bloque de la revisión general (R.5–R.10, R.15–R.18); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** siguiente bloque de la revisión general (R.5–R.10, R.15–R.18); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
@@ -175,7 +175,7 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 | R.11 | El release se compila con Go 1.26.0, sin parches | done | 2026-12-10: `go.mod` y `gui/go.mod` subidos a `go 1.26.12` (último parche de la serie 1.26 en `go.dev/dl`); CI y `release.yml` leen esos archivos con `go-version-file`. Confirmar en CI que `gofmt` de 1.26.12 pasa en verde |
 | R.12 | Sin análisis de vulnerabilidades ni estático en CI | todo | **Verificado:** los workflows solo corren gofmt, vet y tests. Agregar `govulncheck` (como mínimo) y decidir si entra `staticcheck` o `golangci-lint`. Son herramientas nuevas: requieren OK del autor |
 | R.13 | Nada actualiza las dependencias fijadas | todo | **Verificado:** no hay Dependabot ni Renovate. Actions por SHA, módulos Go, lockfile de pnpm y el digest de `debian:trixie` se quedan en la versión del día que se fijaron |
-| R.14 | GitHub: alertas y protección apagadas | todo | **Verificado** con `gh api`: alertas y actualizaciones de seguridad de Dependabot apagadas, secret scanning y push protection apagados, `main` sin protección ni rulesets. El repo es público. Cambiarlo es decisión del autor (son ajustes de su cuenta) |
+| R.14 | GitHub: alertas y protección apagadas | done | 2026-12-10: activados por `gh api` con OK del autor — Dependabot alerts (HTTP 204), Dependabot security updates, secret scanning + push protection, y protección de `main` (PR requerido con 0 aprobaciones para repo individual, checks `gui`, `test (ubuntu-latest)` y `test (windows-latest)` con rama al día, conversaciones resueltas, sin force-push ni borrado; `enforce_admins: false`) |
 | R.15 | Clientes HTTP de Spotify y YouTube sin timeout | todo | **Leído** (`internal/session`: `flow.Client(base, tok)` usa el transporte por defecto). Una conexión colgada bloquea el paso hasta que el usuario lo detiene; en la CLI, hasta Ctrl+C |
 | R.16 | Endurecimiento menor | todo | **Leído.** Página del callback sin `Referrer-Policy` ni `X-Content-Type-Options`, y el `code` se queda en la URL de la pestaña (redirigir a una URL limpia). `gui/host.go` busca `notepad.exe` y `rundll32` por PATH (usar la ruta de System32). Las respuestas correctas de las APIs se decodifican sin tope de tamaño (los errores sí tienen 64 KiB) |
 | R.17 | Workflow de release | todo | **Leído.** Corre `go test` sin `-race`; en `package.sh`, la línea de `desktop-file-validate` descarta stderr y termina en `true`, así que nunca puede fallar (en CI la herramienta está instalada; `release.yml` no la instala); no se publica SBOM ni attestation de procedencia. Binarios sin firma: ya está en riesgos |
@@ -244,6 +244,7 @@ _Ninguno registrado._
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-10 | R.14 done en GitHub: Dependabot alerts + security updates, secret scanning + push protection, y protección de `main` (PR + checks CI + sin force-push ni borrado). |
 | 2026-12-10 | Cerrados los 5 más urgentes de la revisión (R.1–R.4, R.11): GUI ya no se atora en el paso 3 al desconectar YouTube (verificado en vivo en la build e2e) ni si `Copy.Write` falla; `Copy.Write` ya no gasta la fase ante `ErrPlanIncomplete` y `Review.tsx` ofrece re-buscar; videos rechazados por YouTube (`404 videoNotFound` / `403 videoForbidden`) se saltan y se reportan (`FailedAdd`) sin parar la playlist; `go.mod` y `gui/go.mod` en `go 1.26.12`. `gofmt`, `go vet`, `go test` (raíz y `gui/`), `tsc` y build e2e en verde. |
 | 2026-12-10 | Revisión general del proyecto: 39 ítems nuevos (R.1–R.39), sin cambios de código. Reproducido en la build e2e: el paso 3 de la GUI se queda en "Escribiendo en YouTube…" al desconectar YouTube (R.1). Verificado: `--lang` no cambia la ayuda (R.5), el release usa Go 1.26.0 sin parches (R.11), GitHub tiene alertas, secret scanning y protección de `main` apagados (R.14). Checks locales en verde; sin correr `govulncheck`, `-race` ni los E2E. |
 | 2026-11-14 | P.2 y P.5 done: panel de opciones sin bloquear (cuentas sin mezclar marcas, idioma, archivo de configuración), el `.env` se abre directo, acento Cobalto e ícono nuevo. Skill impeccable instalada a nivel usuario (4.9.1, sin hooks globales); su design hook solo en este proyecto (`.claude/settings.local.json`). |
