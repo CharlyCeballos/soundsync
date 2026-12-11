@@ -100,6 +100,21 @@ test("the options panel never puts the two brands on screen together", async ({ 
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+// R.1: disconnecting YouTube from Options on step 3 leaves step 3 cleanly.
+test("disconnecting YouTube on the Done step returns to Connect YouTube", async ({ page }) => {
+  await english(page);
+  await chooseAndReview(page, ["Covers"]);
+  await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+  await page.getByRole("button", { name: "Write to YouTube" }).click();
+  await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Options" }).click();
+  const panel = page.getByRole("complementary", { name: "Options" });
+  await panel.getByRole("button", { name: "Disconnect YouTube" }).click();
+  await expect(page.getByRole("heading", { name: "Connect your YouTube channel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect YouTube" })).toBeVisible();
+});
+
 test("a second run finds everything up to date", async ({ page }) => {
   await english(page);
   await chooseAndReview(page, ["Covers"]);

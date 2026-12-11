@@ -8,6 +8,7 @@ import { VideoTable } from "./Review";
 /** Done is step 3, a YouTube view: the write as it happens, then what
  * changed, the report on demand and the way to copy more. */
 export function Done({ flow }: { flow: Flow }) {
+  const { t } = useT();
   const channel = flow.status?.youtube;
   const result = flow.result;
 
@@ -18,7 +19,19 @@ export function Done({ flow }: { flow: Flow }) {
           <YouTubeAttribution channelURL={channel.url} />
         </div>
       )}
-      {flow.busy === "write" || !result ? <Writing flow={flow} /> : <Result flow={flow} result={result} />}
+      {flow.busy === "write" ? (
+        <Writing flow={flow} />
+      ) : result ? (
+        <Result flow={flow} result={result} />
+      ) : (
+        <div className="actionbar">
+          <span className="spacer" />
+          <button type="button" className="btn btn-primary btn-lg" onClick={flow.startOver}>
+            {t("copyMore")}
+            <Icon name="arrowRight" />
+          </button>
+        </div>
+      )}
       {flow.error && <div style={{ marginTop: 16 }}><Banner tone="error">{flow.error}</Banner></div>}
     </div>
   );
