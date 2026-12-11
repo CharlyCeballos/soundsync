@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"strconv"
@@ -16,7 +17,7 @@ import (
 // asked is about identity (planV1 §13): whether an unmarked playlist with the
 // same title is the one to use. --yes cannot answer it, so with --yes such a
 // case stops everything before any quota is spent on searches.
-func chooseDestinations(out io.Writer, a *app, playlists []youtube.Playlist, srcs []spotify.Playlist, yes bool) ([]copier.Destination, error) {
+func chooseDestinations(ctx context.Context, out io.Writer, a *app, playlists []youtube.Playlist, srcs []spotify.Playlist, yes bool) ([]copier.Destination, error) {
 	dests := copier.Resolve(playlists, srcs)
 	var ambiguous []string
 	for _, d := range dests {
@@ -35,7 +36,11 @@ func chooseDestinations(out io.Writer, a *app, playlists []youtube.Playlist, src
 		if len(d.Candidates) == 0 {
 			continue
 		}
-		if p, ok := askAdopt(out, a, d.Source.Name, d.Candidates); ok {
+		p, ok, err := askAdopt(ctx, out, a, d.Source.Name, d.Candidates)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
 			if err := d.Adopt(p.ID); err != nil {
 				return nil, err
 			}
@@ -47,7 +52,7 @@ func chooseDestinations(out io.Writer, a *app, playlists []youtube.Playlist, src
 // askAdopt lists the same-title playlists and lets the user pick one by
 // number. Anything else means "create a new playlist"; the final
 // confirmation still shows that before anything is written.
-func askAdopt(out io.Writer, a *app, name string, cands []youtube.Playlist) (youtube.Playlist, bool) {
+func askAdopt(ctx context.Context, out io.Writer, a *app, name string, cands []youtube.Playlist) (youtube.Playlist, bool, error) {
 	fmt.Fprintf(out, i18n.T("\n%q: your channel already has %d playlist(s) with this title that Soundsync did not create:\n"), name, len(cands))
 	for i, p := range cands {
 		fmt.Fprintf(out, i18n.T("  %d. %q (%s, %d videos) %s\n"), i+1, p.Title, p.Privacy, p.ItemCount, p.URL())
@@ -58,19 +63,22 @@ func askAdopt(out io.Writer, a *app, name string, cands []youtube.Playlist) (you
 		choices = "1-" + strconv.Itoa(len(cands))
 	}
 	fmt.Fprintf(out, i18n.T("Type its number (%s), or press Enter for a new playlist: "), choices)
-	line, err := a.readLine()
+	line, err := a.readLineCtx(ctx)
 	if err != nil {
 		fmt.Fprintln(out)
+		if ctx != nil && ctx.Err() != nil {
+			return youtube.Playlist{}, false, ctx.Err()
+		}
 	}
 	answer := strings.ToLower(strings.TrimSpace(line))
 	if len(cands) == 1 && isYes(answer) {
 		answer = "1"
 	}
 	if n, err := strconv.Atoi(answer); err == nil && n >= 1 && n <= len(cands) {
-		return cands[n-1], true
+		return cands[n-1], true, nil
 	}
 	fmt.Fprintln(out, i18n.T("A new playlist will be created."))
-	return youtube.Playlist{}, false
+	return youtube.Playlist{}, false, nil
 }
 
 // destAction describes, for the confirmation, what happens to the playlist.

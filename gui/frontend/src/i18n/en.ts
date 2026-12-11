@@ -174,6 +174,7 @@ export const en = {
 
   status_added: "Added",
   "status_to add (not done)": "Will be added",
+  "status_failed: YouTube refused this video": "YouTube refused this video",
   "status_already there": "Already there",
   "status_same video as an earlier track": "Same video as an earlier song",
   "status_no match": "Not found on YouTube",
@@ -195,6 +196,7 @@ export const en = {
   statAdded: "Added",
   statPresent: "Already there",
   statRemoved: "Removed",
+  statFailedAdd: "Could not add",
   statKept: "Your videos kept",
   statNoMatch: "Not found",
   statSkipped: "Can't be searched",

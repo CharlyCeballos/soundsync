@@ -29,10 +29,10 @@ func TestPrivacyAcceptedOnceAndRemembered(t *testing.T) {
 	a.configDir = dir
 	asked := answering(t, a, "y")
 	var out bytes.Buffer
-	if err := a.ensurePolicyAccepted(&out); err != nil {
+	if err := a.ensurePolicyAccepted(t.Context(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.ensurePolicyAccepted(&out); err != nil || *asked != 1 {
+	if err := a.ensurePolicyAccepted(t.Context(), &out); err != nil || *asked != 1 {
 		t.Fatalf("same process must not ask twice: err=%v asked=%d", err, *asked)
 	}
 	for _, want := range []string{consent.PolicyURL, consent.YouTubeTermsURL, consent.GooglePrivacyURL, consent.GooglePermissionsURL, "YouTube API Services"} {
@@ -48,7 +48,7 @@ func TestPrivacyAcceptedOnceAndRemembered(t *testing.T) {
 	b := newApp()
 	b.configDir = dir
 	answering(t, b) // any question fails the test
-	if err := b.ensurePolicyAccepted(&out); err != nil {
+	if err := b.ensurePolicyAccepted(t.Context(), &out); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -78,7 +78,7 @@ func TestPrivacyNewVersionAsksAgain(t *testing.T) {
 	a.configDir = dir
 	asked := answering(t, a, "sí")
 	var out bytes.Buffer
-	if err := a.ensurePolicyAccepted(&out); err != nil || *asked != 1 {
+	if err := a.ensurePolicyAccepted(t.Context(), &out); err != nil || *asked != 1 {
 		t.Fatalf("err=%v asked=%d, want one question for the new version", err, *asked)
 	}
 }

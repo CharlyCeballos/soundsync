@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
@@ -176,5 +177,30 @@ func TestShellKeepsCustomEnvFile(t *testing.T) {
 	}
 	if n := strings.Count(out.String(), custom+" (loaded)"); n != 2 {
 		t.Errorf("custom env file used %d times, want 2:\n%s\n%s", n, out.String(), errOut.String())
+	}
+}
+
+func TestApplyLangFlagTranslatesHelp(t *testing.T) {
+	t.Cleanup(func() { _ = i18n.Set(i18n.EN) })
+	for _, tc := range []struct {
+		start string
+		args  []string
+		want  string
+	}{
+		{i18n.EN, []string{"--lang", "es", "--help"}, "copia tus playlists de Spotify"},
+		{i18n.ES, []string{"--lang=en", "--help"}, "copies your Spotify playlists"},
+		{i18n.EN, []string{"--", "--lang", "es", "--help"}, "copies your Spotify playlists"},
+	} {
+		_ = i18n.Set(tc.start)
+		applyLangFlag(tc.args)
+		var out bytes.Buffer
+		cmd := newRootCmd(newApp())
+		cmd.SetOut(&out)
+		cmd.SetErr(&out)
+		cmd.SetArgs(tc.args)
+		_ = cmd.Execute()
+		if !strings.Contains(out.String(), tc.want) {
+			t.Errorf("start=%s args=%v missing %q:\n%s", tc.start, tc.args, tc.want, out.String())
+		}
 	}
 }

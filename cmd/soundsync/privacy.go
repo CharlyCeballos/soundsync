@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -26,13 +27,13 @@ var errPolicyDeclined = i18n.Error("accept the privacy policy to let Soundsync c
 // ensurePolicyAccepted asks once, before the first login, that the user
 // accept the privacy policy and the YouTube Terms of Service. The accepted
 // version is remembered in the user's config folder; a new version asks again.
-func (a *app) ensurePolicyAccepted(out io.Writer) error {
+func (a *app) ensurePolicyAccepted(ctx context.Context, out io.Writer) error {
 	if a.policyAccepted || consent.Accepted(a.configDir) {
 		a.policyAccepted = true
 		return nil
 	}
 	fmt.Fprint(out, i18n.T(privacyNotice))
-	if !a.confirm(out, "Do you accept?") {
+	if !a.confirm(ctx, out, "Do you accept?") {
 		return errPolicyDeclined
 	}
 	a.policyAccepted = true

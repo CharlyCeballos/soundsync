@@ -16,7 +16,7 @@ const goLit = `"(?:[^"\\\n]|\\.)*"`
 var msgPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`i18n\.(?:T|Error)\((` + goLit + `)\)`),
 	regexp.MustCompile(`command\(a, ` + goLit + `, [^,]+,\s*(` + goLit + `)`), // Short, translated in command()
-	regexp.MustCompile(`confirm\(out, (` + goLit + `)\)`),                     // question, translated in confirm()
+	regexp.MustCompile(`confirm\((?:[^,]+,\s*)?out, (` + goLit + `)\)`),       // question, translated in confirm()
 }
 
 var privacyNoticeRE = regexp.MustCompile("(?s)const privacyNotice = `(.*?)`")
@@ -67,8 +67,8 @@ func sourceMessages(t *testing.T) []string {
 			msgs = append(msgs, m[1])
 		}
 	}
-	// match.Reason labels shown in the WHY column.
-	return append(msgs, "first", "playlist")
+	// match.Reason labels shown in the WHY column, and spotify.SkipReason labels.
+	return append(msgs, "first", "playlist", "podcast episode", "unavailable")
 }
 
 var verbRE = regexp.MustCompile(`%(?:\[\d+\])?[-+# 0]*\d*(?:\.\d+)?[a-zA-Z%]`)

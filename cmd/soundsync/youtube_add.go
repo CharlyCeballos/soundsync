@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
@@ -139,7 +138,7 @@ func confirmAndWrite(ctx context.Context, out io.Writer, a *app, yt *session.You
 	for _, j := range changing {
 		fmt.Fprintf(out, i18n.T("  %q: %s\n"), j.Source.Name, actions(j, opts.privacy))
 	}
-	if !opts.yes && !a.confirm(out, "Go ahead?") {
+	if !opts.yes && !a.confirm(ctx, out, "Go ahead?") {
 		fmt.Fprintln(out, i18n.T("Cancelled. Nothing was changed."))
 		printAddSummary(out, yt.Client, jobs)
 		return nil
@@ -162,6 +161,8 @@ func printWrites(out io.Writer) copier.Observer {
 			fmt.Fprintf(out, i18n.T("  marked [%s] as a Soundsync playlist\n"), t.Title)
 		case copier.StepAdd:
 			fmt.Fprintf(out, i18n.T("  + [%s] %d/%d %s\n"), t.Title, e.Done, e.Total, e.Title)
+		case copier.StepAddFailed:
+			fmt.Fprintf(out, i18n.T("  ! [%s] %d/%d %s (YouTube refused this video)\n"), t.Title, e.Done, e.Total, e.Title)
 		case copier.StepRemove:
 			fmt.Fprintf(out, i18n.T("  - [%s] %d/%d %s\n"), t.Title, e.Done, e.Total, e.Title)
 		}
@@ -175,7 +176,7 @@ func prepareAddJobs(ctx context.Context, out io.Writer, a *app, sp *session.Spot
 	if err != nil {
 		return nil, err
 	}
-	dests, err := chooseDestinations(out, a, playlists, srcs, opts.yes)
+	dests, err := chooseDestinations(ctx, out, a, playlists, srcs, opts.yes)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +245,7 @@ func printPlan(out io.Writer, j *copier.Job) {
 		replaced[r.Entry.Position] = r.Item
 	}
 
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	tw := newTable(out, 2)
 	fmt.Fprintln(tw, i18n.T("  #\tSPOTIFY\tYOUTUBE\tWHY\tACTION"))
 	for _, m := range j.Matched {
 		t := m.Entry.Track
@@ -292,6 +293,9 @@ func printAddSummary(out io.Writer, yc *youtube.Client, jobs []*copier.Job) {
 			j.Title(), state, j.Added, len(p.Present), j.Removed, len(p.Replaced), len(p.Unmatched), len(p.SameVideo), len(j.Skipped))
 		if j.Waiting > 0 {
 			fmt.Fprintf(out, i18n.T("    %d track(s) wait for the next run (no searches left).\n"), j.Waiting)
+		}
+		if len(j.Failed) > 0 {
+			fmt.Fprintf(out, i18n.T("    %d video(s) could not be added (YouTube refused them); the rest were copied.\n"), len(j.Failed))
 		}
 		if j.Kind == copier.Adopt && j.Ready {
 			fmt.Fprintln(out, i18n.T("    Its other videos were kept. Later runs remove the ones no Spotify track matches, after asking."))

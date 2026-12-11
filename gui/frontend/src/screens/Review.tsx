@@ -231,7 +231,16 @@ function YouTubePlan({ flow, plan }: { flow: Flow; plan: Models.RunView }) {
       {playlists.map((p) => <VideoTable key={p.sourceId} playlist={p} />)}
 
       <div className="actionbar">
-        {plan.changing > 0 ? (
+        {plan.error ? (
+          <>
+            <span className="spacer" />
+            <button type="button" className="btn btn-secondary btn-lg" onClick={() => flow.goTo(1)}>{t("back")}</button>
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => void flow.findSongs()} disabled={flow.busy !== null}>
+              <Icon name="search" />
+              {t("findSongs")}
+            </button>
+          </>
+        ) : plan.changing > 0 ? (
           <>
             <span className="small muted">{t("consentNote")}</span>
             <span className="spacer" />
@@ -300,6 +309,7 @@ function why(t: Translate, r: Row): string {
 const tone: Partial<Record<RowStatus, string>> = {
   [RowStatus.Added]: "badge-ok",
   [RowStatus.ToAdd]: "badge-accent",
+  [RowStatus.FailedAdd]: "badge-danger",
   [RowStatus.KeptYours]: "badge-ok",
   [RowStatus.Removed]: "badge-warn",
   [RowStatus.ToRemove]: "badge-warn",

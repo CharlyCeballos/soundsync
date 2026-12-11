@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"text/tabwriter"
 
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
@@ -35,9 +34,9 @@ func runConfigCheck(out io.Writer, envFile string) error {
 		return err
 	}
 	loaded := f.Loaded
-	source := envFile + " (loaded)"
+	source := fmt.Sprintf(i18n.T("%s (loaded)"), envFile)
 	if !loaded {
-		source = envFile + " (not found, using environment only)"
+		source = fmt.Sprintf(i18n.T("%s (not found, using environment only)"), envFile)
 	}
 	fmt.Fprintf(out, i18n.T("Config: %s\n"), source)
 	if dir := config.Dir(); !loaded && dir != "" {
@@ -47,7 +46,7 @@ func runConfigCheck(out io.Writer, envFile string) error {
 
 	cfg, cfgErr := config.FromEnv(f.Getenv)
 
-	tw := tabwriter.NewWriter(out, 0, 0, 3, ' ', 0)
+	tw := newTable(out, 3)
 	// Client IDs and secrets are shown only as set/missing: never echo them.
 	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvSpotifyClientID, presence(cfg.SpotifyClientID))
 	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvSpotifyRedirectURI, uriOrInvalid(cfg.SpotifyRedirectURI))

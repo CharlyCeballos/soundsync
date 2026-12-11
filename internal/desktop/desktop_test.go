@@ -394,6 +394,37 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 	}
 }
 
+func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.FailSearch = 2
+	ch.FailSearchStatus = 500
+	f := newFixture(t, ch)
+	f.connect(t)
+	if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID, fakeapi.CoversID}); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Error == "" {
+		t.Fatalf("expected plan error on 500 search failure, got %+v", plan)
+	}
+	if _, err := f.app.Copy.Write(t.Context()); !errors.Is(err, ErrPlanIncomplete) {
+		t.Fatalf("Write on incomplete plan: err = %v, want ErrPlanIncomplete", err)
+	}
+	// Phase must still allow planning again without forcing Resolve (R.3).
+	ch.FailSearch = 0
+	ch.FailSearchStatus = 0
+	plan, err = f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
+	if err != nil || plan.Error != "" {
+		t.Fatalf("re-plan after ErrPlanIncomplete: plan=%+v err=%v", plan, err)
+	}
+	if _, err := f.app.Copy.Write(t.Context()); err != nil {
+		t.Fatalf("Write after clean re-plan: %v", err)
+	}
+}
+
 func TestOpenURLAllowlist(t *testing.T) {
 	f := newFixture(t, fakeapi.NewChannel())
 	for link, ok := range map[string]bool{

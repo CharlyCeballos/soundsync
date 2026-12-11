@@ -7,7 +7,6 @@ import (
 	"io"
 	"net/url"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/session"
@@ -111,7 +110,7 @@ func resolvePlaylist(ctx context.Context, s *session.Spotify, ref string) (spoti
 
 func printPlaylists(out io.Writer, playlists []spotify.Playlist, userID string) {
 	fmt.Fprintf(out, i18n.T("\nPlaylists in your Spotify library: %d\n\n"), len(playlists))
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	tw := newTable(out, 2)
 	fmt.Fprintln(tw, i18n.T("  #\tNAME\tTRACKS\tACCESS\tLINK"))
 	followed := 0
 	for i, p := range playlists {
@@ -129,7 +128,7 @@ func printPlaylists(out io.Writer, playlists []spotify.Playlist, userID string) 
 	if followed > 0 {
 		fmt.Fprintf(out, i18n.T("\n%d followed playlist(s) belong to other users: Spotify does not let Development Mode apps read them, so they will be skipped.\n"), followed)
 	}
-	fmt.Fprintln(out, i18n.T("\n")+attribution)
+	fmt.Fprintln(out, "\n"+attribution)
 }
 
 func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
@@ -138,7 +137,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 		title = fmt.Sprintf(i18n.T("%q (%s)"), p.Name, p.URL())
 	}
 	fmt.Fprintf(out, i18n.T("\nPlaylist %s: %d entries\n\n"), title, len(entries))
-	tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	tw := newTable(out, 2)
 	var tracks, local, episodes, unavailable, noISRC int
 	for _, e := range entries {
 		if e.Skip != "" {
@@ -147,7 +146,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 			} else {
 				unavailable++
 			}
-			fmt.Fprintf(tw, i18n.T("  %d\t(skipped: %s)\t\t\n"), e.Position, e.Skip)
+			fmt.Fprintf(tw, i18n.T("  %d\t(skipped: %s)\t\t\n"), e.Position, i18n.T(string(e.Skip)))
 			continue
 		}
 		t := e.Track
@@ -155,7 +154,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 		note := t.URL()
 		if t.IsLocal {
 			local++
-			note = "(local file)"
+			note = i18n.T("(local file)")
 		}
 		isrc := t.ISRC
 		if isrc == "" {

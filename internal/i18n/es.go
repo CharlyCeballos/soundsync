@@ -23,18 +23,41 @@ var es = map[string]string{
 	"Go ahead?":      "¿Continuar?",
 	"Do you accept?": "¿Aceptas?",
 
-	// config_cmd.go
+	// config_cmd.go & internal/config
 	"Inspect local configuration":                          "Revisar la configuración local",
 	"Validate the .env file without showing secret values": "Validar el archivo .env sin mostrar valores secretos",
 
-	"Config: %s\n": "Configuración: %s\n",
+	"Config: %s\n":                           "Configuración: %s\n",
+	"%s (loaded)":                            "%s (cargado)",
+	"%s (not found, using environment only)": "%s (no encontrado, usando solo variables de entorno)",
+
 	"Soundsync looks for .env in the current folder, then in %s; --env-file picks another file.\n": "Soundsync busca .env en la carpeta actual y luego en %s; --env-file elige otro archivo.\n",
+
 	"Problems:":                "Problemas:",
 	"configuration is invalid": "la configuración no es válida",
 	"OK":                       "OK",
 	"missing":                  "falta",
 	"set":                      "definido",
 	"invalid":                  "inválido",
+
+	"%s is required":                                    "%s es obligatorio",
+	"invalid URI %q: %w":                                "URI inválida %q: %w",
+	"%q must use http (loopback), got scheme %q":        "%q debe usar http (loopback); se recibió el esquema %q",
+	"%q must use a loopback IP such as 127.0.0.1":       "%q debe usar una IP de loopback como 127.0.0.1",
+	"%q must include an explicit port":                  "%q debe incluir un puerto explícito",
+	"%q must include a callback path such as /callback": "%q debe incluir una ruta de callback como /callback",
+	"%q must not include a query or fragment":           "%q no debe incluir query ni fragmento",
+
+	"%s is required (Google Desktop clients need it even with PKCE)": "%s es obligatorio (los clientes Desktop de Google lo requieren aun con PKCE)",
+
+	// internal/oauth
+	"%s login: link not part of this session":         "Inicio de sesión de %s: este enlace no pertenece a esta sesión",
+	"%s login failed":                                 "Error al iniciar sesión en %s",
+	"Return to Soundsync for details.":                "Regresa a Soundsync para ver los detalles.",
+	"%s connected":                                    "%s conectado",
+	"You can close this tab and return to Soundsync.": "Ya puedes cerrar esta pestaña y regresar a Soundsync.",
+
+	"This page does not belong to the login in progress. Finish the login in the tab that Soundsync opened.": "Esta página no pertenece al inicio de sesión en curso. Termina el inicio de sesión en la pestaña que abrió Soundsync.",
 
 	// internal/copier
 	"that playlist is not one of the playlists offered for this Spotify playlist": "esa playlist no es una de las que se ofrecieron para esta playlist de Spotify",
@@ -145,6 +168,9 @@ quieras en https://myaccount.google.com/permissions.
 	"\n%d followed playlist(s) belong to other users: Spotify does not let Development Mode apps read them, so they will be skipped.\n": "\n%d playlist(s) seguidas son de otros usuarios: Spotify no deja que las apps en Development Mode las lean, así que se omitirán.\n",
 	"\nPlaylist %s: %d entries\n\n":                                                                                                     "\nPlaylist %s: %d entradas\n\n",
 	"  %d\t(skipped: %s)\t\t\n":                                                                                                         "  %d\t(omitido: %s)\t\t\n",
+	"(local file)":                                                                                                                      "(archivo local)",
+	"podcast episode":                                                                                                                   "episodio de podcast",
+	"unavailable":                                                                                                                       "no disponible",
 	"\nTracks: %d (local files: %d, without ISRC: %d). Skipped: %d episode(s), %d unavailable.\n":                                       "\nTracks: %d (archivos locales: %d, sin ISRC: %d). Omitidos: %d episodio(s), %d no disponibles.\n",
 	"%q is not an open.spotify.com playlist link":                                                                                       "%q no es un link de playlist de open.spotify.com",
 	"%q is not a Spotify playlist ID, link or URI":                                                                                      "%q no es un ID, link ni URI de playlist de Spotify",
@@ -177,8 +203,9 @@ quieras en https://myaccount.google.com/permissions.
 	"No searches left in this session (--max-searches): %d track(s) wait for the next run.\n":                               "No quedan búsquedas en esta sesión (--max-searches): %d track(s) esperan a la siguiente corrida.\n",
 	"Searching %d of %d track(s)%s: %d search(es) left in this session (--max-searches); the rest wait for the next run.\n": "Buscando %d de %d track(s)%s: quedan %d búsqueda(s) en esta sesión (--max-searches); el resto espera a la siguiente corrida.\n",
 	"Searching %d track(s)%s: %d of the %d daily searches.\n":                                                               "Buscando %d track(s)%s: %d de las %d búsquedas diarias.\n",
-	"  created [%s] (%s) %s\n":                "  creada [%s] (%s) %s\n",
-	"  marked [%s] as a Soundsync playlist\n": "  [%s] marcada como playlist de Soundsync\n",
+	"  created [%s] (%s) %s\n":                         "  creada [%s] (%s) %s\n",
+	"  marked [%s] as a Soundsync playlist\n":          "  [%s] marcada como playlist de Soundsync\n",
+	"  ! [%s] %d/%d %s (YouTube refused this video)\n": "  ! [%s] %d/%d %s (YouTube rechazó este video)\n",
 	"add":                                "agregar",
 	"already in playlist":                "ya está en la playlist",
 	"same video as an earlier track":     "mismo video que un track anterior",
@@ -195,6 +222,7 @@ quieras en https://myaccount.google.com/permissions.
 	" (in sync)": " (sincronizada)",
 	"  %q%s: added %d, already there %d, removed %d, kept yours %d, no match %d, same video %d, not searchable %d.\n":                                 "  %q%s: agregados %d, ya estaban %d, quitados %d, tuyos conservados %d, sin match %d, mismo video %d, no buscables %d.\n",
 	"    %d track(s) wait for the next run (no searches left).\n":                                                                                     "    %d track(s) esperan a la siguiente corrida (no quedan búsquedas).\n",
+	"    %d video(s) could not be added (YouTube refused them); the rest were copied.\n":                                                              "    %d video(s) no se pudieron agregar (YouTube los rechazó); los demás sí se copiaron.\n",
 	"    Its other videos were kept. Later runs remove the ones no Spotify track matches, after asking.":                                              "    Sus otros videos se quedaron. Las siguientes corridas quitan los que no correspondan a ningún track de Spotify, después de preguntar.",
 	"Quota used this session: %d of %d units, %d of %d searches.\n":                                                                                   "Quota usada en esta sesión: %d de %d unidades, %d de %d búsquedas.\n",
 	"Data from Spotify. Data from YouTube.":                                                                                                           "Datos de Spotify. Datos de YouTube.",

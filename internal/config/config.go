@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CharlyCeballos/soundsync/internal/i18n"
+
 	"github.com/joho/godotenv"
 )
 
@@ -105,17 +107,17 @@ func FromEnv(getenv func(string) string) (Config, error) {
 
 	cfg.SpotifyClientID = strings.TrimSpace(getenv(EnvSpotifyClientID))
 	if cfg.SpotifyClientID == "" {
-		errs = append(errs, fmt.Errorf("%s is required", EnvSpotifyClientID))
+		errs = append(errs, fmt.Errorf(i18n.T("%s is required"), EnvSpotifyClientID))
 	}
 
 	cfg.GoogleClientID = strings.TrimSpace(getenv(EnvGoogleClientID))
 	if cfg.GoogleClientID == "" {
-		errs = append(errs, fmt.Errorf("%s is required", EnvGoogleClientID))
+		errs = append(errs, fmt.Errorf(i18n.T("%s is required"), EnvGoogleClientID))
 	}
 
 	cfg.GoogleClientSecret = strings.TrimSpace(getenv(EnvGoogleClientSecret))
 	if cfg.GoogleClientSecret == "" {
-		errs = append(errs, fmt.Errorf("%s is required (Google Desktop clients need it even with PKCE)", EnvGoogleClientSecret))
+		errs = append(errs, fmt.Errorf(i18n.T("%s is required (Google Desktop clients need it even with PKCE)"), EnvGoogleClientSecret))
 	}
 
 	var err error
@@ -147,24 +149,24 @@ func redirectURI(getenv func(string) string, key, fallback string) (*url.URL, er
 func ValidateLoopbackRedirect(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return nil, fmt.Errorf("invalid URI %q: %w", raw, err)
+		return nil, fmt.Errorf(i18n.T("invalid URI %q: %w"), raw, err)
 	}
 	if u.Scheme != "http" {
-		return nil, fmt.Errorf("%q must use http (loopback), got scheme %q", raw, u.Scheme)
+		return nil, fmt.Errorf(i18n.T("%q must use http (loopback), got scheme %q"), raw, u.Scheme)
 	}
 	ip := net.ParseIP(u.Hostname())
 	if ip == nil || !ip.IsLoopback() {
-		return nil, fmt.Errorf("%q must use a loopback IP such as 127.0.0.1", raw)
+		return nil, fmt.Errorf(i18n.T("%q must use a loopback IP such as 127.0.0.1"), raw)
 	}
 	port, err := strconv.Atoi(u.Port())
 	if err != nil || port < 1 || port > 65535 {
-		return nil, fmt.Errorf("%q must include an explicit port", raw)
+		return nil, fmt.Errorf(i18n.T("%q must include an explicit port"), raw)
 	}
 	if u.Path == "" || u.Path == "/" {
-		return nil, fmt.Errorf("%q must include a callback path such as /callback", raw)
+		return nil, fmt.Errorf(i18n.T("%q must include a callback path such as /callback"), raw)
 	}
 	if u.RawQuery != "" || u.Fragment != "" {
-		return nil, fmt.Errorf("%q must not include a query or fragment", raw)
+		return nil, fmt.Errorf(i18n.T("%q must not include a query or fragment"), raw)
 	}
 	return u, nil
 }

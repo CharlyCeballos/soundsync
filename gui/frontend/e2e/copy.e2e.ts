@@ -52,7 +52,8 @@ test("copies two playlists, keeping each brand in its own view", async ({ page, 
   await expect(saved).toBeVisible();
   const reportPath = (await saved.innerText()).replace(/^Saved to /, "").trim();
   const csv = fs.readFileSync(reportPath, "utf8");
-  expect(csv.split("\n")[0]).toBe("playlist,position,spotify_artists,spotify_track,spotify_track_url,status,youtube_title,youtube_channel,youtube_video_url,why,attribution");
+  expect(csv.startsWith("\uFEFF")).toBe(true);
+  expect(csv.slice(1).split("\n")[0]).toBe("playlist,position,spotify_artists,spotify_track,spotify_track_url,status,youtube_title,youtube_channel,youtube_video_url,why,attribution");
   expect(csv).toContain("added");
 
   await page.getByRole("button", { name: "Copy more playlists" }).click();
@@ -98,6 +99,21 @@ test("the options panel never puts the two brands on screen together", async ({ 
   await expect(panel.getByText("YouTube · Connected")).toBeVisible();
   await expect(page.locator(youtubeMark)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+// R.1: disconnecting YouTube from Options on step 3 leaves step 3 cleanly.
+test("disconnecting YouTube on the Done step returns to Connect YouTube", async ({ page }) => {
+  await english(page);
+  await chooseAndReview(page, ["Covers"]);
+  await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+  await page.getByRole("button", { name: "Write to YouTube" }).click();
+  await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Options" }).click();
+  const panel = page.getByRole("complementary", { name: "Options" });
+  await panel.getByRole("button", { name: "Disconnect YouTube" }).click();
+  await expect(page.getByRole("heading", { name: "Connect your YouTube channel" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect YouTube" })).toBeVisible();
 });
 
 test("a second run finds everything up to date", async ({ page }) => {

@@ -228,7 +228,8 @@ func (c *Copy) Write(ctx context.Context) (*RunView, error) {
 	}
 	st.mu.Lock()
 	ph, jobs, privacy, budget := st.phase, st.jobs, st.privacy, st.budget
-	if ph == phasePlanned {
+	incomplete := ph == phasePlanned && copier.FirstErr(jobs) != nil
+	if ph == phasePlanned && !incomplete {
 		st.phase = phaseWritten // consumed even if the write stops
 	}
 	st.mu.Unlock()
@@ -237,7 +238,7 @@ func (c *Copy) Write(ctx context.Context) (*RunView, error) {
 		return nil, ErrAlreadyWritten
 	case ph != phasePlanned:
 		return nil, ErrPlanFirst
-	case copier.FirstErr(jobs) != nil:
+	case incomplete:
 		return nil, ErrPlanIncomplete
 	}
 	changing, _ := copier.Changing(jobs)

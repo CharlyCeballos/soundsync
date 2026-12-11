@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
@@ -35,9 +36,10 @@ func newShellCmd(a *app) *cobra.Command {
 // so logins happen once per service. Google access is revoked by the caller
 // (main) when the shell ends.
 func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
-	fmt.Fprintln(out, i18n.T("Soundsync shell. Each service asks for a browser login on first use;"))
-	fmt.Fprintln(out, i18n.T("tokens stay in memory until you type 'exit'. Type 'help' for commands."))
-	checkForUpdate(a.baseCtx, out, http.DefaultClient, update.LatestURL, version)
+	safeOut := &lockedWriter{w: out}
+	fmt.Fprintln(safeOut, i18n.T("Soundsync shell. Each service asks for a browser login on first use;"))
+	fmt.Fprintln(safeOut, i18n.T("tokens stay in memory until you type 'exit'. Type 'help' for commands."))
+	checkForUpdate(a.baseCtx, safeOut, http.DefaultClient, update.LatestURL, version)
 
 	// Ctrl+C while a command runs cancels that command (see command()).
 	// At the prompt it only reminds the user how to leave, so the shell
@@ -45,33 +47,47 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 	var busy atomic.Bool
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, os.Interrupt)
-	defer signal.Stop(sigs)
+	done := make(chan struct{})
+	var sigWG sync.WaitGroup
+	sigWG.Add(1)
 	go func() {
-		for range sigs {
-			if !busy.Load() {
-				fmt.Fprint(out, i18n.T("\n(type 'exit' to quit)\n")+shellPrompt)
+		defer sigWG.Done()
+		for {
+			select {
+			case <-done:
+				return
+			case <-sigs:
+				if !busy.Load() {
+					fmt.Fprint(safeOut, i18n.T("\n(type 'exit' to quit)\n")+shellPrompt)
+				}
 			}
 		}
 	}()
+	defer func() {
+		signal.Stop(sigs)
+		close(done)
+		sigWG.Wait()
+	}()
 
-	sc := bufio.NewScanner(in)
-	// Confirmations inside commands read from this same scanner.
-	a.readLine = func() (string, error) {
-		if sc.Scan() {
-			return sc.Text(), nil
-		}
-		if err := sc.Err(); err != nil {
-			return "", err
-		}
-		return "", io.EOF
-	}
+	// Single-goroutine line reader so cancelling a confirmation with Ctrl+C
+	// never races on bufio.Scanner (todo R.9).
+	lr := newLineReader(in)
+	defer lr.close()
+	prevReadLine := a.readLineCtxFn
+	a.readLineCtxFn = lr.next
+	defer func() { a.readLineCtxFn = prevReadLine }()
+
 	for {
-		fmt.Fprint(out, shellPrompt)
-		if !sc.Scan() {
-			fmt.Fprintln(out)
-			return sc.Err() // nil on EOF (Ctrl+Z/Ctrl+D)
+		fmt.Fprint(safeOut, shellPrompt)
+		line, err := lr.next(context.Background())
+		if err != nil {
+			fmt.Fprintln(safeOut)
+			if errors.Is(err, io.EOF) {
+				return nil // Ctrl+Z/Ctrl+D
+			}
+			return err
 		}
-		args, err := splitArgs(sc.Text())
+		args, err := splitArgs(line)
 		if err != nil {
 			fmt.Fprintf(errOut, i18n.T("Error: %v\n"), err)
 			continue
@@ -87,10 +103,11 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 			continue
 		}
 
+		applyLangFlag(args)
 		root := newRootCmd(a)
 		root.SetArgs(args)
 		root.SetIn(in)
-		root.SetOut(out)
+		root.SetOut(safeOut)
 		root.SetErr(errOut)
 		busy.Store(true)
 		// Errors are already printed by cobra; the shell keeps going.
@@ -98,6 +115,70 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 		busy.Store(false)
 	}
 }
+
+type scanLine struct {
+	text string
+	err  error
+}
+
+// lineReader drives one bufio.Scanner from a single goroutine on demand, so
+// callers can abandon a wait on ctx.Done() without starting a concurrent Scan.
+type lineReader struct {
+	req     chan struct{}
+	res     chan scanLine
+	done    chan struct{}
+	pending bool
+}
+
+func newLineReader(in io.Reader) *lineReader {
+	lr := &lineReader{
+		req:  make(chan struct{}, 1),
+		res:  make(chan scanLine, 1),
+		done: make(chan struct{}),
+	}
+	sc := bufio.NewScanner(in)
+	go func() {
+		for {
+			select {
+			case <-lr.done:
+				return
+			case <-lr.req:
+				if sc.Scan() {
+					lr.res <- scanLine{text: sc.Text()}
+				} else if err := sc.Err(); err != nil {
+					lr.res <- scanLine{err: err}
+				} else {
+					lr.res <- scanLine{err: io.EOF}
+				}
+			}
+		}
+	}()
+	return lr
+}
+
+func (lr *lineReader) next(ctx context.Context) (string, error) {
+	if ctx != nil && ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	if !lr.pending {
+		lr.req <- struct{}{}
+		lr.pending = true
+	}
+	if ctx == nil || ctx.Done() == nil {
+		r := <-lr.res
+		lr.pending = false
+		return r.text, r.err
+	}
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case r := <-lr.res:
+		lr.pending = false
+		return r.text, r.err
+	}
+}
+
+func (lr *lineReader) close() { close(lr.done) }
 
 // splitArgs splits a command line on spaces, honouring "double" and
 // 'single' quotes so playlist names with spaces stay one argument.

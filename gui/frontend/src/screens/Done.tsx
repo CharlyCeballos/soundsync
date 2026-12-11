@@ -8,6 +8,7 @@ import { VideoTable } from "./Review";
 /** Done is step 3, a YouTube view: the write as it happens, then what
  * changed, the report on demand and the way to copy more. */
 export function Done({ flow }: { flow: Flow }) {
+  const { t } = useT();
   const channel = flow.status?.youtube;
   const result = flow.result;
 
@@ -18,7 +19,19 @@ export function Done({ flow }: { flow: Flow }) {
           <YouTubeAttribution channelURL={channel.url} />
         </div>
       )}
-      {flow.busy === "write" || !result ? <Writing flow={flow} /> : <Result flow={flow} result={result} />}
+      {flow.busy === "write" ? (
+        <Writing flow={flow} />
+      ) : result ? (
+        <Result flow={flow} result={result} />
+      ) : (
+        <div className="actionbar">
+          <span className="spacer" />
+          <button type="button" className="btn btn-primary btn-lg" onClick={flow.startOver}>
+            {t("copyMore")}
+            <Icon name="arrowRight" />
+          </button>
+        </div>
+      )}
       {flow.error && <div style={{ marginTop: 16 }}><Banner tone="error">{flow.error}</Banner></div>}
     </div>
   );
@@ -34,7 +47,7 @@ function Writing({ flow }: { flow: Flow }) {
         <ul className="stack">
           {playlists.map((p) => {
             const ev = flow.progress[p.sourceId];
-            const writing = ev && (ev.step === "add" || ev.step === "remove");
+            const writing = ev && (ev.step === "add" || ev.step === "add_failed" || ev.step === "remove");
             return (
               <li key={p.sourceId} className="stack" style={{ gap: 6 }}>
                 <div className="row small">
@@ -99,6 +112,7 @@ function Result({ flow, result }: { flow: Flow; result: Models.RunView }) {
               <Stat label={t("statAdded")} value={p.added} />
               <Stat label={t("statPresent")} value={p.present} />
               <Stat label={t("statRemoved")} value={p.removed} />
+              {p.failedAdd > 0 && <Stat label={t("statFailedAdd")} value={p.failedAdd} />}
               {p.keptYours > 0 && <Stat label={t("statKept")} value={p.keptYours} />}
               {p.noMatch > 0 && <Stat label={t("statNoMatch")} value={p.noMatch} />}
               {p.skipped > 0 && <Stat label={t("statSkipped")} value={p.skipped} />}

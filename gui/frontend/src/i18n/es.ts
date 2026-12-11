@@ -174,6 +174,7 @@ export const es: Messages = {
 
   status_added: "Agregado",
   "status_to add (not done)": "Se agregará",
+  "status_failed: YouTube refused this video": "YouTube rechazó este video",
   "status_already there": "Ya está",
   "status_same video as an earlier track": "Mismo video que otra canción",
   "status_no match": "No se encontró en YouTube",
@@ -195,6 +196,7 @@ export const es: Messages = {
   statAdded: "Agregados",
   statPresent: "Ya estaban",
   statRemoved: "Quitados",
+  statFailedAdd: "No se pudieron agregar",
   statKept: "Tus videos respetados",
   statNoMatch: "No encontrados",
   statSkipped: "No se pueden buscar",

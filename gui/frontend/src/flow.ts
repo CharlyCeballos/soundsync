@@ -201,6 +201,7 @@ export function useFlow() {
       await Accounts.DisconnectYouTube().catch((err: unknown) => setError(messageOf(err)));
       setStatus((s) => (s ? { ...s, youtube: null } : s));
       resetCopy();
+      setStep((cur) => (cur === 3 ? 2 : cur));
       await refreshStatus();
     },
     setAdopt(sourceId: string, playlistId: string) {
@@ -224,7 +225,11 @@ export function useFlow() {
       setStep(3);
       setProgress({});
       const view = await run("write", () => Copy.Write());
-      if (view) setResult(view);
+      if (view) {
+        setResult(view);
+      } else {
+        setStep(2);
+      }
     },
 
     async saveReport(format: "csv" | "json") {
