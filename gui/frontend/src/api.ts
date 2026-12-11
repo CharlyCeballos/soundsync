@@ -41,6 +41,7 @@ export function onProgress(handle: (p: Progress) => void): () => void {
 export const statusKey: Record<Exclude<RowStatus, RowStatus.$zero>, Key> = {
   [RowStatus.Added]: "status_added",
   [RowStatus.ToAdd]: "status_to add (not done)",
+  [RowStatus.FailedAdd]: "status_failed: YouTube refused this video",
   [RowStatus.AlreadyThere]: "status_already there",
   [RowStatus.SameVideo]: "status_same video as an earlier track",
   [RowStatus.NoMatch]: "status_no match",

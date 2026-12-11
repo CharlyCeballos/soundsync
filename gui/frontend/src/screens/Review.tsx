@@ -300,6 +300,7 @@ function why(t: Translate, r: Row): string {
 const tone: Partial<Record<RowStatus, string>> = {
   [RowStatus.Added]: "badge-ok",
   [RowStatus.ToAdd]: "badge-accent",
+  [RowStatus.FailedAdd]: "badge-danger",
   [RowStatus.KeptYours]: "badge-ok",
   [RowStatus.Removed]: "badge-warn",
   [RowStatus.ToRemove]: "badge-warn",

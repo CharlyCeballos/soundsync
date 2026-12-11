@@ -230,3 +230,58 @@ func TestMaxItemsCapsTheTracks(t *testing.T) {
 		t.Errorf("capped=%v complete=%v tracks=%d toAdd=%d", j.Capped, j.Complete, len(j.Tracks), len(j.Plan.ToAdd))
 	}
 }
+
+func TestRefusedVideoSkipsAndContinues(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.RefuseVideo = map[string]bool{"topicV": true} // first track of "The Way"
+	w := newWorld(t, ch)
+	rec := &recorder{}
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), rec.observe, fakeapi.WayID)
+	changing, _ := Changing(jobs)
+	Write(t.Context(), w.yt, changing, youtube.PrivacyPrivate, rec.observe)
+
+	j := jobs[0]
+	if j.Err != nil {
+		t.Fatalf("per-video refusal must not stop the playlist: %v", j.Err)
+	}
+	if j.Added != 1 || len(j.Failed) != 1 || j.InSync() {
+		t.Errorf("added=%d failed=%d inSync=%v, want 1, 1 and false", j.Added, len(j.Failed), j.InSync())
+	}
+	if vids := w.ch.Videos("PLway"); !slices.Equal(vids, []string{"firstV"}) {
+		t.Errorf("videos in playlist = %v, want [firstV]", vids)
+	}
+	var writeSteps []Step
+	for _, e := range rec.of(fakeapi.WayID) {
+		if e.Step == StepAdd || e.Step == StepAddFailed {
+			writeSteps = append(writeSteps, e.Step)
+		}
+	}
+	if !slices.Equal(writeSteps, []Step{StepAddFailed, StepAdd}) {
+		t.Errorf("write steps = %v, want [add_failed add]", writeSteps)
+	}
+
+	// Re-calling Write on the same job must not retry the refused video or duplicate v2.
+	Write(t.Context(), w.yt, changing, youtube.PrivacyPrivate, nil)
+	if c := w.ch.Counts(); c.ItemInserts != 2 {
+		t.Errorf("item inserts after second Write = %d, want 2", c.ItemInserts)
+	}
+}
+
+func TestIsVideoRefusedRejectsPlaylistAndAuthErrors(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want bool
+	}{
+		{&youtube.APIError{Status: 404, Reason: "videoNotFound"}, true},
+		{&youtube.APIError{Status: 403, Reason: "videoForbidden"}, true},
+		{&youtube.APIError{Status: 404, Reason: "playlistNotFound"}, false},
+		{&youtube.APIError{Status: 403, Reason: "quotaExceeded"}, false},
+		{&youtube.APIError{Status: 403, Reason: "forbidden"}, false},
+		{&youtube.APIError{Status: 403, Reason: "playlistItemsNotAccessible"}, false},
+		{errors.New("network"), false},
+	} {
+		if got := IsVideoRefused(tc.err); got != tc.want {
+			t.Errorf("IsVideoRefused(%v) = %v, want %v", tc.err, got, tc.want)
+		}
+	}
+}

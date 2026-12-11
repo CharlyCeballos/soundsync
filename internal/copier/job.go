@@ -42,9 +42,11 @@ type Job struct {
 	LeftOut  []transfer.Matched // matches dropped because the playlist would pass MaxItems
 	Ready    bool               // the destination exists and carries the marker
 	Added    int
+	Failed   map[int]error // ToAdd tracks YouTube refused individually, by Spotify position
 	Removed  int
 	Err      error
 
+	addNext  int // next index in Plan.ToAdd to attempt (so Write resumes cleanly)
 	maxItems int
 }
 
@@ -71,7 +73,7 @@ func (j *Job) Title() string {
 // YouTube playlist and the playlist has nothing extra.
 func (j *Job) InSync() bool {
 	p := j.Plan
-	return j.Err == nil && j.Ready && j.Added == len(p.ToAdd) && p.ExtraKnown && j.Removed == len(p.Extra)
+	return j.Err == nil && j.Ready && j.Added == len(p.ToAdd) && len(j.Failed) == 0 && p.ExtraKnown && j.Removed == len(p.Extra)
 }
 
 // Prepare reads each source's tracks from Spotify, before any search.

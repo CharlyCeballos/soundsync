@@ -46,6 +46,7 @@ type PlaylistRun struct {
 	Add       int  `json:"add"`    // videos the plan adds
 	Remove    int  `json:"remove"` // videos the plan removes
 	Added     int  `json:"added"`
+	FailedAdd int  `json:"failedAdd"`
 	Removed   int  `json:"removed"`
 	Units     int  `json:"units"`
 	HasWrites bool `json:"hasWrites"`
@@ -92,7 +93,7 @@ func runView(ctx context.Context, yt *session.YouTube, jobs []*copier.Job, budge
 
 // remainingUnits is the quota the job's writes still need.
 func remainingUnits(j *copier.Job) int {
-	units := youtube.WriteUnits * (len(j.Plan.ToAdd) - j.Added + len(j.Plan.Extra) - j.Removed)
+	units := youtube.WriteUnits * (len(j.Plan.ToAdd) - j.Added - len(j.Failed) + len(j.Plan.Extra) - j.Removed)
 	if !j.Ready {
 		units += j.Destination.Cost()
 	}
@@ -111,6 +112,7 @@ func playlistRun(j *copier.Job) PlaylistRun {
 		Add:        len(p.ToAdd),
 		Remove:     len(p.Extra),
 		Added:      j.Added,
+		FailedAdd:  len(j.Failed),
 		Removed:    j.Removed,
 		Units:      j.Cost(),
 		HasWrites:  j.HasWrites(),

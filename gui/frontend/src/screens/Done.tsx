@@ -34,7 +34,7 @@ function Writing({ flow }: { flow: Flow }) {
         <ul className="stack">
           {playlists.map((p) => {
             const ev = flow.progress[p.sourceId];
-            const writing = ev && (ev.step === "add" || ev.step === "remove");
+            const writing = ev && (ev.step === "add" || ev.step === "add_failed" || ev.step === "remove");
             return (
               <li key={p.sourceId} className="stack" style={{ gap: 6 }}>
                 <div className="row small">
@@ -99,6 +99,7 @@ function Result({ flow, result }: { flow: Flow; result: Models.RunView }) {
               <Stat label={t("statAdded")} value={p.added} />
               <Stat label={t("statPresent")} value={p.present} />
               <Stat label={t("statRemoved")} value={p.removed} />
+              {p.failedAdd > 0 && <Stat label={t("statFailedAdd")} value={p.failedAdd} />}
               {p.keptYours > 0 && <Stat label={t("statKept")} value={p.keptYours} />}
               {p.noMatch > 0 && <Stat label={t("statNoMatch")} value={p.noMatch} />}
               {p.skipped > 0 && <Stat label={t("statSkipped")} value={p.skipped} />}

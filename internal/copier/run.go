@@ -20,12 +20,13 @@ import (
 type Step string
 
 const (
-	StepLookUp Step = "lookup" // the destination's videos were read
-	StepSearch Step = "search" // one more track has its match, or waits
-	StepCreate Step = "create" // the destination was created
-	StepMark   Step = "mark"   // an adopted destination got the marker
-	StepAdd    Step = "add"    // a video was added
-	StepRemove Step = "remove" // a video was removed
+	StepLookUp    Step = "lookup"     // the destination's videos were read
+	StepSearch    Step = "search"     // one more track has its match, or waits
+	StepCreate    Step = "create"     // the destination was created
+	StepMark      Step = "mark"       // an adopted destination got the marker
+	StepAdd       Step = "add"        // a video was added
+	StepAddFailed Step = "add_failed" // YouTube refused one video; the rest continue
+	StepRemove    Step = "remove"     // a video was removed
 )
 
 // Event is one piece of progress of one job. It carries values only, so an
@@ -269,13 +270,21 @@ func (j *Job) write(ctx context.Context, yc *youtube.Client, privacy string, obs
 		}
 		obs.emit(Event{SourceID: j.Source.ID, Step: step, Done: 1, Total: 1, Title: j.Target.Title, Target: j.Target})
 	}
-	for i := j.Added; i < len(j.Plan.ToAdd); i++ {
-		m := j.Plan.ToAdd[i]
+	for ; j.addNext < len(j.Plan.ToAdd); j.addNext++ {
+		m := j.Plan.ToAdd[j.addNext]
 		if err := yc.AddVideo(ctx, j.Target.ID, m.Video.ID); err != nil {
+			if IsVideoRefused(err) {
+				if j.Failed == nil {
+					j.Failed = map[int]error{}
+				}
+				j.Failed[m.Entry.Position] = err
+				obs.emit(Event{SourceID: j.Source.ID, Step: StepAddFailed, Done: j.addNext + 1, Total: len(j.Plan.ToAdd), Title: m.Video.Title, Target: j.Target})
+				continue
+			}
 			return err
 		}
 		j.Added++
-		obs.emit(Event{SourceID: j.Source.ID, Step: StepAdd, Done: j.Added, Total: len(j.Plan.ToAdd), Title: m.Video.Title, Target: j.Target})
+		obs.emit(Event{SourceID: j.Source.ID, Step: StepAdd, Done: j.addNext + 1, Total: len(j.Plan.ToAdd), Title: m.Video.Title, Target: j.Target})
 	}
 	for i := j.Removed; i < len(j.Plan.Extra); i++ {
 		it := j.Plan.Extra[i]
@@ -354,6 +363,18 @@ func IsQuota(err error) bool {
 func IsNotFound(err error) bool {
 	var apiErr *youtube.APIError
 	return errors.As(err, &apiErr) && apiErr.Status == http.StatusNotFound
+}
+
+// IsVideoRefused reports whether YouTube rejected a single video on
+// playlistItems.insert (so skipping it lets the rest of the playlist copy),
+// rather than quota, playlist-level, auth, or network errors.
+func IsVideoRefused(err error) bool {
+	var apiErr *youtube.APIError
+	if !errors.As(err, &apiErr) {
+		return false
+	}
+	return (apiErr.Status == http.StatusNotFound && apiErr.Reason == "videoNotFound") ||
+		(apiErr.Status == http.StatusForbidden && apiErr.Reason == "videoForbidden")
 }
 
 // ExplainQuota adds what to do when the daily quota runs out.

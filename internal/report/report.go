@@ -32,6 +32,7 @@ type Status string
 const (
 	Added             Status = "added"
 	ToAdd             Status = "to add (not done)"
+	FailedAdd         Status = "failed: YouTube refused this video"
 	AlreadyThere      Status = "already there"
 	SameVideo         Status = "same video as an earlier track"
 	NoMatch           Status = "no match"
@@ -123,9 +124,15 @@ func trackStatuses(j *copier.Job) map[int]trackStatus {
 	put(j.Plan.SameVideo, SameVideo)
 	put(j.Plan.Unmatched, NoMatch)
 	put(j.LeftOut, LeftOut)
+	attempted := j.Added + len(j.Failed)
 	for i, m := range j.Plan.ToAdd {
-		st := Added
-		if i >= j.Added {
+		var st Status
+		switch {
+		case j.Failed[m.Entry.Position] != nil:
+			st = FailedAdd
+		case i < attempted:
+			st = Added
+		default:
 			st = ToAdd
 		}
 		out[m.Entry.Position] = trackStatus{status: st, why: string(m.Reason), video: m.Video}

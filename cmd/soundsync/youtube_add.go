@@ -162,6 +162,8 @@ func printWrites(out io.Writer) copier.Observer {
 			fmt.Fprintf(out, i18n.T("  marked [%s] as a Soundsync playlist\n"), t.Title)
 		case copier.StepAdd:
 			fmt.Fprintf(out, i18n.T("  + [%s] %d/%d %s\n"), t.Title, e.Done, e.Total, e.Title)
+		case copier.StepAddFailed:
+			fmt.Fprintf(out, i18n.T("  ! [%s] %d/%d %s (YouTube refused this video)\n"), t.Title, e.Done, e.Total, e.Title)
 		case copier.StepRemove:
 			fmt.Fprintf(out, i18n.T("  - [%s] %d/%d %s\n"), t.Title, e.Done, e.Total, e.Title)
 		}
@@ -292,6 +294,9 @@ func printAddSummary(out io.Writer, yc *youtube.Client, jobs []*copier.Job) {
 			j.Title(), state, j.Added, len(p.Present), j.Removed, len(p.Replaced), len(p.Unmatched), len(p.SameVideo), len(j.Skipped))
 		if j.Waiting > 0 {
 			fmt.Fprintf(out, i18n.T("    %d track(s) wait for the next run (no searches left).\n"), j.Waiting)
+		}
+		if len(j.Failed) > 0 {
+			fmt.Fprintf(out, i18n.T("    %d video(s) could not be added (YouTube refused them); the rest were copied.\n"), len(j.Failed))
 		}
 		if j.Kind == copier.Adopt && j.Ready {
 			fmt.Fprintln(out, i18n.T("    Its other videos were kept. Later runs remove the ones no Spotify track matches, after asking."))

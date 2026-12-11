@@ -74,6 +74,33 @@ func TestRowsBeforeAndAfterWriting(t *testing.T) {
 	}
 }
 
+func TestRowsMarksRefusedVideoWithoutShiftingLaterTracks(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.RefuseVideo = map[string]bool{"topicV": true}
+	spSrv, ytSrv := httptest.NewServer(fakeapi.NewLibrary()), httptest.NewServer(ch)
+	t.Cleanup(spSrv.Close)
+	t.Cleanup(ytSrv.Close)
+	sp := spotify.NewClient(spSrv.Client()).WithBaseURL(spSrv.URL)
+	yt := &session.YouTube{Client: youtube.NewClient(ytSrv.Client()).WithBaseURL(ytSrv.URL)}
+
+	pls, err := yt.Client.MyPlaylists(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := spotify.Playlist{ID: fakeapi.WayID, Name: "The Way to My Favorite Part"}
+	jobs, err := copier.Prepare(t.Context(), sp, copier.Resolve(pls, []spotify.Playlist{src}), copier.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	copier.LookUp(t.Context(), yt, jobs, nil)
+	copier.Match(t.Context(), yt, jobs, copier.NewBudget(100, 0), nil)
+	copier.Write(t.Context(), yt, jobs, youtube.PrivacyPrivate, nil)
+
+	if got := statuses(Rows(jobs)); !equal(got, []Status{FailedAdd, Episode, Added}) {
+		t.Errorf("rows after refused first video = %v, want [FailedAdd Episode Added]", got)
+	}
+}
+
 func equal(a, b []Status) bool {
 	if len(a) != len(b) {
 		return false
