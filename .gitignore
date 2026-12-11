@@ -27,3 +27,6 @@ Thumbs.db
 .impeccable/config.local.json
 .impeccable/hook.cache.json
 .impeccable/hook.pending.json
+
+# Local logo working files
+/Soundsync-logo
