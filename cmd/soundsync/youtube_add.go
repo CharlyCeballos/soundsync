@@ -138,7 +138,7 @@ func confirmAndWrite(ctx context.Context, out io.Writer, a *app, yt *session.You
 	for _, j := range changing {
 		fmt.Fprintf(out, i18n.T("  %q: %s\n"), j.Source.Name, actions(j, opts.privacy))
 	}
-	if !opts.yes && !a.confirm(out, "Go ahead?") {
+	if !opts.yes && !a.confirm(ctx, out, "Go ahead?") {
 		fmt.Fprintln(out, i18n.T("Cancelled. Nothing was changed."))
 		printAddSummary(out, yt.Client, jobs)
 		return nil
@@ -176,7 +176,7 @@ func prepareAddJobs(ctx context.Context, out io.Writer, a *app, sp *session.Spot
 	if err != nil {
 		return nil, err
 	}
-	dests, err := chooseDestinations(out, a, playlists, srcs, opts.yes)
+	dests, err := chooseDestinations(ctx, out, a, playlists, srcs, opts.yes)
 	if err != nil {
 		return nil, err
 	}

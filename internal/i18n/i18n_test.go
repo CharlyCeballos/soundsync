@@ -16,7 +16,7 @@ const goLit = `"(?:[^"\\\n]|\\.)*"`
 var msgPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`i18n\.(?:T|Error)\((` + goLit + `)\)`),
 	regexp.MustCompile(`command\(a, ` + goLit + `, [^,]+,\s*(` + goLit + `)`), // Short, translated in command()
-	regexp.MustCompile(`confirm\(out, (` + goLit + `)\)`),                     // question, translated in confirm()
+	regexp.MustCompile(`confirm\((?:[^,]+,\s*)?out, (` + goLit + `)\)`),       // question, translated in confirm()
 }
 
 var privacyNoticeRE = regexp.MustCompile("(?s)const privacyNotice = `(.*?)`")

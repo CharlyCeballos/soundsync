@@ -2,7 +2,9 @@
 package main
 
 import (
+	"context"
 	"os"
+	"os/signal"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 )
@@ -14,7 +16,23 @@ func main() {
 	_ = i18n.Set(i18n.Default()) // cannot fail: Default only returns es or en
 	applyLangFlag(os.Args[1:])
 	a := newApp()
-	err := newRootCmd(a).Execute()
+
+	// Revoke Google access even if terminated by SIGTERM/SIGHUP (todo R.9).
+	termCtx, stopTerm := signal.NotifyContext(context.Background(), termSignals()...)
+	defer stopTerm()
+	termDone := make(chan struct{})
+	defer close(termDone)
+	go func() {
+		select {
+		case <-termCtx.Done():
+			a.close(os.Stdout)
+			os.Exit(1)
+		case <-termDone:
+		}
+	}()
+
+	err := newRootCmd(a).ExecuteContext(termCtx)
+	stopTerm()
 	// Revoke Google access however the command ended (Policies III.D.2).
 	a.close(os.Stdout)
 	if err != nil {

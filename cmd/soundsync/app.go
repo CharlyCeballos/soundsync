@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
@@ -33,13 +34,16 @@ type app struct {
 	// because token refreshes use the context the client was created with.
 	baseCtx context.Context
 
+	mu  sync.Mutex
 	cfg *config.Config
 	sp  *session.Spotify
 	yt  *session.YouTube
 
-	// readLine reads one line of user input. The shell points it at its own
-	// scanner so confirmations do not steal lines from the command stream.
+	// readLine reads one line of user input. Tests replace it to feed answers.
 	readLine func() (string, error)
+	// readLineCtxFn, when set (shell), reads a line with context cancellation
+	// without racing on bufio.Scanner.
+	readLineCtxFn func(ctx context.Context) (string, error)
 
 	// Session constructors; tests replace them to avoid real logins.
 	newSpotify func(ctx context.Context, out io.Writer, a *app) (*session.Spotify, error)
@@ -65,6 +69,34 @@ func newApp() *app {
 	}
 }
 
+// readLineCtx reads one line, returning early if ctx is cancelled (todo R.9).
+func (a *app) readLineCtx(ctx context.Context) (string, error) {
+	if a.readLineCtxFn != nil {
+		return a.readLineCtxFn(ctx)
+	}
+	if ctx == nil || ctx.Done() == nil {
+		return a.readLine()
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	type result struct {
+		line string
+		err  error
+	}
+	ch := make(chan result, 1)
+	go func() {
+		line, err := a.readLine()
+		ch <- result{line, err}
+	}()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case r := <-ch:
+		return r.line, r.err
+	}
+}
+
 // defaultEnvFile prefers .env in the current folder (running from a clone)
 // and falls back to the user's config folder, where an installed binary
 // looks for it.
@@ -77,10 +109,10 @@ func defaultEnvFile(configDir string) string {
 }
 
 // confirm asks a yes/no question; anything but an explicit yes means no,
-// including end of input.
-func (a *app) confirm(out io.Writer, question string) bool {
+// including end of input or cancellation.
+func (a *app) confirm(ctx context.Context, out io.Writer, question string) bool {
 	fmt.Fprintf(out, i18n.T("%s [y/N]: "), i18n.T(question))
-	line, err := a.readLine()
+	line, err := a.readLineCtx(ctx)
 	if err != nil {
 		fmt.Fprintln(out)
 		return false
@@ -128,25 +160,34 @@ func (a *app) spotify(ctx context.Context, out io.Writer) (*session.Spotify, err
 
 // youtube returns the YouTube session, logging in on first use.
 func (a *app) youtube(ctx context.Context, out io.Writer) (*session.YouTube, error) {
-	if a.yt == nil {
+	a.mu.Lock()
+	yt := a.yt
+	a.mu.Unlock()
+	if yt == nil {
 		s, err := a.newYouTube(ctx, out, a)
 		if err != nil {
 			return nil, err
 		}
+		a.mu.Lock()
 		a.yt = s
+		a.mu.Unlock()
+		yt = s
 	}
-	return a.yt, nil
+	return yt, nil
 }
 
 // close ends the process's sessions: the Google token is revoked
 // (YouTube API Policies III.D.2). Spotify has no revocation endpoint; its
-// token simply disappears with the process.
+// token simply disappears with the process. Safe to call concurrently.
 func (a *app) close(out io.Writer) {
-	if a.yt == nil {
+	a.mu.Lock()
+	yt := a.yt
+	a.yt = nil
+	a.mu.Unlock()
+	if yt == nil {
 		return
 	}
-	err := a.yt.Revoke()
-	a.yt = nil
+	err := yt.Revoke()
 	if err != nil {
 		fmt.Fprintf(out, i18n.T("warning: %v; revoke it manually at https://myaccount.google.com/permissions\n"), err)
 		return
@@ -159,7 +200,7 @@ func loginSpotify(ctx context.Context, out io.Writer, a *app) (*session.Spotify,
 	if err != nil {
 		return nil, err
 	}
-	if err := a.ensurePolicyAccepted(out); err != nil {
+	if err := a.ensurePolicyAccepted(ctx, out); err != nil {
 		return nil, err
 	}
 	return session.LoginSpotify(ctx, a.baseCtx, cfg, terminalUI(out, "Spotify"))
@@ -170,7 +211,7 @@ func loginYouTube(ctx context.Context, out io.Writer, a *app) (*session.YouTube,
 	if err != nil {
 		return nil, err
 	}
-	if err := a.ensurePolicyAccepted(out); err != nil {
+	if err := a.ensurePolicyAccepted(ctx, out); err != nil {
 		return nil, err
 	}
 	s, err := session.AuthorizeYouTube(ctx, a.baseCtx, cfg, terminalUI(out, "YouTube"))
@@ -180,7 +221,9 @@ func loginYouTube(ctx context.Context, out io.Writer, a *app) (*session.YouTube,
 	if err := s.LoadChannel(ctx); err != nil {
 		// The token exists but the session is unusable: revoke it now rather
 		// than keep a half-built session around.
+		a.mu.Lock()
 		a.yt = s
+		a.mu.Unlock()
 		a.close(out)
 		return nil, err
 	}

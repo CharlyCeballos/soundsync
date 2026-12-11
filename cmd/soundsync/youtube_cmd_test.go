@@ -146,14 +146,24 @@ func TestConfirmAnswers(t *testing.T) {
 		a := newApp()
 		a.readLine = func() (string, error) { return answer, nil }
 		var out bytes.Buffer
-		if got := a.confirm(&out, "Go?"); got != want {
+		if got := a.confirm(t.Context(), &out, "Go?"); got != want {
 			t.Errorf("confirm(%q) = %v, want %v", answer, got, want)
 		}
 	}
 	a := newApp()
 	a.readLine = func() (string, error) { return "", io.EOF }
 	var out bytes.Buffer
-	if a.confirm(&out, "Go?") {
+	if a.confirm(t.Context(), &out, "Go?") {
 		t.Error("EOF must mean no")
+	}
+	// A cancelled context must abort confirm immediately without reading stdin (R.9).
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	a.readLine = func() (string, error) {
+		t.Error("cancelled confirm must not call readLine")
+		return "y", nil
+	}
+	if a.confirm(ctx, &out, "Go?") {
+		t.Error("cancelled context must mean no")
 	}
 }

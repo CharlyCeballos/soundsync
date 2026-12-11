@@ -96,7 +96,7 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 	}
 
 	fmt.Fprintf(out, i18n.T("\nYouTube channel: %q\n"), yt.Channel.Title)
-	dests, err := chooseDestinations(out, a, existing, srcs, opts.yes)
+	dests, err := chooseDestinations(ctx, out, a, existing, srcs, opts.yes)
 	if err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 	for _, d := range todo {
 		fmt.Fprintf(out, i18n.T("  %q: %s\n"), d.Source.Name, destAction(*d, opts.privacy))
 	}
-	if !opts.yes && !a.confirm(out, "Go ahead?") {
+	if !opts.yes && !a.confirm(ctx, out, "Go ahead?") {
 		fmt.Fprintln(out, i18n.T("Cancelled. Nothing was changed."))
 		return nil
 	}
