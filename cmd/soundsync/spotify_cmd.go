@@ -128,7 +128,7 @@ func printPlaylists(out io.Writer, playlists []spotify.Playlist, userID string) 
 	if followed > 0 {
 		fmt.Fprintf(out, i18n.T("\n%d followed playlist(s) belong to other users: Spotify does not let Development Mode apps read them, so they will be skipped.\n"), followed)
 	}
-	fmt.Fprintln(out, i18n.T("\n")+attribution)
+	fmt.Fprintln(out, "\n"+attribution)
 }
 
 func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
@@ -146,7 +146,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 			} else {
 				unavailable++
 			}
-			fmt.Fprintf(tw, i18n.T("  %d\t(skipped: %s)\t\t\n"), e.Position, e.Skip)
+			fmt.Fprintf(tw, i18n.T("  %d\t(skipped: %s)\t\t\n"), e.Position, i18n.T(string(e.Skip)))
 			continue
 		}
 		t := e.Track
@@ -154,7 +154,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 		note := t.URL()
 		if t.IsLocal {
 			local++
-			note = "(local file)"
+			note = i18n.T("(local file)")
 		}
 		isrc := t.ISRC
 		if isrc == "" {

@@ -23,18 +23,32 @@ var es = map[string]string{
 	"Go ahead?":      "¿Continuar?",
 	"Do you accept?": "¿Aceptas?",
 
-	// config_cmd.go
+	// config_cmd.go & internal/config
 	"Inspect local configuration":                          "Revisar la configuración local",
 	"Validate the .env file without showing secret values": "Validar el archivo .env sin mostrar valores secretos",
 
-	"Config: %s\n": "Configuración: %s\n",
+	"Config: %s\n":                           "Configuración: %s\n",
+	"%s (loaded)":                            "%s (cargado)",
+	"%s (not found, using environment only)": "%s (no encontrado, usando solo variables de entorno)",
+
 	"Soundsync looks for .env in the current folder, then in %s; --env-file picks another file.\n": "Soundsync busca .env en la carpeta actual y luego en %s; --env-file elige otro archivo.\n",
+
 	"Problems:":                "Problemas:",
 	"configuration is invalid": "la configuración no es válida",
 	"OK":                       "OK",
 	"missing":                  "falta",
 	"set":                      "definido",
 	"invalid":                  "inválido",
+
+	"%s is required":                                    "%s es obligatorio",
+	"invalid URI %q: %w":                                "URI inválida %q: %w",
+	"%q must use http (loopback), got scheme %q":        "%q debe usar http (loopback); se recibió el esquema %q",
+	"%q must use a loopback IP such as 127.0.0.1":       "%q debe usar una IP de loopback como 127.0.0.1",
+	"%q must include an explicit port":                  "%q debe incluir un puerto explícito",
+	"%q must include a callback path such as /callback": "%q debe incluir una ruta de callback como /callback",
+	"%q must not include a query or fragment":           "%q no debe incluir query ni fragmento",
+
+	"%s is required (Google Desktop clients need it even with PKCE)": "%s es obligatorio (los clientes Desktop de Google lo requieren aun con PKCE)",
 
 	// internal/copier
 	"that playlist is not one of the playlists offered for this Spotify playlist": "esa playlist no es una de las que se ofrecieron para esta playlist de Spotify",
@@ -145,6 +159,9 @@ quieras en https://myaccount.google.com/permissions.
 	"\n%d followed playlist(s) belong to other users: Spotify does not let Development Mode apps read them, so they will be skipped.\n": "\n%d playlist(s) seguidas son de otros usuarios: Spotify no deja que las apps en Development Mode las lean, así que se omitirán.\n",
 	"\nPlaylist %s: %d entries\n\n":                                                                                                     "\nPlaylist %s: %d entradas\n\n",
 	"  %d\t(skipped: %s)\t\t\n":                                                                                                         "  %d\t(omitido: %s)\t\t\n",
+	"(local file)":                                                                                                                      "(archivo local)",
+	"podcast episode":                                                                                                                   "episodio de podcast",
+	"unavailable":                                                                                                                       "no disponible",
 	"\nTracks: %d (local files: %d, without ISRC: %d). Skipped: %d episode(s), %d unavailable.\n":                                       "\nTracks: %d (archivos locales: %d, sin ISRC: %d). Omitidos: %d episodio(s), %d no disponibles.\n",
 	"%q is not an open.spotify.com playlist link":                                                                                       "%q no es un link de playlist de open.spotify.com",
 	"%q is not a Spotify playlist ID, link or URI":                                                                                      "%q no es un ID, link ni URI de playlist de Spotify",

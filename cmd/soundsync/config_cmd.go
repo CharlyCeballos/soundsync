@@ -34,9 +34,9 @@ func runConfigCheck(out io.Writer, envFile string) error {
 		return err
 	}
 	loaded := f.Loaded
-	source := envFile + " (loaded)"
+	source := fmt.Sprintf(i18n.T("%s (loaded)"), envFile)
 	if !loaded {
-		source = envFile + " (not found, using environment only)"
+		source = fmt.Sprintf(i18n.T("%s (not found, using environment only)"), envFile)
 	}
 	fmt.Fprintf(out, i18n.T("Config: %s\n"), source)
 	if dir := config.Dir(); !loaded && dir != "" {
