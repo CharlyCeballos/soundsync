@@ -13,7 +13,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 
 **Prueba en Ubuntu 24.04, 2026-11-14 (T.14):** GUI compilada desde fuente con cuentas reales. No abre sin un perfil AppArmor (P.1); con él, todo el flujo pasa. Salieron 6 pendientes (P.1–P.6).
 
-**Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); todo lo urgente previo a D.3 ya quedó cerrado (**R.1–R.4, R.11 y R.14 done**).
+**Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); todo el bloque "Corregir" (R.1–R.10), R.11, R.14 y R.32 ya están cerrados (**done**).
 
 ### Riesgos abiertos (al cerrar la fase 3, 2026-11-02)
 
@@ -38,7 +38,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** siguiente bloque de la revisión general (R.5–R.10, R.15–R.18); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** siguiente bloque de la revisión general (R.15–R.18: seguridad/timeouts/reintentos, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
@@ -161,12 +161,12 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 | R.2 | GUI: si `Copy.Write()` falla, mismo callejón del paso 3 | done | 2026-12-10: `write()` (`flow.ts`) regresa al paso 2 si `Copy.Write()` falla (donde el banner ya muestra el error); además `Done.tsx` ofrece "Copiar más playlists" si alguna vez llega sin `result` ni `busy === "write"` |
 | R.3 | Backend: `Copy.Write` gasta el plan antes de revisar si está completo | done | 2026-12-10: `Copy.Write` (`internal/desktop/copy.go`) ya no marca `phaseWritten` si `copier.FirstErr(jobs) != nil`, así que volver a llamar `Plan` funciona sin exigir `Resolve` (`TestIncompletePlanErrorKeepsPhaseForRetry`). En la GUI (`Review.tsx`), si `plan.error` está presente se ofrece volver a buscar en vez de "Escribir en YouTube" |
 | R.4 | Un video que YouTube rechaza detiene toda la playlist | done | 2026-12-10: `IsVideoRefused` (`internal/copier/run.go`) detecta `404 videoNotFound` y `403 videoForbidden` por video (sin tocar `playlistNotFound`, quota, auth ni `403 forbidden` genérico para no quemar quota); `write()` salta ese video (`StepAddFailed`), registra el fallo en `Job.Failed` y sigue con los demás. Reporte (`report.FailedAdd`), CLI (`youtube_add.go` + `i18n/es.go`) y GUI (`PlaylistRun.FailedAdd`, `Done.tsx`, `Review.tsx`, `api.ts`, `en.ts`/`es.ts`) al día. Tests: `TestRefusedVideoSkipsAndContinues`, `TestIsVideoRefusedRejectsPlaylistAndAuthErrors`, `TestRowsMarksRefusedVideoWithoutShiftingLaterTracks` |
-| R.5 | `--lang` no cambia el idioma de la ayuda | todo | **Verificado:** en Windows en-US, `soundsync --lang es --help` sale en inglés; con `LANG=es_MX`, `--lang en --help` sale en español. Los `Short`/`Long` se traducen al construir los comandos y `--lang` se aplica después, en `PersistentPreRunE` |
-| R.6 | Textos que no pasan por i18n | todo | **Verificado** con `--lang es config check`: salen en inglés "(not found, using environment only)" y los problemas ("SPOTIFY_CLIENT_ID is required"…), que la GUI también muestra en los detalles de configuración (`internal/config`, `internal/desktop/settings.go`). **Leído:** "(loaded)", "(local file)" y los motivos de skip |
-| R.7 | Página del callback de OAuth: solo inglés y habla de "la terminal" | todo | **Leído** (`internal/oauth/loopback.go`): "You can close this tab and return to the terminal", también cuando el login viene de la app de escritorio. Traducir y decir "Soundsync" en vez de "terminal" |
-| R.8 | Tablas de la CLI desalineadas con emojis | todo | Anotado en 1.4 y nunca tuvo ítem. `tabwriter` no mide el ancho visual |
-| R.9 | `shell`: señales y Ctrl+C | todo | **Leído**, sin probar: la goroutine de SIGINT escribe a la salida a la vez que el comando y nunca termina; Google solo se revoca al salir normal o con Ctrl+C, no con SIGTERM, SIGHUP ni al cerrar la consola; en Linux, Ctrl+C en un `[s/N]` puede pedir Enter porque la lectura no se cancela |
-| R.10 | El reporte CSV no lleva BOM | todo | **Leído** (`internal/report`); no se abrió en Excel. Excel en Windows suele leer un CSV sin BOM como ANSI: acentos y emojis rotos. Si se agrega, ajustar el E2E que compara la primera línea |
+| R.5 | `--lang` no cambia el idioma de la ayuda | done | 2026-12-10: `applyLangFlag` (`cmd/soundsync/root.go`) aplica `--lang` antes de construir el árbol de comandos en `main.go` y `shell.go` (ignora valores inválidos para que `PersistentPreRunE` siga reportando el error). **Verificado** en vivo con `--lang es --help` y `LANG=es_MX --lang en --help`, más `TestApplyLangFlagTranslatesHelp` |
+| R.6 | Textos que no pasan por i18n | done | 2026-12-10: envueltos en `i18n.T` los estados `(loaded)` / `(not found, using environment only)` (`config_cmd.go`), todos los mensajes de `internal/config` (también salen traducidos en Detalles de la GUI), `(local file)` y motivos de skip (`spotify_cmd.go`), con traducciones en `internal/i18n/es.go` y cobertura en `i18n_test.go`. **Verificado** en vivo con `--lang es --env-file nonexistent.env config check` |
+| R.7 | Página del callback de OAuth: solo inglés y habla de "la terminal" | done | 2026-12-10: `internal/oauth/loopback.go` traduce todos los títulos/textos del callback con `i18n.T`, pone `<html lang>` con `i18n.Current()` y dice "Soundsync" en vez de "the terminal". Test: `TestCallbackPageLocalizedAndMentionsSoundsync` |
+| R.8 | Tablas de la CLI desalineadas con emojis | done | 2026-12-10: nuevo `tableWriter` sin dependencias (`cmd/soundsync/table.go`) que mide ancho visual (`displayWidth`: emojis, CJK/fullwidth, marcas combinadas, variation selectors, ZWJ y tonos de piel) en lugar de `tabwriter` en `spotify_cmd.go`, `youtube_cmd.go`, `youtube_add.go` y `config_cmd.go`. Tests: `TestDisplayWidth`, `TestTableAlignsEmojisByVisualWidth` |
+| R.9 | `shell`: señales y Ctrl+C | done | 2026-12-10: `lockedWriter` serializa la salida del shell, la goroutine de SIGINT se detiene con `wg.Wait()` al salir de `runShell` (sin fuga ni carrera), `lineReader` + `readLineCtx` permiten cancelar confirmaciones `[s/N]` al llegar señal/cancelación de `ctx`, `app.mu` protege `a.yt`/`a.close`, y `main.go` escucha `SIGTERM` (y `SIGHUP` en Unix vía `signals_unix.go`, validado con `GOOS=linux go vet`) para revocar Google al terminar. Test: `TestConfirmStopsWhenContextCanceled` |
+| R.10 | El reporte CSV no lleva BOM | done | 2026-12-10: `writeCSV` (`internal/report/report.go`) escribe BOM UTF-8 (`\xef\xbb\xbf`) al inicio del archivo para que Excel en Windows conserve acentos y emojis. Actualizados `internal/report/report_test.go`, `cmd/soundsync/report_test.go` y `gui/frontend/e2e/copy.e2e.ts` |
 
 ### Seguridad y cadena de suministro
 
@@ -208,7 +208,7 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 | R.29 | Detalles del frontend | todo | **Leído.** `Connect.tsx`: `Clipboard.SetText` sin `catch` y un `setTimeout` que no se limpia. Accesibilidad: `<progress>` sin etiqueta y `aria-live` en el progreso por canción (demasiado ruido para un lector de pantalla) |
 | R.30 | Respuestas de Spotify más pesadas de lo necesario | todo | **Leído:** las llamadas no usan `fields=` ni `market`. Con playlists grandes es tiempo y memoria de más |
 | R.31 | Dependencias atrasadas | todo | **Verificado:** `golang.org/x/oauth2` 0.37 → 0.38, `pflag` 1.0.9 → 1.1.0; en `gui/`, `x/sys` 0.48 → 0.51 y menores de `x/term`, `dbus`, `websocket`, `purego`; frontend: `vite` 8.3.5 → 8.4.1, `@vitejs/plugin-react` 6.2.1 → 6.3.1. Saltos mayores a decidir por el autor: React 19 y TypeScript 7. Wails sigue fijo en 3.1.0 (leer las notas antes de subirlo) |
-| R.32 | `i18n.T("\n")` en `cmd/soundsync/spotify_cmd.go` | todo | **Leído:** un salto de línea pasa por el catálogo de traducciones. Sin efecto visible, solo ruido |
+| R.32 | `i18n.T("\n")` en `cmd/soundsync/spotify_cmd.go` | done | 2026-12-10: quitado junto con R.6 (`"\n"+attribution`) |
 
 ### Documentos
 
@@ -244,6 +244,7 @@ _Ninguno registrado._
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-10 | Cerrado bloque R.5–R.10 (y R.32): `--lang` traduce `--help`, textos de `config`/CLI/skip/callback OAuth en `i18n` (callback dice "Soundsync"), tablas CLI alineadas por ancho visual con emojis (`table.go`), `shell` seguro ante señales/Ctrl+C + revoke en `SIGTERM`/`SIGHUP` + prompts cancelables por `ctx`, y BOM UTF-8 en CSV. Verificado con `gofmt`, `go vet` (Win + Linux), `go test` (raíz y `gui/`), `tsc` y corridas CLI en vivo. |
 | 2026-12-10 | R.14 done en GitHub: Dependabot alerts + security updates, secret scanning + push protection, y protección de `main` (PR + checks CI + sin force-push ni borrado). |
 | 2026-12-10 | Cerrados los 5 más urgentes de la revisión (R.1–R.4, R.11): GUI ya no se atora en el paso 3 al desconectar YouTube (verificado en vivo en la build e2e) ni si `Copy.Write` falla; `Copy.Write` ya no gasta la fase ante `ErrPlanIncomplete` y `Review.tsx` ofrece re-buscar; videos rechazados por YouTube (`404 videoNotFound` / `403 videoForbidden`) se saltan y se reportan (`FailedAdd`) sin parar la playlist; `go.mod` y `gui/go.mod` en `go 1.26.12`. `gofmt`, `go vet`, `go test` (raíz y `gui/`), `tsc` y build e2e en verde. |
 | 2026-12-10 | Revisión general del proyecto: 39 ítems nuevos (R.1–R.39), sin cambios de código. Reproducido en la build e2e: el paso 3 de la GUI se queda en "Escribiendo en YouTube…" al desconectar YouTube (R.1). Verificado: `--lang` no cambia la ayuda (R.5), el release usa Go 1.26.0 sin parches (R.11), GitHub tiene alertas, secret scanning y protección de `main` apagados (R.14). Checks locales en verde; sin correr `govulncheck`, `-race` ni los E2E. |
