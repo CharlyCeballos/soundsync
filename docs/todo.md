@@ -3,7 +3,7 @@
 Único archivo de tracking. Los `planV<x>.md` no se mueven.
 
 Estado: `todo` | `doing` | `done` | `blocked`  
-Última actualización: 2026-11-14.
+Última actualización: 2026-12-10.
 
 ## Ahora
 
@@ -12,6 +12,8 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 **Fase 4 (GUI), 2026-11-02:** 4.1–4.6 hechos y probados con fakes, E2E, ventana real en Windows, `.msi` real en Windows 11 y `.deb` en Debian 13 (WSL). Prueba con cuentas reales en Windows hecha (T.10, encontró y se corrigió un bug de Desconectar). PR #1 mergeado a `main` el 2026-11-02. Diseño y desviaciones: `docs/specs/2026-11-02-phase4-gui-design.md`.
 
 **Prueba en Ubuntu 24.04, 2026-11-14 (T.14):** GUI compilada desde fuente con cuentas reales. No abre sin un perfil AppArmor (P.1); con él, todo el flujo pasa. Salieron 6 pendientes (P.1–P.6).
+
+**Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); los 5 más urgentes de código ya están cerrados (**R.1–R.4, R.11 done**). Antes de D.3 solo queda **R.14** (alertas y protección en GitHub, ajustes de la cuenta del autor).
 
 ### Riesgos abiertos (al cerrar la fase 3, 2026-11-02)
 
@@ -36,7 +38,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** R.14 en GitHub (decisión del autor, antes de D.3); siguiente bloque de la revisión general (R.5–R.10, R.15–R.18); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
@@ -145,6 +147,86 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 | P.5 | "Abrir su carpeta" en Linux muestra la carpeta vacía | done | 2026-11-14 (con P.2): `Settings.OpenConfigFile` abre el `.env` mismo, también al crearlo; "Abrir su carpeta" pasa a "Abrir el archivo" y `OpenConfigFolder` se borra. En Windows el archivo se abre con el Bloc de notas (`gui/host.go`), porque `.env` no tiene app asociada: **sin probar en Windows**. Antes:  Nautilus oculta `.env` (Ctrl+H). Abrir el archivo en vez de la carpeta, o queda cubierto por P.3 |
 | P.6 | Frontend de npm a pnpm | done | 2026-11-14, rama `build/pnpm`: `pnpm import` → `pnpm-lock.yaml` (mismos 52 paquetes y versiones que `package-lock.json`); `packageManager: pnpm@12.8.1`, que pnpm 12 fija en el lockfile con integridad; `minimum-release-age` pasa del `.npmrc` a `pnpm-workspace.yaml` (`minimumReleaseAge`), porque pnpm 12 ya no lo leía del `.npmrc`; Taskfile, `package.sh`, CI y release con `pnpm/action-setup` v6.1.1 por SHA (en release se monta en el contenedor como Go y wails3); `nodejs` de Debian sigue para Vite. Local: build limpio por Taskfile, `typecheck`, `dev` con `--port`. CI verde (PR #4): "Lockfile passes supply-chain policies (52 entries)". pnpm 12.8.1 sin vulnerabilidades conocidas (GitHub Advisory DB y OSV, 2026-11-14; los advisories recientes afectan < 10.34.5, 11.x < 11.11.0 y 12.0.0-alpha). Sin probar: E2E (pospuesto por el autor, ver riesgos) y la ruta de release, que solo corre con un tag. Plan original: decisión del autor 2026-11-14: `pnpm-lock.yaml` (`pnpm import`), Taskfile, `gui/build/package.sh`, CI (job `gui` + release) y `gui/README.md`. Validar con build y E2E |
 
+## Revisión general (2026-12-10)
+
+Alcance: todo el código Go (`cmd/`, `internal/`, `gui/`), el frontend, los workflows, el empaque y los documentos. Cada nota dice cómo se sabe: **reproducido** (visto fallar hoy), **verificado** (comando o consulta de hoy) o **leído** (sale del código, sin reproducir).
+
+Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en la raíz y en `gui/` (también con `-tags server,e2e`); `pnpm audit` sin vulnerabilidades conocidas; build del frontend y de la build e2e por Taskfile. No se corrió: `govulncheck`, `staticcheck` ni `golangci-lint` (no están instalados aquí), los E2E de Playwright (falta el kit), `-race` (sin gcc de 64 bits) ni nada contra las APIs reales.
+
+### Corregir
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.1 | GUI: el paso 3 se queda sin salida al desconectar YouTube | done | 2026-12-10: `disconnectYouTube()` (`flow.ts`) regresa al paso 2 si estaba en el 3; `Done.tsx` ya nunca muestra `Writing` sin `busy === "write"`. **Verificado en vivo** en la build e2e (Chrome): desconectar YouTube desde Opciones en Listo lleva limpio a "Connect your YouTube channel" con el paso 1 habilitado. Test E2E agregado en `copy.e2e.ts` (corre cuando vuelva el kit) |
+| R.2 | GUI: si `Copy.Write()` falla, mismo callejón del paso 3 | done | 2026-12-10: `write()` (`flow.ts`) regresa al paso 2 si `Copy.Write()` falla (donde el banner ya muestra el error); además `Done.tsx` ofrece "Copiar más playlists" si alguna vez llega sin `result` ni `busy === "write"` |
+| R.3 | Backend: `Copy.Write` gasta el plan antes de revisar si está completo | done | 2026-12-10: `Copy.Write` (`internal/desktop/copy.go`) ya no marca `phaseWritten` si `copier.FirstErr(jobs) != nil`, así que volver a llamar `Plan` funciona sin exigir `Resolve` (`TestIncompletePlanErrorKeepsPhaseForRetry`). En la GUI (`Review.tsx`), si `plan.error` está presente se ofrece volver a buscar en vez de "Escribir en YouTube" |
+| R.4 | Un video que YouTube rechaza detiene toda la playlist | done | 2026-12-10: `IsVideoRefused` (`internal/copier/run.go`) detecta `404 videoNotFound` y `403 videoForbidden` por video (sin tocar `playlistNotFound`, quota, auth ni `403 forbidden` genérico para no quemar quota); `write()` salta ese video (`StepAddFailed`), registra el fallo en `Job.Failed` y sigue con los demás. Reporte (`report.FailedAdd`), CLI (`youtube_add.go` + `i18n/es.go`) y GUI (`PlaylistRun.FailedAdd`, `Done.tsx`, `Review.tsx`, `api.ts`, `en.ts`/`es.ts`) al día. Tests: `TestRefusedVideoSkipsAndContinues`, `TestIsVideoRefusedRejectsPlaylistAndAuthErrors`, `TestRowsMarksRefusedVideoWithoutShiftingLaterTracks` |
+| R.5 | `--lang` no cambia el idioma de la ayuda | todo | **Verificado:** en Windows en-US, `soundsync --lang es --help` sale en inglés; con `LANG=es_MX`, `--lang en --help` sale en español. Los `Short`/`Long` se traducen al construir los comandos y `--lang` se aplica después, en `PersistentPreRunE` |
+| R.6 | Textos que no pasan por i18n | todo | **Verificado** con `--lang es config check`: salen en inglés "(not found, using environment only)" y los problemas ("SPOTIFY_CLIENT_ID is required"…), que la GUI también muestra en los detalles de configuración (`internal/config`, `internal/desktop/settings.go`). **Leído:** "(loaded)", "(local file)" y los motivos de skip |
+| R.7 | Página del callback de OAuth: solo inglés y habla de "la terminal" | todo | **Leído** (`internal/oauth/loopback.go`): "You can close this tab and return to the terminal", también cuando el login viene de la app de escritorio. Traducir y decir "Soundsync" en vez de "terminal" |
+| R.8 | Tablas de la CLI desalineadas con emojis | todo | Anotado en 1.4 y nunca tuvo ítem. `tabwriter` no mide el ancho visual |
+| R.9 | `shell`: señales y Ctrl+C | todo | **Leído**, sin probar: la goroutine de SIGINT escribe a la salida a la vez que el comando y nunca termina; Google solo se revoca al salir normal o con Ctrl+C, no con SIGTERM, SIGHUP ni al cerrar la consola; en Linux, Ctrl+C en un `[s/N]` puede pedir Enter porque la lectura no se cancela |
+| R.10 | El reporte CSV no lleva BOM | todo | **Leído** (`internal/report`); no se abrió en Excel. Excel en Windows suele leer un CSV sin BOM como ANSI: acentos y emojis rotos. Si se agrega, ajustar el E2E que compara la primera línea |
+
+### Seguridad y cadena de suministro
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.11 | El release se compila con Go 1.26.0, sin parches | done | 2026-12-10: `go.mod` y `gui/go.mod` subidos a `go 1.26.12` (último parche de la serie 1.26 en `go.dev/dl`); CI y `release.yml` leen esos archivos con `go-version-file`. Confirmar en CI que `gofmt` de 1.26.12 pasa en verde |
+| R.12 | Sin análisis de vulnerabilidades ni estático en CI | todo | **Verificado:** los workflows solo corren gofmt, vet y tests. Agregar `govulncheck` (como mínimo) y decidir si entra `staticcheck` o `golangci-lint`. Son herramientas nuevas: requieren OK del autor |
+| R.13 | Nada actualiza las dependencias fijadas | todo | **Verificado:** no hay Dependabot ni Renovate. Actions por SHA, módulos Go, lockfile de pnpm y el digest de `debian:trixie` se quedan en la versión del día que se fijaron |
+| R.14 | GitHub: alertas y protección apagadas | todo | **Verificado** con `gh api`: alertas y actualizaciones de seguridad de Dependabot apagadas, secret scanning y push protection apagados, `main` sin protección ni rulesets. El repo es público. Cambiarlo es decisión del autor (son ajustes de su cuenta) |
+| R.15 | Clientes HTTP de Spotify y YouTube sin timeout | todo | **Leído** (`internal/session`: `flow.Client(base, tok)` usa el transporte por defecto). Una conexión colgada bloquea el paso hasta que el usuario lo detiene; en la CLI, hasta Ctrl+C |
+| R.16 | Endurecimiento menor | todo | **Leído.** Página del callback sin `Referrer-Policy` ni `X-Content-Type-Options`, y el `code` se queda en la URL de la pestaña (redirigir a una URL limpia). `gui/host.go` busca `notepad.exe` y `rundll32` por PATH (usar la ruta de System32). Las respuestas correctas de las APIs se decodifican sin tope de tamaño (los errores sí tienen 64 KiB) |
+| R.17 | Workflow de release | todo | **Leído.** Corre `go test` sin `-race`; en `package.sh`, la línea de `desktop-file-validate` descarta stderr y termina en `true`, así que nunca puede fallar (en CI la herramienta está instalada; `release.yml` no la instala); no se publica SBOM ni attestation de procedencia. Binarios sin firma: ya está en riesgos |
+
+### Robustez
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.18 | Sin reintentos ni espera ante 429, 5xx o fallas de red | todo | **Leído** (clientes de Spotify y YouTube): no se respeta `Retry-After`. En `searchAll` cualquier error que no sea de quota detiene el job; en un comando suelto de la CLI las búsquedas ya gastadas se pierden, porque el caché de 2.16 vive solo en la sesión |
+| R.19 | Límites de YouTube sin manejar | todo | **Leído**, por verificar contra la API real: al adoptar, descripción del usuario + marker puede pasar de 5000 caracteres; nombres de playlist con `<` o `>` (por ejemplo "<3") pueden ser rechazados al crear |
+| R.20 | Corrección manual (2.17) detectada solo por título | todo | **Leído** (`transfer.replacementFor`): cualquier video suelto cuyo título contenga el nombre de la canción cuenta como corrección del usuario, sin revisar artista ni duración como sí hace `PreMatch`. Ejemplo: quitar "Hello Goodbye" y agregar "Hello" deja el video viejo y no agrega el nuevo. Fue decisión del autor (título + confirmar) y el plan lo muestra antes de escribir; evaluar si se exige artista o duración |
+| R.21 | Videos repetidos que ya están en la playlist de YouTube | todo | **Leído:** el diff trabaja por `videoId`; si el mismo video está dos veces en la playlist, el repetido nunca se quita. Decidir si se limpia o se documenta |
+| R.22 | Reporte a medias si falla la escritura | todo | **Leído** (`internal/report`): si el disco falla después de crear el archivo, queda uno parcial que además bloquea reintentar con el mismo nombre |
+
+### Falta
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.23 | Lint y pruebas unitarias en el frontend | todo | **Verificado:** no hay ESLint ni tests fuera de los E2E; lo único automático es `tsc`. Librerías nuevas: con OK del autor y comparando opciones |
+| R.24 | E2E en CI y escenarios de falla | todo | Los E2E no corren desde la migración a pnpm (ya en riesgos) y nunca en CI. Además falta un escenario del fake con error que no sea de quota (búsqueda o escritura), que es el que cubriría R.2–R.4 |
+| R.25 | Cobertura baja en algunos paquetes | todo | **Verificado** con `go test -cover`: `fakeapi` 0 % (sin tests), `i18n` 56.7 %, `session` 58.3 %, `copier` 72.9 %, `oauth` 74.1 %. El resto está entre 83 % y 99 % |
+| R.26 | Presentación del repo público | todo | **Verificado** con `gh`: sin descripción, topics ni homepage; perfil de comunidad en 28 % (faltan `SECURITY.md`, `CONTRIBUTING`, código de conducta y plantillas de issue y PR); las ramas no se borran al hacer merge |
+| R.27 | `pnpm run typecheck` depende de bindings generados | todo | **Reproducido:** falló con `OpenConfigFile does not exist` porque `frontend/bindings` (ignorado por git) era anterior a P.5; pasó tras regenerarlos con el Taskfile. Que `typecheck` los regenere o que `gui/README.md` lo diga |
+
+### Mejorar
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.28 | `useFlow` hace demasiado | todo | **Leído** (`gui/frontend/src/flow.ts`): un hook de unas 240 líneas con unos 18 `useState` y un objeto de acciones nuevo en cada render; por eso el `useEffect` de `Choose.tsx` (`[account, flow]`) corre en cada render. Pasarlo a un reducer o dividirlo; de paso se arregla el origen de R.1 y R.2 |
+| R.29 | Detalles del frontend | todo | **Leído.** `Connect.tsx`: `Clipboard.SetText` sin `catch` y un `setTimeout` que no se limpia. Accesibilidad: `<progress>` sin etiqueta y `aria-live` en el progreso por canción (demasiado ruido para un lector de pantalla) |
+| R.30 | Respuestas de Spotify más pesadas de lo necesario | todo | **Leído:** las llamadas no usan `fields=` ni `market`. Con playlists grandes es tiempo y memoria de más |
+| R.31 | Dependencias atrasadas | todo | **Verificado:** `golang.org/x/oauth2` 0.37 → 0.38, `pflag` 1.0.9 → 1.1.0; en `gui/`, `x/sys` 0.48 → 0.51 y menores de `x/term`, `dbus`, `websocket`, `purego`; frontend: `vite` 8.3.5 → 8.4.1, `@vitejs/plugin-react` 6.2.1 → 6.3.1. Saltos mayores a decidir por el autor: React 19 y TypeScript 7. Wails sigue fijo en 3.1.0 (leer las notas antes de subirlo) |
+| R.32 | `i18n.T("\n")` en `cmd/soundsync/spotify_cmd.go` | todo | **Leído:** un salto de línea pasa por el catálogo de traducciones. Sin efecto visible, solo ruido |
+
+### Documentos
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.33 | `docs/setup.md` desactualizado | todo | **Verificado:** dice que la primera pantalla de la app "opens the folder" (desde P.5 abre el archivo) y cita "todo 1.2 / 1.3" en un documento para usuarios |
+| R.34 | `.env.example` dice que Google "may still require" el secret | todo | **Verificado:** el código y el resto de los documentos dicen que es obligatorio (1.3). El mismo texto está en `internal/config/example.go` y un test exige que sean iguales: cambiar los dos |
+| R.35 | `docs/compliance.md`: notas viejas y pendientes sin dueño | todo | **Verificado:** "decide in planV2" (auto-update, ya resuelto en 3.5) y "is checked in todo 1.3" (ya resuelto); fila repetida de Spotify Design & Branding Guidelines. Pendientes reales que no estaban aquí: "Not reviewed yet: EU User Consent Policy", la pregunta a Spotify sobre la vista de matches, y volver a revisar los términos (última vez 2026-11-02) antes del próximo release |
+| R.36 | `PRODUCT.md`: líneas *(inferred)* sin confirmar | todo | **Verificado:** tres líneas (audiencia, voz, accesibilidad) siguen esperando la confirmación del autor que el propio documento pide |
+| R.37 | `PRIVACY.md`: lo que se lee, incompleto | todo | **Leído:** "What Soundsync reads" no menciona el nombre visible de la cuenta, el ISRC ni el nombre del dueño de las playlists ajenas. Cualquier cambio sube la versión y vuelve a pedir consentimiento, así que conviene hacerlo junto con P.3 (que también lo cambia, porque la app escribiría el `.env`) |
+
+### Quitar
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| R.38 | Ícono `folder` sin uso | todo | **Verificado** con búsqueda: quedó en `components/Icon.tsx` cuando P.5 quitó "Abrir su carpeta" |
+| R.39 | Artefactos locales viejos (ignorados por git) | todo | **Verificado** en la máquina de la revisión: `gui/bin/soundsync-gui.exe` del 2026-11-02 (anterior al panel de opciones, engaña si se abre para probar), `gui/bin/unused.icns`, 48 archivos en `.playwright-mcp/` y `gui/frontend/e2e/test-results`. No están en el repo; es limpieza local |
+
 ## Despliegue / releases
 
 | ID | Item | Estado | Notas |
@@ -162,6 +244,8 @@ _Ninguno registrado._
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-10 | Cerrados los 5 más urgentes de la revisión (R.1–R.4, R.11): GUI ya no se atora en el paso 3 al desconectar YouTube (verificado en vivo en la build e2e) ni si `Copy.Write` falla; `Copy.Write` ya no gasta la fase ante `ErrPlanIncomplete` y `Review.tsx` ofrece re-buscar; videos rechazados por YouTube (`404 videoNotFound` / `403 videoForbidden`) se saltan y se reportan (`FailedAdd`) sin parar la playlist; `go.mod` y `gui/go.mod` en `go 1.26.12`. `gofmt`, `go vet`, `go test` (raíz y `gui/`), `tsc` y build e2e en verde. |
+| 2026-12-10 | Revisión general del proyecto: 39 ítems nuevos (R.1–R.39), sin cambios de código. Reproducido en la build e2e: el paso 3 de la GUI se queda en "Escribiendo en YouTube…" al desconectar YouTube (R.1). Verificado: `--lang` no cambia la ayuda (R.5), el release usa Go 1.26.0 sin parches (R.11), GitHub tiene alertas, secret scanning y protección de `main` apagados (R.14). Checks locales en verde; sin correr `govulncheck`, `-race` ni los E2E. |
 | 2026-11-14 | P.2 y P.5 done: panel de opciones sin bloquear (cuentas sin mezclar marcas, idioma, archivo de configuración), el `.env` se abre directo, acento Cobalto e ícono nuevo. Skill impeccable instalada a nivel usuario (4.9.1, sin hooks globales); su design hook solo en este proyecto (`.claude/settings.local.json`). |
 | 2026-11-14 | P.1 done (PR #3): perfil AppArmor en el `.deb`, artifact `gui-packages` en CI. El `.deb` de Debian 13 instalado en Ubuntu 24.04 abre desde el menú con el sandbox de WebKit activo. Primer aviso de versión real (v0.0.0 → v0.1.0). |
 | 2026-11-14 | T.14: GUI con cuentas reales en Ubuntu 24.04, compilada desde fuente. Crash por AppArmor + bwrap de WebKitGTK, salvado con un perfil temporal. Login real Spotify + Google, +1 video, reporte CSV/JSON por diálogo GTK, cierre limpio. Nuevos P.1–P.6 (AppArmor en el `.deb`, menú de opciones, credenciales desde la app, validar formato, `.env` oculto en Nautilus, pnpm). Repo visto PUBLIC: D.1 y D.4 done. |
