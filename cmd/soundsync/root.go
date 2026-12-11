@@ -1,10 +1,32 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 
 	"github.com/spf13/cobra"
 )
+
+// applyLangFlag applies --lang before newRootCmd builds the command tree, so
+// --help output uses the requested language too (todo R.5). Invalid values
+// are ignored here so Cobra's PersistentPreRunE reports them as usual.
+func applyLangFlag(args []string) {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			return
+		}
+		if v, ok := strings.CutPrefix(arg, "--lang="); ok {
+			_ = i18n.Set(v)
+			continue
+		}
+		if arg == "--lang" && i+1 < len(args) {
+			i++
+			_ = i18n.Set(args[i])
+		}
+	}
+}
 
 func newRootCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{

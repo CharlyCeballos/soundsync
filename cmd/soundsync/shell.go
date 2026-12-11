@@ -87,6 +87,7 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 			continue
 		}
 
+		applyLangFlag(args)
 		root := newRootCmd(a)
 		root.SetArgs(args)
 		root.SetIn(in)

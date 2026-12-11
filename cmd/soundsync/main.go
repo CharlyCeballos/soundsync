@@ -12,6 +12,7 @@ var version = "dev"
 
 func main() {
 	_ = i18n.Set(i18n.Default()) // cannot fail: Default only returns es or en
+	applyLangFlag(os.Args[1:])
 	a := newApp()
 	err := newRootCmd(a).Execute()
 	// Revoke Google access however the command ended (Policies III.D.2).
