@@ -24,6 +24,9 @@ type YouTube struct {
 	FailItemAt int
 	// FailSearch does the same for search.list; 0 = never.
 	FailSearch int
+	// FailSearchStatus, if non-zero, changes the status served when FailSearch
+	// triggers (e.g. 500 for a non-quota API error); 0 means 403 quotaExceeded.
+	FailSearchStatus int
 	// RefuseVideo makes playlistItems.insert answer 404 videoNotFound for
 	// these video IDs.
 	RefuseVideo map[string]bool
@@ -94,6 +97,11 @@ func (f *YouTube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/search":
 		f.Searches++
 		if f.FailSearch > 0 && f.Searches >= f.FailSearch {
+			if f.FailSearchStatus != 0 {
+				w.WriteHeader(f.FailSearchStatus)
+				fmt.Fprintf(w, `{"error":{"code":%d,"message":"backend error","errors":[{"reason":"backendError"}]}}`, f.FailSearchStatus)
+				return
+			}
 			w.WriteHeader(http.StatusForbidden)
 			w.Write([]byte(quotaExceeded))
 			return
