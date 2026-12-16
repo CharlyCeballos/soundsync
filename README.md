@@ -20,7 +20,7 @@ Step-by-step guide: [docs/setup.md](docs/setup.md).
 
 ## Install
 
-Download the latest release from the [Releases page](https://github.com/CharlyCeballos/soundsync/releases). `SHA256SUMS` lists the checksum of every file. Releases after v0.1.0 also carry a signed build attestation: `gh attestation verify <file> --repo CharlyCeballos/soundsync` proves that this repository's release workflow built the file.
+Download the latest release from the [Releases page](https://github.com/CharlyCeballos/soundsync/releases). `SHA256SUMS` lists the checksum of every file. Releases after v0.1.0 also carry a signed build attestation: `gh attestation verify <file> --repo CharlyCeballos/soundsync` proves that this repository's release workflow built the file. It needs a recent [GitHub CLI](https://cli.github.com); the one in Ubuntu 24.04 is too old.
 
 ### Desktop app
 
