@@ -20,7 +20,7 @@ Guía paso a paso (en inglés): [docs/setup.md](docs/setup.md).
 
 ## Instalar
 
-Baja la versión más reciente desde la [página de Releases](https://github.com/CharlyCeballos/soundsync/releases). `SHA256SUMS` trae el checksum de cada archivo.
+Baja la versión más reciente desde la [página de Releases](https://github.com/CharlyCeballos/soundsync/releases). `SHA256SUMS` trae el checksum de cada archivo. Los releases posteriores a v0.1.0 también llevan una attestation firmada: `gh attestation verify <archivo> --repo CharlyCeballos/soundsync` comprueba que el archivo lo construyó el workflow de release de este repositorio.
 
 ### App de escritorio
 

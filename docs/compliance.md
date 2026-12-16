@@ -34,7 +34,7 @@ Allowed. Spotify Developer Policy III.9 bans transferring data to another servic
 - Since 2026-12-08 Development Mode is the **Personal tier**: "For hobby projects, learning, and personal use". Dev Mode apps moved on their own; nothing to do in the dashboard.
 - Max **5 users** per app, each added under User Management; others get 403 (since 2026-03-09). The wording disagrees: the access tiers page says "The app owner and up to five other Spotify users", the blog says "up to 5 users". Soundsync docs keep 5.
 - App owner needs **active Premium**; if it lapses the app stops working.
-- Quota: one bucket shared by all the apps of a developer account; limits "not published and are subject to change". A 429 without a reason is a rate limit (retry after `Retry-After`); `QUOTA_EXCEEDED` means stop, no automatic retry. The Spotify client does not retry either case, which is fine.
+- Quota: one bucket shared by all the apps of a developer account; limits "not published and are subject to change". A 429 without a reason is a rate limit (retry after `Retry-After`); `QUOTA_EXCEEDED` means stop, no automatic retry. The Spotify client retries the first (three tries in all, waits of up to 30 s) and never the second.
 - Extended quota is now the **Business tier**: verified businesses only (Know Your Business), the 250k MAU minimum is gone. **Partner** is for large companies working with Spotify. Soundsync stays in the Personal tier for good.
 - Refresh token lifetime shown in dashboard: 180 days.
 
