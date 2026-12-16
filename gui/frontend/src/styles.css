@@ -266,6 +266,7 @@ main { overflow: auto; scroll-behavior: smooth; }
 .attribution { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-2); }
 /* 28px tall: clear space of at least half its height (14px) on every side. */
 .spotify-logo { height: 28px; width: auto; display: block; margin: var(--space-4); margin-left: 0; }
+/* Not smaller: YouTube asks for 20px, and the word in the mark is 2/3 of it. */
 .yt-badge { height: 30px; width: auto; display: block; }
 .only-dark { display: none; }
 @media (prefers-color-scheme: dark) {

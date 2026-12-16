@@ -1,6 +1,6 @@
 # Soundsync — platform rules (Spotify + YouTube)
 
-Reviewed 2026-10-26. Spotify part re-checked 2026-12-12 against the Terms and Policy that apply from **2027-01-07** (see "Tiers and terms of 2026-12-08"). Source for `planV2.md` (todo 1.8) and the README.
+Reviewed 2026-10-26. Spotify part re-checked 2026-12-12 against the Terms and Policy that apply from **2027-01-07** (see "Tiers and terms of 2026-12-08"). YouTube part re-checked 2026-12-16. Source for `planV2.md` (todo 1.8) and the README.
 Clause numbers point at the documents below; re-check them if a version date changes.
 Not legal advice.
 
@@ -13,15 +13,15 @@ Not legal advice.
 | Spotify Design & Branding Guidelines | page as of 2026-10-26, re-checked 2026-11-02 (logo kit files dated 2024-08-19); the version linked from the 2026-12-08 Terms (`developer.spotify.com/personal/documentation/design.md`) read 2026-12-16 |
 | Spotify quota modes + "February 2026 Dev Mode changes" | page as of 2026-10-26 |
 | Spotify blog "Updates to Spotify for Developers", access tiers, Personal rate limits, "December 2026" Web API changes | pages as of 2026-12-12 |
-| YouTube API Services Terms of Service | last updated 2026-09-14 |
-| YouTube API Services Developer Policies | last updated 2026-10-15 |
-| YouTube API Services Branding Guidelines | last updated 2025-08-20 (reviewed 2026-11-02, phase 4) |
+| YouTube API Services Terms of Service | last updated 2026-11-06 (read 2026-12-16) |
+| YouTube API Services Developer Policies | last updated 2026-11-06 (read 2026-12-16) |
+| YouTube Required Minimum Functionality | last updated 2026-12-03 (read 2026-12-16); it covers players, not playlists |
+| YouTube API Services Branding Guidelines | last updated 2026-12-15 (read 2026-12-16) |
+| Google EU User Consent Policy | last updated 2024-07-31, according to its help page (read 2026-12-16) |
 | Spotify Compliance Tips | page as of 2026-11-02 |
 | Google Software Principles | page as of 2026-11-02 (part of the YouTube API ToS, §2.1) |
 
-On 2026-11-02 the YouTube ToS, Developer Policies and RMF pages showed "Last updated 2026-11-01", but the revision history's newest entry is still 2026-06-01: a re-render, not a content change.
-
-Not reviewed yet: EU User Consent Policy.
+YouTube's revision history has one entry after 2026-06-01: the Branding Guidelines of 2026-12-15 (minimum logo heights). The ToS, Developer Policies and RMF pages show newer dates without an entry of their own. The clauses cited here were compared with the live text on 2026-12-16 and still say the same; no earlier copy was kept, so a small change elsewhere in those pages could go unnoticed.
 
 ## Verdict
 
@@ -109,7 +109,7 @@ How the GUI does it (2026-11-02):
 | Published privacy policy, accepted by the user before use, always reachable | ToS §7, Policies III.A.2 | `PRIVACY.md` from v1 (todo D.4, 2.15) |
 | Link YouTube ToS; own terms say users are bound by it | Policies III.A.1 | First-run notice (todo 2.15) |
 | Privacy policy must say it uses YouTube API Services, link Google Privacy Policy, explain revocation (myaccount.google.com/permissions) | Policies III.A.2 | Content of `PRIVACY.md` |
-| Actions on YouTube clearly initiated by the user, consent before execution, show which channel | Policies III.C.2, III.E.3.d–e | Show channel + summary (create / +N / −M), confirm; `--yes` to skip (todo 2.5) |
+| Actions on YouTube clearly initiated by the user, consent before execution, show which channel | Policies III.C.2, III.E.3.d–e, III.I.2 | Show channel + summary (create / +N / −M), confirm; `--yes` to skip (todo 2.5) |
 | Do not change playlist privacy unless the user says so | Policies III.E.3.f | Privacy only set on create (`--privacy`, default private) |
 | Authorized data stored ≤30 days, then delete or refresh | Policies III.E.4.c | No local cache of YouTube IDs; marker in playlist description is the identity |
 | Revoke token when the user disconnects; delete data ≤7 days | Policies III.D.2, III.E.4.g | Call Google `revoke` at end of run (todo 2.14) |
@@ -118,7 +118,7 @@ How the GUI does it (2026-11-02):
 | No derived metrics from API data | Policies III.E.4.h | Match ranking stays internal |
 | No scraping, no undocumented APIs | Policies III.E.6, III.D.7 | Data API only |
 | Installed apps must be updatable to current API versions | Policies III.B.1 | Update notice when the app or `shell` opens (todo 3.5); no auto-update |
-| Quota: default 10,000 units/day for all endpoints except search; `search.list` = 1 unit **plus** its own bucket of 100 calls/day (overview updated 2026-10-15; before it cost 100 units of the shared pool) | ToS §15, Policies III.D.3, Data API overview | ~100 tracks/day, limited by searches; inserts cost 50 units each (~199/day); extension needs a compliance audit |
+| Quota: default 10,000 units/day for all endpoints except search; `search.list` = 1 unit **plus** its own bucket of 100 calls/day (overview updated 2026-10-15; before it cost 100 units of the shared pool). Invalid requests cost at least 1 unit | ToS §15, Policies III.D.3, Data API overview | ~100 tracks/day, limited by searches; inserts cost 50 units each (~199/day); extension needs a compliance audit |
 | Projects idle 90 days may be curtailed | Policies III.D.4 | Expect re-enabling after long idle |
 | No public statements implying YouTube endorsement | ToS §13 | README wording |
 
@@ -128,6 +128,7 @@ How the GUI does it (2026-11-02):
 |---|---|---|
 | Use the "Developed with YouTube" logo when the app would be useless without YouTube | Branding Guidelines, "Developed with YouTube logo" | Soundsync's output is YouTube playlists → this mark, not the YouTube logo |
 | Feature it on any page where the YouTube API has a presence, next to the YouTube content, never the most prominent element | "Logo Sizing and Placement" | Every YouTube view (step 2, step 3) shows it above the content, smaller than the heading |
+| Minimum height for Data API apps: 20px for the YouTube logo, 12px for the icon (new, 2026-12-15) | "Logo Sizing and Placement" | The mark is 30px high, which leaves the word "YouTube" in it at 20.3px: do not make it smaller (`.yt-badge`). Our files match the official ones of 2026-12-16 |
 | Logos must link to YouTube content | "Requirements" | It links to the user's channel |
 | Do not change the YouTube logo's colors; the "Developed with YouTube" mark may be one solid color | "Requirements" | Official dark-text / light-text files per theme, only transparent margins trimmed |
 | Never combine "YouTube"/"YT" with the app's name; no YouTube marks in names or icons | "Naming" | "Soundsync"; own icon (cobalt list + chevron, no play triangle) |
@@ -139,15 +140,27 @@ How the GUI does it (2026-11-02):
 - III.C.2, III.E.3.d–e: the plan lists each change (create, use and describe, add N, remove M) with its quota cost and the channel; nothing is written until **Write to YouTube**.
 - III.D.2.c: **Disconnect** revokes Google's token at once; quitting the app revokes it too.
 
+### EU User Consent Policy (YouTube API ToS §9.2)
+
+It applies to users in the EEA, the UK and Switzerland. Nothing to change:
+
+- Consent for cookies or local storage "where legally required": no cookies. The desktop app stores one value, the language the user picks, and `PRIVACY.md`, accepted before use, says so.
+- Consent for ads personalization: there are no ads.
+- Records of consent: the `privacy-accepted` file on the user's computer. The author has no server and receives nothing.
+- Say who receives personal data, how they use it and how to revoke: `PRIVACY.md` names Google, Spotify and GitHub, links Google's and Spotify's policies and gives both revocation pages.
+
+Review this again before adding analytics, ads or an embedded player.
+
 ### Google Software Principles (YouTube API ToS §2.1)
 
 - Upfront disclosure → the consent screen says what Soundsync reads and writes before any login.
-- Simple removal → per-user `.msi` uninstalls from Settings → Apps with nothing left in the install folder, the Start menu or the registry (tested 2026-11-02); `apt purge` removes the `.deb`. The user's own settings folder (`.env`, consent, webview cache) stays, as user data, and the README says how to delete it.
+- Simple removal → per-user `.msi` uninstalls from Settings → Apps with nothing left in the install folder, the Start menu or the registry (tested 2026-11-02); `apt purge` removes the `.deb`. The user's own files (`.env`, consent, the window's web data) stay, as user data; `PRIVACY.md` and the README name every folder. On Linux the web data is outside the settings folder, in `~/.local/share/soundsync-gui` and `~/.cache/soundsync-gui` (found 2026-12-16).
 - No bundling, no self-reactivation, no silent settings changes: none apply.
 
 ### Google OAuth facts
 
-- Consent screen in **Testing**: max 100 test users; refresh tokens expire after ~7 days.
+- Consent screen in **Testing**: max 100 test users; refresh tokens expire after 7 days.
+- User type **Personal** (support.google.com/cloud/answer/15549945, read 2026-12-16): only the account that created the project can log in; no test users, no unverified-app screen, no 7-day expiry. It is chosen once, for a new project, and cannot be changed. Not tried with Soundsync yet (todo P.7).
 - Desktop client secret is not confidential, but it is shown **only once** at creation; the token endpoint requires it even with PKCE (todo 1.3).
 - Desktop clients accept any loopback port; no redirect URI registration.
 
