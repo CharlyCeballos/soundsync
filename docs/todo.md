@@ -15,7 +15,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 
 **Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); todo el bloque "Corregir" (R.1–R.10), R.11, R.14 y R.32 ya están cerrados (**done**).
 
-**Términos nuevos de Spotify, 2026-12-12:** correo de Spotify del 2026-12-10 (tiers Personal, Business y Partner; Developer Terms y Policy nuevos, obligatorios desde el **2027-01-07**). Soundsync sigue permitido y nada se rompe esa fecha. Salieron 5 pendientes (S.1–S.5); S.1–S.4 cerrados el 2026-12-16, de S.5 solo falta la parte del autor. El detalle con las cláusulas está en `docs/compliance.md`.
+**Términos nuevos de Spotify, 2026-12-12:** correo de Spotify del 2026-12-10 (tiers Personal, Business y Partner; Developer Terms y Policy nuevos, obligatorios desde el **2027-01-07**). Soundsync sigue permitido y nada se rompe esa fecha. Salieron 5 pendientes (S.1–S.5); cerrados el 2026-12-16. El detalle con las cláusulas está en `docs/compliance.md`.
 
 ### Riesgos abiertos (al cerrar la fase 3, 2026-11-02)
 
@@ -42,7 +42,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** S.5 (parte del autor) y D.3 antes del 2027-01-07, para que el release lleve `TERMS.md`; siguiente bloque de la revisión general (R.15–R.18: seguridad/timeouts/reintentos, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** D.3 antes del 2027-01-07, para que el release lleve `TERMS.md`; siguiente bloque de la revisión general (R.15–R.18: seguridad/timeouts/reintentos, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
@@ -241,7 +241,7 @@ Fuente: correo "Spotify for Developers — new tiers, and updated Terms" (2026-1
 | S.2 | Motivo falso al saltar playlists seguidas | done | 2026-12-16: los mensajes de CLI y GUI (en y es) dan la política de Spotify como motivo, no la API. La sugerencia ante 403/404 en `spotify tracks` ahora dice que la playlist puede ser privada o ya no existir |
 | S.3 | Development Mode → Personal tier en documentos | done | 2026-12-16: `README.md`, `README.es.md`, `docs/setup.md` y `PRODUCT.md` dicen Personal tier (Development Mode hasta diciembre de 2026). Límite: se mantiene 5. Los `planV<x>.md` no se tocan |
 | S.4 | Terms V.11 (acuerdo de usuario final) y Branding Guidelines nuevas | done | 2026-12-16, decisión del autor: `TERMS.md` con los 5 mínimos de V.11, aceptado junto con la política de privacidad en GUI y CLI y enlazado en el pie de la GUI. Versión única `2026-12-16` para los dos documentos (vuelve a pedir aceptación una vez; un test exige que coincidan). V.12 (cookies) agregado a `PRIVACY.md`. Branding Guidelines nuevas leídas: nada que cambiar. No se revisó si la v10 ya tenía V.11 (sin copia a la mano). `TERMS.md` leído por el autor el 2026-12-16 |
-| S.5 | Herramientas de IA (Terms IV.4, nuevo) | doing | 2026-12-16: los fixtures tenían IDs de playlists con pinta de reales, desde el spike del 2026-10-30; IDs, ISRC y la playlist ajena ahora son inventados (los viejos siguen en el historial de git). Se conservan los títulos que puso el autor ("The Way to My Favorite Part", "Tristes", "Covers"). Según `code.claude.com/docs/en/data-usage` (leído el 2026-12-16), los planes comerciales de Claude (Team, Enterprise, API) no entrenan con los datos salvo que un admin lo active; los personales dependen del ajuste de privacidad. **Falta (autor):** decidir qué hacer con la retención estándar de 30 días, que choca con el "no guardar más allá de la sesión" de IV.4 (sin retención solo en Enterprise, a pedido). Regla fija: no pegar a la IA respuestas reales, salidas de `soundsync spotify`, reportes ni logs con playlists |
+| S.5 | Herramientas de IA (Terms IV.4, nuevo) | done | 2026-12-16: los fixtures tenían IDs de playlists con pinta de reales, desde el spike del 2026-10-30; IDs, ISRC y la playlist ajena ahora son inventados (los viejos siguen en el historial de git). Se conservan los títulos que puso el autor ("The Way to My Favorite Part", "Tristes", "Covers"). Retención de 30 días del proveedor de IA: riesgo aceptado por el autor (`docs/compliance.md`). Regla fija: no pegar a la IA respuestas reales, salidas de `soundsync spotify`, reportes ni logs con playlists. Entrenamiento: los planes comerciales de Claude no entrenan salvo que un admin lo active (sin confirmar con el admin); en un plan personal hay que apagar el ajuste |
 
 ## Despliegue / releases
 
@@ -260,7 +260,7 @@ _Ninguno registrado._
 
 | Fecha | Qué |
 |---|---|
-| 2026-12-16 | Cerrados S.1–S.4, R.33 y R.37; S.5 espera la parte del autor. Nuevo `TERMS.md` (Spotify Terms V.11) aceptado junto con `PRIVACY.md`, versión única `2026-12-16`: vuelve a pedir consentimiento. Playlists seguidas: el motivo es la política de Spotify, no la API. Colaborativas ajenas: se siguen copiando (decisión del autor). Fixtures con IDs e ISRC inventados. |
+| 2026-12-16 | Cerrados S.1–S.5, R.33 y R.37. Nuevo `TERMS.md` (Spotify Terms V.11) aceptado junto con `PRIVACY.md`, versión única `2026-12-16`: vuelve a pedir consentimiento. Playlists seguidas: el motivo es la política de Spotify, no la API. Colaborativas ajenas: se siguen copiando (decisión del autor). Fixtures con IDs e ISRC inventados. |
 | 2026-12-12 | Revisados los tiers y los términos nuevos de Spotify (correo del 2026-12-10; vigentes desde el 2027-01-07). Soundsync sigue permitido. `compliance.md` al día (Personal tier, cuota, API de diciembre, III.9 "own", IA, marcas, V.11, ley aplicable y arbitraje); citas verificadas contra las páginas. Nuevos S.1–S.5, sin cambios de código. |
 | 2026-12-10 | Cerrado bloque R.5–R.10 (y R.32): `--lang` traduce `--help`, textos de `config`/CLI/skip/callback OAuth en `i18n` (callback dice "Soundsync"), tablas CLI alineadas por ancho visual con emojis (`table.go`), `shell` seguro ante señales/Ctrl+C + revoke en `SIGTERM`/`SIGHUP` + prompts cancelables por `ctx`, y BOM UTF-8 en CSV. Verificado con `gofmt`, `go vet` (Win + Linux), `go test` (raíz y `gui/`), `tsc` y corridas CLI en vivo. |
 | 2026-12-10 | R.14 done en GitHub: Dependabot alerts + security updates, secret scanning + push protection, y protección de `main` (PR + checks CI + sin force-push ni borrado). |
