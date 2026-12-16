@@ -11,7 +11,7 @@
 # build-essential, pkg-config, libgtk-4-dev, libwebkitgtk-6.0-dev, wixl and
 # wails3 v3.1.0 on PATH. --smoke installs the .deb with apt (as root) and runs
 # it, which proves its dependencies resolve on a bare system; it also needs
-# apparmor to check the profile's syntax.
+# apparmor and desktop-file-utils to check the profile and the menu entry.
 set -euo pipefail
 
 TAG=${1:?usage: package.sh vX.Y.Z <output dir> [--smoke]}
@@ -112,7 +112,7 @@ if [[ "$SMOKE" == "--smoke" ]]; then
   apt-get install -y --no-install-recommends "$DEB" >/dev/null
   soundsync-gui -version | tee /dev/stderr | grep -F "soundsync-gui $TAG "
   apparmor_parser -QK /etc/apparmor.d/soundsync-gui
-  desktop-file-validate "/usr/share/applications/$APP_ID.desktop" 2>/dev/null || true
+  desktop-file-validate "/usr/share/applications/$APP_ID.desktop"
 fi
 
 ls -l "$DEB" "$MSI"
