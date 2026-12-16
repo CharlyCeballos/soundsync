@@ -3,9 +3,13 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
@@ -366,6 +370,27 @@ func TestYouTubeAddSearchQuotaStillWritesWhatWasFound(t *testing.T) {
 	if errOut != "" {
 		t.Errorf("a search quota stop is not an error now:\n%s", errOut)
 	}
+}
+
+func init() { apihttp.FirstWait = time.Millisecond }
+
+// An outage in the middle of the searches does not throw away the ones spent.
+func TestYouTubeAddFailedSearchStillWritesWhatWasFound(t *testing.T) {
+	yt := fakeapi.NewChannel()
+	yt.FailSearch, yt.FailSearchStatus = 2, 503
+	a := newTestApp(t, yt)
+	report := filepath.Join(t.TempDir(), "run.csv")
+	out, errOut := runLines(t, a, "youtube add Covers -y --report "+filepath.ToSlash(report), "exit")
+	if got := yt.Videos("PLcov"); len(got) != 1 || got[0] != "hallV" {
+		t.Errorf("videos = %v, want the one match found before the outage", got)
+	}
+	mustContain(t, "stdout", out, "The search stopped:", "1 track(s) wait for the next run")
+	mustContain(t, "stderr", errOut, "youtube API 503")
+	b, err := os.ReadFile(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, "report", string(b), "added", "not searched: the run stopped")
 }
 
 // todo 2.7: a YouTube playlist holds at most maxPlaylistItems videos.

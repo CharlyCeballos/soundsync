@@ -45,6 +45,9 @@ type Job struct {
 	Failed   map[int]error // ToAdd tracks YouTube refused individually, by Spotify position
 	Removed  int
 	Err      error
+	// SearchErr is the failed search that ended Match early. It outlives Err
+	// when KeepFound lets the job go on.
+	SearchErr error
 
 	addNext  int // next index in Plan.ToAdd to attempt (so Write resumes cleanly)
 	maxItems int

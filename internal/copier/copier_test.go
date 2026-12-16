@@ -3,11 +3,14 @@ package copier
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
@@ -283,5 +286,50 @@ func TestIsVideoRefusedRejectsPlaylistAndAuthErrors(t *testing.T) {
 		if got := IsVideoRefused(tc.err); got != tc.want {
 			t.Errorf("IsVideoRefused(%v) = %v, want %v", tc.err, got, tc.want)
 		}
+	}
+}
+
+func init() { apihttp.FirstWait = time.Millisecond }
+
+// A search that keeps failing leaves the run with what was found before it.
+func TestKeepFoundWritesWhatWasMatchedBeforeTheFailure(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.FailSearch, ch.FailSearchStatus = 2, http.StatusInternalServerError
+	w := newWorld(t, ch)
+	ch.Seed("PLcov", "old", "Not in Spotify")
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	j := jobs[0]
+	if j.Err == nil || len(j.Matched) != 1 {
+		t.Fatalf("err=%v matched=%d, want a failed search after one match", j.Err, len(j.Matched))
+	}
+	if got := w.yt.Client.SearchesUsed(); got != 4 {
+		t.Errorf("searches used = %d, want 4: one fine, one sent three times", got)
+	}
+
+	if err := KeepFound(jobs); err == nil || j.Err != nil || j.Waiting != 1 {
+		t.Fatalf("KeepFound = %v, job err=%v waiting=%d, want the failure and one track waiting", err, j.Err, j.Waiting)
+	}
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if got := ch.Videos("PLcov"); !slices.Equal(got, []string{"old", "hallV"}) || j.InSync() {
+		t.Errorf("videos=%v in sync=%v, want the match added and nothing removed", got, j.InSync())
+	}
+}
+
+func TestKeepFoundLeavesOtherStopsAlone(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	w := newWorld(t, fakeapi.NewChannel())
+	pls, err := w.yt.Client.MyPlaylists(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := Prepare(ctx, w.sp, Resolve(pls, w.sources(t, fakeapi.CoversID)), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	LookUp(ctx, w.yt, jobs, nil)
+	cancel()
+	Match(ctx, w.yt, jobs, NewBudget(100, 0), nil)
+	if err := KeepFound(jobs); err != nil || !errors.Is(jobs[0].Err, context.Canceled) {
+		t.Errorf("KeepFound = %v, job err = %v, want the user's stop kept", err, jobs[0].Err)
 	}
 }
