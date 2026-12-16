@@ -59,7 +59,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 		"y",                  // ...accepted
 		"youtube create Way", // already exists: must not ask
 		"youtube playlists",  // so this line runs as a command
-		"youtube create Pentatonix",
+		"youtube create Someone",
 		"exit",
 	}, "\n"))
 	var out, errOut bytes.Buffer
@@ -76,7 +76,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 	if snippet["title"] != "The Way to My Favorite Part" {
 		t.Errorf("title altered: %q", snippet["title"])
 	}
-	if ids := transfer.MarkerIDs(snippet["description"]); len(ids) != 1 || ids[0] != "5ZwLvrI8d6VnEQXxB0bMms" {
+	if ids := transfer.MarkerIDs(snippet["description"]); len(ids) != 1 || ids[0] != "SoundsyncTestWay000001" {
 		t.Errorf("marker missing from description %q", snippet["description"])
 	}
 	if status["privacyStatus"] != "private" {
@@ -89,7 +89,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 		"https://music.youtube.com/playlist?list=PLfake1",
 		"Already on YouTube as",
 		"Nothing to create.",
-		"spotify:5ZwLvrI8d6VnEQXxB0bMms", // youtube playlists shows the marker
+		"spotify:SoundsyncTestWay000001", // youtube playlists shows the marker
 		youtubeAttribution,
 	} {
 		if !strings.Contains(got, want) {

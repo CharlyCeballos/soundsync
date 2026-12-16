@@ -11,14 +11,14 @@ test("copies two playlists, keeping each brand in its own view", async ({ page, 
   await expect(page.getByText("Waiting for you to log in in your browser")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the login page" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose the playlists to copy" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /Pentatonix/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /Someone Else's Mix/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
   await expect(page.locator(youtubeMark)).toHaveCount(0);
 
   // OPEN SPOTIFY leaves through the system browser; the window stays put.
   const before = page.url();
   await page.getByRole("link", { name: "Open Covers in Spotify" }).click();
-  expect((await app.state()).opened).toContain("https://open.spotify.com/playlist/3yQi6hff0Ic45VJfJoaXIn");
+  expect((await app.state()).opened).toContain("https://open.spotify.com/playlist/SoundsyncTestCov000002");
   expect(page.url()).toBe(before);
 
   await page.getByRole("checkbox", { name: /The Way to My Favorite Part/ }).check();

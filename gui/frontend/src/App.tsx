@@ -128,8 +128,9 @@ function Footer({ flow }: { flow: Flow }) {
     <footer className="footer">
       {links && (
         <>
+          <ExternalLink href={links.terms}>{t("footerTerms")}</ExternalLink>
           <ExternalLink href={links.policy}>{t("footerPrivacy")}</ExternalLink>
-          <ExternalLink href={links.youtubeTerms}>{t("footerTerms")}</ExternalLink>
+          <ExternalLink href={links.youtubeTerms}>{t("footerYouTubeTerms")}</ExternalLink>
           <ExternalLink href={links.googlePrivacy}>{t("footerGooglePrivacy")}</ExternalLink>
           <ExternalLink href={links.googlePermissions}>{t("footerRevoke")}</ExternalLink>
         </>

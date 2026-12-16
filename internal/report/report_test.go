@@ -61,7 +61,7 @@ func TestRowsBeforeAndAfterWriting(t *testing.T) {
 	if got := statuses(before); !equal(got, want) {
 		t.Fatalf("before writing: %v, want %v", got, want)
 	}
-	if r := before[0]; r.Position != 1 || r.SpotifyURL != "https://open.spotify.com/track/1Onx" || r.YouTubeURL != "https://www.youtube.com/watch?v=topicV" || r.Why != "topic" {
+	if r := before[0]; r.Position != 1 || r.SpotifyURL != "https://open.spotify.com/track/way1" || r.YouTubeURL != "https://www.youtube.com/watch?v=topicV" || r.Why != "topic" {
 		t.Errorf("first row: %+v", r)
 	}
 	if r := before[3]; r.Position != 0 || r.SpotifyTrack != "" || r.YouTubeTitle != "Totally Unrelated Song" {

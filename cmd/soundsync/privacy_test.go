@@ -35,7 +35,7 @@ func TestPrivacyAcceptedOnceAndRemembered(t *testing.T) {
 	if err := a.ensurePolicyAccepted(t.Context(), &out); err != nil || *asked != 1 {
 		t.Fatalf("same process must not ask twice: err=%v asked=%d", err, *asked)
 	}
-	for _, want := range []string{consent.PolicyURL, consent.YouTubeTermsURL, consent.GooglePrivacyURL, consent.GooglePermissionsURL, "YouTube API Services"} {
+	for _, want := range []string{consent.TermsURL, consent.PolicyURL, consent.YouTubeTermsURL, consent.GooglePrivacyURL, consent.GooglePermissionsURL, "YouTube API Services"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("notice missing %q", want)
 		}

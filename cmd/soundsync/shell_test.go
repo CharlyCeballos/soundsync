@@ -56,11 +56,11 @@ func fakeSpotifyAPI(t *testing.T) *spotify.Client {
 		switch r.URL.Path {
 		case "/me/playlists":
 			w.Write([]byte(`{"items":[
-				{"id":"5zb6y1KrutMp4L1HasRRo7","name":"Tristes 😢😓","owner":{"id":"me"},"items":{"total":1}},
-				{"id":"3REKkLasecJIJnNwk8Kzeg","name":"Pentatonix Evolution of Music","owner":{"id":"someone"}}
+				{"id":"SoundsyncTestSad000004","name":"Tristes 😢😓","owner":{"id":"me"},"items":{"total":1}},
+				{"id":"SoundsyncTestFol000003","name":"Someone Else's Mix","owner":{"id":"someone"}}
 			],"next":null}`))
-		case "/playlists/5zb6y1KrutMp4L1HasRRo7/items":
-			w.Write([]byte(`{"items":[{"item":{"type":"track","id":"t1","name":"Without You","artists":[{"name":"Air Supply"}],"external_ids":{"isrc":"USGI10000048"}}}],"next":null}`))
+		case "/playlists/SoundsyncTestSad000004/items":
+			w.Write([]byte(`{"items":[{"item":{"type":"track","id":"t1","name":"Without You","artists":[{"name":"Air Supply"}],"external_ids":{"isrc":"XXTST2600001"}}}],"next":null}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -85,7 +85,7 @@ func TestShellLogsInOncePerService(t *testing.T) {
 		"login spotify",
 		"spotify playlists",
 		"spotify tracks Tristes",
-		`spotify tracks "Pentatonix Evolution"`,
+		`spotify tracks "Someone Else"`,
 		"spotify tracks nothing-like-this",
 		"login youtube",
 		"login youtube",

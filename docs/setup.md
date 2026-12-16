@@ -5,16 +5,16 @@ Done once per user. Author's setup completed 2026-10-26.
 
 ## Before you start
 
-- Spotify **Premium** on the account that owns the Spotify app (Dev Mode requirement).
+- Spotify **Premium** on the account that owns the Spotify app (required by Spotify's Personal tier).
 - Use your normal browser. Google blocks sign-in in automated browsers (Playwright: “This browser or app may not be secure”).
-- Create your `.env` from `.env.example` (it ships in the Windows zip, in `/usr/share/doc/soundsync/env.example` with the Debian package, and in the repo). Soundsync reads `.env` from the current folder first, then from `%APPDATA%\soundsync\.env` on Windows or `~/.config/soundsync/.env` on Linux; `--env-file` points to any other file. The desktop app reads only the config-folder file; its first screen creates it for you (comments, default redirect URIs, empty IDs) and opens the folder. Keep it readable only by you (`chmod 600` on Linux). The steps below fill it in.
+- Create your `.env` from `.env.example` (it ships in the Windows zip, in `/usr/share/doc/soundsync/env.example` with the Debian package, and in the repo). Soundsync reads `.env` from the current folder first, then from `%APPDATA%\soundsync\.env` on Windows or `~/.config/soundsync/.env` on Linux; `--env-file` points to any other file. The desktop app reads only the config-folder file; its first screen creates it for you (comments, default redirect URIs, empty IDs) and opens it. Keep it readable only by you (`chmod 600` on Linux). The steps below fill it in.
 
 ## 1. Spotify app
 
 1. https://developer.spotify.com/dashboard → **Create app**.
 2. Fill in:
    - App name: `Soundsync` (must not contain “Spotify” or start with “Spot”).
-   - Description: personal, non-commercial, development mode.
+   - Description: personal, non-commercial use.
    - Redirect URI: `http://127.0.0.1:8888/callback` → **Add**.
    - APIs: **Web API** only.
 3. Accept Developer Terms + Design Guidelines → **Save**.
@@ -38,7 +38,7 @@ Done once per user. Author's setup completed 2026-10-26.
 
 | Where | Expected |
 |---|---|
-| Spotify dashboard → app | Development mode, Web API, redirect `http://127.0.0.1:8888/callback` |
+| Spotify dashboard → app | Personal tier (Development mode until December 2026), Web API, redirect `http://127.0.0.1:8888/callback` |
 | `/apis/api/youtube.googleapis.com` | Status: Enabled |
 | `/auth/audience` | Testing, External, your Gmail as test user |
 | `/auth/scopes` | Only `youtube.force-ssl`, under sensitive |
@@ -46,7 +46,7 @@ Done once per user. Author's setup completed 2026-10-26.
 
 Then run `soundsync config check` (or open the desktop app): it says which `.env` it read and whether every value is set, without printing them.
 
-Final proof is the first login (todo 1.2 / 1.3). Typical Google errors:
+Final proof is the first login. Typical Google errors:
 
 | Error | Cause |
 |---|---|

@@ -1,19 +1,21 @@
 # Soundsync — platform rules (Spotify + YouTube)
 
-Reviewed 2026-10-26. Source for `planV2.md` (todo 1.8) and the README.
+Reviewed 2026-10-26. Spotify part re-checked 2026-12-12 against the Terms and Policy that apply from **2027-01-07** (see "Tiers and terms of 2026-12-08"). Source for `planV2.md` (todo 1.8) and the README.
 Clause numbers point at the documents below; re-check them if a version date changes.
 Not legal advice.
 
 | Document | Version reviewed |
 |---|---|
-| Spotify Developer Terms | v10, effective 2025-05-15 |
-| Spotify Developer Policy | effective 2025-05-15 |
-| Spotify Design & Branding Guidelines | page as of 2026-10-26 |
+| Spotify Developer Terms | v10, effective 2025-05-15 (replaced on 2027-01-07) |
+| Spotify Developer Policy | effective 2025-05-15 (replaced on 2027-01-07) |
+| Spotify Developer Terms | last updated 2026-12-08, binding for existing developers from 2027-01-07 (read 2026-12-12) |
+| Spotify Developer Policy | effective 2027-01-07 (read 2026-12-12) |
+| Spotify Design & Branding Guidelines | page as of 2026-10-26, re-checked 2026-11-02 (logo kit files dated 2024-08-19); the version linked from the 2026-12-08 Terms (`developer.spotify.com/personal/documentation/design.md`) read 2026-12-16 |
 | Spotify quota modes + "February 2026 Dev Mode changes" | page as of 2026-10-26 |
+| Spotify blog "Updates to Spotify for Developers", access tiers, Personal rate limits, "December 2026" Web API changes | pages as of 2026-12-12 |
 | YouTube API Services Terms of Service | last updated 2026-09-14 |
 | YouTube API Services Developer Policies | last updated 2026-10-15 |
 | YouTube API Services Branding Guidelines | last updated 2025-08-20 (reviewed 2026-11-02, phase 4) |
-| Spotify Design & Branding Guidelines | re-checked 2026-11-02; logo kit files dated 2024-08-19 |
 | Spotify Compliance Tips | page as of 2026-11-02 |
 | Google Software Principles | page as of 2026-11-02 (part of the YouTube API ToS, §2.1) |
 
@@ -23,23 +25,31 @@ Not reviewed yet: EU User Consent Policy.
 
 ## Verdict
 
-Allowed. Spotify Developer Policy III.9 bans transferring data to another service **except** to let "a user transfer their personal data, or the metadata of the user's playlists to another service". That is exactly Soundsync. YouTube has no rule against metadata from other services as long as it is not presented as YouTube search results.
+Allowed. Spotify Developer Policy III.9 bans transferring data to another service **except** "for the purpose of enabling a user to transfer their personal data, or the metadata of the user's own playlists to another service" (wording from 2027-01-07; before it said "the user's playlists"). That is exactly Soundsync for the playlists the user owns. Collaborative playlists owned by someone else are an accepted risk (see below). YouTube has no rule against metadata from other services as long as it is not presented as YouTube search results.
 
 ## Spotify
 
-### Access (Dev Mode, since 2026-03-09)
+### Access (Personal tier, called Dev Mode until 2026-12-08)
 
-- Max **5 users** per app, each on the app allowlist; others get 403.
+- Since 2026-12-08 Development Mode is the **Personal tier**: "For hobby projects, learning, and personal use". Dev Mode apps moved on their own; nothing to do in the dashboard.
+- Max **5 users** per app, each added under User Management; others get 403 (since 2026-03-09). The wording disagrees: the access tiers page says "The app owner and up to five other Spotify users", the blog says "up to 5 users". Soundsync docs keep 5.
 - App owner needs **active Premium**; if it lapses the app stops working.
-- Extended quota: organizations only, ≥250k MAU (since 2025-05-15). Soundsync stays in Dev Mode for good.
+- Quota: one bucket shared by all the apps of a developer account; limits "not published and are subject to change". A 429 without a reason is a rate limit (retry after `Retry-After`); `QUOTA_EXCEEDED` means stop, no automatic retry. The Spotify client does not retry either case, which is fine.
+- Extended quota is now the **Business tier**: verified businesses only (Know Your Business), the 250k MAU minimum is gone. **Partner** is for large companies working with Spotify. Soundsync stays in the Personal tier for good.
 - Refresh token lifetime shown in dashboard: 180 days.
 
 ### API changes that affect code (Feb 2026)
 
 - Use `/playlists/{id}/items`, not `/tracks`. JSON: `tracks` → `items`, `tracks.items[].track` → `items.items[].item`.
-- Items readable only for playlists the user **owns or collaborates on**. Followed playlists of others → skip + report.
+- Items readable only for playlists the user **owns or collaborates on**. Followed playlists of others → skip + report. (API limit lifted in December 2026, see below; the skip stays because of Policy III.9.)
 - `GET /me/playlists` still works. `external_ids` (ISRC) was removed then restored (March 2026).
 - Search `limit` max 10 (not used by Soundsync, noted for reference).
+
+### API changes (December 2026)
+
+- `GET /playlists/{id}/items` again reads "Accessible user-owned playlists ... without ownership or collaboration". Soundsync keeps skipping followed playlists: Policy III.9 only allows the user's own playlists. The skip is decided by owner (`Playlist.AccessFor`), not by the 403, so it still holds. The messages give that policy as the reason, not the API (todo S.2).
+- Back in the Personal tier: `GET /artists`, `GET /tracks` and the other "Get Several" endpoints, and fields such as `available_markets` and `label`. Not used by Soundsync.
+- No change to `GET /me`, `GET /me/playlists`, scopes or `external_ids`.
 
 ### Rules
 
@@ -56,6 +66,15 @@ Allowed. Spotify Developer Policy III.9 bans transferring data to another servic
 | Attribute Spotify content; link back to Spotify | Policy II.4.1–II.4.2 | Report: “Data from Spotify” + `open.spotify.com` link per track |
 | App name must not start with “Spot” or include “Spotify”; no implied endorsement | Policy II.1, VI.2; Terms IX.7 | “Soundsync” OK |
 | Permissions unused 90 days may be suspended | Terms IX.8.5 | Expect re-enabling after long idle |
+| Transfer only the metadata of the user's **own** playlists | Policy III.9 (2027-01-07) | Owned: yes. Followed: skipped by owner. Collaborative owned by someone else: copied, accepted risk (author, 2026-12-16) |
+| AI coding tools may receive only Documentation, Sample Materials and APIs, "strictly prohibited from inputting ... any other Spotify Content"; the provider must not keep it past the session, train on it or pass it on; disclose the tool and its use if Spotify asks | Terms IV.4 (new, 2026-12-08) | Never give an AI tool real API responses, `soundsync spotify` output, reports or logs with playlist data; fixtures are invented, IDs and ISRCs included (since 2026-12-16); the AI provider's data settings must rule out training; its 30-day retention is an accepted risk (see below) |
+| Spotify Marks only "to promote your use, and the results of your use, of the Spotify Platform"; never in the app's name | Terms III.1.4, IV.2.3.b | Logo only as attribution next to Spotify metadata; "Soundsync" OK |
+| Users must accept an end user agreement with minimum terms: no warranties for Spotify, no derivative works or reverse engineering of the Spotify Platform/Content, developer responsible, Spotify as third-party beneficiary | Terms V.11 | `TERMS.md`, accepted with the privacy policy before the first login (GUI and CLI); one version for both documents (`internal/consent`). No exception for personal use or own credentials. Whether v10 had it was not checked: no copy at hand, and it binds now either way |
+| Privacy policy shown before install or sign-up: what is collected, use, sharing, contact, cookies and how to manage them | Terms V.12 | `PRIVACY.md`, linked from the README and the consent |
+
+### Legal terms (2027-01-07)
+
+Apply to the developer (the author, and each user with their own Spotify app), not to the code. Terms IX.10: law and courts of New York (US), New South Wales (Australia), Sweden (everyone else); class action and jury trial waivers. Section X: mandatory individual arbitration (NAM in the US, SCC Stockholm elsewhere), after a 30-day notice period; not for consumers in Australia, the UK or the EU. No opt-out clause found. Accepted by using the platform after 2027-01-07; all apps must comply by then.
 
 ### Design Guidelines (GUI, phase 4)
 
@@ -73,6 +92,7 @@ How the GUI does it (2026-11-02):
 - Official 2024 full logo, black on the light theme and white on the dark one (always allowed), 28px tall (≈100px wide) with a clear space of ≥14px.
 - Library: pages of 20, `OPEN SPOTIFY` on every playlist and after every page; names truncated with the full name as tooltip; followed playlists shown disabled with the reason.
 - The plan's song list (Spotify view) has its own pages of 20 and `OPEN SPOTIFY` per song.
+- Checked against the new page on 2026-12-16: same logo sizes, clear space, colors, 20-item limit and link texts; nothing to change. It says to "always link to the Spotify app" where one exists and is silent on link formats; Soundsync keeps `https://open.spotify.com` links, which also work without the app and satisfy Policy II.4.2.
 
 ### Compliance Tips (developer.spotify.com/compliance-tips)
 
@@ -97,7 +117,7 @@ How the GUI does it (2026-11-02):
 | Make clear YouTube is the source of YouTube content | Policies III.F.2 | Report: “Data from YouTube” + video link |
 | No derived metrics from API data | Policies III.E.4.h | Match ranking stays internal |
 | No scraping, no undocumented APIs | Policies III.E.6, III.D.7 | Data API only |
-| Installed apps must be updatable to current API versions | Policies III.B.1 | Conflicts with V1 “no auto-update”; decide in planV2 (update notice likely enough) |
+| Installed apps must be updatable to current API versions | Policies III.B.1 | Update notice when the app or `shell` opens (todo 3.5); no auto-update |
 | Quota: default 10,000 units/day for all endpoints except search; `search.list` = 1 unit **plus** its own bucket of 100 calls/day (overview updated 2026-10-15; before it cost 100 units of the shared pool) | ToS §15, Policies III.D.3, Data API overview | ~100 tracks/day, limited by searches; inserts cost 50 units each (~199/day); extension needs a compliance audit |
 | Projects idle 90 days may be curtailed | Policies III.D.4 | Expect re-enabling after long idle |
 | No public statements implying YouTube endorsement | ToS §13 | README wording |
@@ -128,11 +148,13 @@ How the GUI does it (2026-11-02):
 ### Google OAuth facts
 
 - Consent screen in **Testing**: max 100 test users; refresh tokens expire after ~7 days.
-- Desktop client secret is not confidential, but it is shown **only once** at creation; whether the token endpoint requires it with PKCE is checked in todo 1.3.
+- Desktop client secret is not confidential, but it is shown **only once** at creation; the token endpoint requires it even with PKCE (todo 1.3).
 - Desktop clients accept any loopback port; no redirect URI registration.
 
 ## Accepted risks
 
+- **Collaborative playlists owned by someone else** (author, 2026-12-16). Policy III.9 allows transferring "the metadata of the user's own playlists" from 2027-01-07. Neither the Policy nor the Terms defines "own" or mentions collaborative playlists. Soundsync keeps copying them: the user is one of their editors. If Spotify says otherwise, the change is one case in `Playlist.AccessFor`.
+- **AI provider retention** (author, 2026-12-16). Terms IV.4 says the provider of an AI coding tool must not keep the input past the session; Claude keeps it 30 days on standard plans (`code.claude.com/docs/en/data-usage`, read 2026-12-16), and zero retention is only for Enterprise, on request. Accepted because only public Spotify documentation and this repo's code are given to the tool: never real API responses, `soundsync spotify` output, reports or logs with playlist data. Commercial plans do not train on the input unless an admin opts in; on a personal plan the training setting must be off.
 - The CSV/JSON report pairs a Spotify track with a YouTube video. That pairing is the transfer allowed by Spotify Policy III.9; keep it plain text, no logos or thumbnails, saved only when the user asks.
 - “Spotify → YouTube” as a description pairs both brands. Keep it textual, never with logos.
 - **Match results (GUI).** YouTube wants each video attributed when sources mix (III.F.2.b); Spotify wants its logo next to any of its metadata and never seated next to a similar service. No clause resolves showing a song beside its video. Soundsync never does: the plan has a YouTube view (videos, the "Developed with YouTube" mark, the write button) and a Spotify view (songs, the Spotify logo, `OPEN SPOTIFY`) that swap the whole region, linked only by the song's position number. Worth asking Spotify developer support before a wider release.

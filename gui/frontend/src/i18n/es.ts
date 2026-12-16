@@ -11,7 +11,8 @@ export const es: Messages = {
   language: "Idioma",
 
   footerPrivacy: "Política de privacidad",
-  footerTerms: "Términos de servicio de YouTube",
+  footerTerms: "Términos de uso",
+  footerYouTubeTerms: "Términos de servicio de YouTube",
   footerGooglePrivacy: "Política de privacidad de Google",
   footerRevoke: "Revocar el acceso de Google",
   footerVersion: "Versión {version}",
@@ -48,7 +49,7 @@ export const es: Messages = {
   privacyKeep:
     "Tus inicios de sesión viven en memoria mientras la app está abierta. No se guarda nada de Spotify ni de YouTube en esta computadora, salvo los reportes que decidas descargar. Al cerrar Soundsync se revoca su acceso a tu cuenta de Google.",
   privacyTerms:
-    "Soundsync usa los Servicios de API de YouTube. Al continuar aceptas los Términos de servicio de YouTube.",
+    "Soundsync usa los Servicios de API de YouTube. Al continuar aceptas los términos de uso y la política de privacidad de Soundsync, y los Términos de servicio de YouTube.",
   privacyRead: "Léelos antes de aceptar",
   privacyRevoke: "Revoca el acceso de Google cuando quieras",
   privacyAccept: "Acepto, continuar",
@@ -89,7 +90,7 @@ export const es: Messages = {
   loadingPlaylists: "Cargando tus playlists…",
   songs: { one: "{count} canción", other: "{count} canciones" },
   collaborative: "Colaborativa",
-  followedNote: "Es de {owner}. Spotify no deja que Soundsync la lea.",
+  followedNote: "Es de {owner}. La política de Spotify no deja que Soundsync la copie.",
   openSpotify: "OPEN SPOTIFY",
   openSpotifyAria: "Abrir {name} en Spotify",
   pagerRange: "{from}–{to} de {total}",

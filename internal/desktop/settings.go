@@ -48,6 +48,7 @@ type ConfigField struct {
 
 // ConsentURLs are the links the privacy notice and the footer show.
 type ConsentURLs struct {
+	Terms             string `json:"terms"`
 	Policy            string `json:"policy"`
 	YouTubeTerms      string `json:"youtubeTerms"`
 	GooglePrivacy     string `json:"googlePrivacy"`
@@ -85,6 +86,7 @@ func (s *Settings) Status() Status {
 		Spotify:        sp,
 		YouTube:        yt,
 		Links: ConsentURLs{
+			Terms:             consent.TermsURL,
 			Policy:            consent.PolicyURL,
 			YouTubeTerms:      consent.YouTubeTermsURL,
 			GooglePrivacy:     consent.GooglePrivacyURL,
@@ -160,9 +162,10 @@ func (st *state) config() (config.Config, error) {
 // SetLanguage switches the language of the backend's messages ("es" or "en").
 func (s *Settings) SetLanguage(lang string) error { return i18n.Set(lang) }
 
-// AcceptPolicy records the user's consent to the privacy policy and the
-// YouTube Terms of Service (Policies III.A.1–A.2). Without a config folder
-// the consent lasts until the app closes.
+// AcceptPolicy records the user's consent to the terms of use, the privacy
+// policy and the YouTube Terms of Service (Spotify Terms V.11, YouTube
+// Policies III.A.1–A.2). Without a config folder the consent lasts until the
+// app closes.
 func (s *Settings) AcceptPolicy() error {
 	st := s.st
 	err := consent.Remember(st.opts.ConfigDir)

@@ -1,8 +1,8 @@
 # Soundsync privacy policy
 
-Version 2026-11-03. Soundsync asks you to accept this policy again whenever this version changes.
+Version 2026-12-16. Soundsync asks you to accept this policy again whenever this version changes.
 
-Soundsync is a free, open source program that runs on your own computer, as a desktop app or a command-line tool, and copies your Spotify playlists to YouTube. There is no Soundsync server and no Soundsync account. The author never receives your data.
+Soundsync is a free, open source program that runs on your own computer, as a desktop app or a command-line tool, and copies your Spotify playlists to YouTube. There is no Soundsync server and no Soundsync account. The author never receives your data. The [terms of use](TERMS.md) are a separate document, accepted together with this one.
 
 ## YouTube API Services
 
@@ -12,8 +12,8 @@ Soundsync uses the **YouTube API Services**. By using Soundsync you agree to be 
 
 | From | What | Why |
 |---|---|---|
-| Spotify | Your user ID, your playlists and their tracks (name, artists, album, length, Spotify ID). Read-only access. | To know what to copy |
-| YouTube | Your channel name, your playlists and the videos in them, search results, video lengths | To find each track and avoid duplicates |
+| Spotify | Your user ID and display name; the playlists in your library (name, ID, number of tracks, and the owner's ID and display name, also for playlists that belong to someone else); the tracks of the playlists you choose (name, artists, album, length, Spotify ID and ISRC, the recording's international code). Read-only access. | To know what to copy and which playlists are yours |
+| YouTube | Your channel name and ID, your playlists (title, description, privacy, number of videos) and the videos in them, search results, video lengths | To find each track and avoid duplicates |
 
 Spotify's handling of your data is described in the [Spotify Privacy Policy](https://www.spotify.com/legal/privacy-policy/).
 
@@ -28,6 +28,7 @@ Only on your YouTube channel, and only after showing you a summary and getting y
 - Reports are written to disk only when you ask for one, to the file you name.
 - Your `.env` file with your own Spotify and Google client IDs may live in that same folder. You create it (the desktop app can create an empty one for you to fill in); Soundsync only reads it.
 - The desktop app keeps its window's web cache in that folder too, under `webview`: the app's own page and the language you picked. It holds nothing from Spotify or YouTube.
+- Soundsync sets no cookies and lets no one else set any. The login pages open in your own browser, where Spotify and Google use their own cookies under their own policies; you manage those in your browser's settings.
 
 Soundsync identifies the YouTube playlists it manages by a line it writes in their description (`soundsync:spotify:<playlist ID>`). That line lives on YouTube, under your control: deleting it makes Soundsync forget the link.
 

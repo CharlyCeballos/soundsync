@@ -9,7 +9,7 @@ import (
 )
 
 func TestParsePlaylistRef(t *testing.T) {
-	const id = "37i9dQZF1DXcBWIGoYBM5M"
+	const id = "SoundsyncTestRef000005"
 	ok := []string{
 		id,
 		"  " + id + "  ",
@@ -60,7 +60,7 @@ func TestPrintPlaylists(t *testing.T) {
 func TestPrintEntries(t *testing.T) {
 	var out bytes.Buffer
 	printEntries(&out, spotify.Playlist{ID: "p1", Name: "Tristes 😢😓"}, []spotify.Entry{
-		{Position: 1, Track: spotify.Track{ID: "t1", Name: "Oye Mi Amor", Artists: []string{"Maná"}, ISRC: "USWB19200001"}},
+		{Position: 1, Track: spotify.Track{ID: "t1", Name: "Oye Mi Amor", Artists: []string{"Maná"}, ISRC: "XXTST2600002"}},
 		{Position: 2, Skip: spotify.SkipEpisode},
 		{Position: 3, Track: spotify.Track{Name: "Demo casera", Artists: []string{"Charly"}, IsLocal: true}},
 		{Position: 4, Skip: spotify.SkipUnavailable},
@@ -68,7 +68,7 @@ func TestPrintEntries(t *testing.T) {
 	got := out.String()
 	for _, want := range []string{
 		`"Tristes 😢😓" (https://open.spotify.com/playlist/p1)`,
-		"Maná — Oye Mi Amor", "USWB19200001", "https://open.spotify.com/track/t1",
+		"Maná — Oye Mi Amor", "XXTST2600002", "https://open.spotify.com/track/t1",
 		"(skipped: podcast episode)", "(local file)", "(skipped: unavailable)",
 		"Tracks: 2 (local files: 1, without ISRC: 1). Skipped: 1 episode(s), 1 unavailable.",
 		attribution,

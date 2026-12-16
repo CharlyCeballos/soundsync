@@ -36,7 +36,7 @@ test.describe("before consent", () => {
   test("explains the data use and waits for an explicit yes", async ({ page, app }) => {
     await english(page);
     await expect(page.getByRole("heading", { name: "Before you connect" })).toBeVisible();
-    for (const name of ["Privacy policy", "YouTube Terms of Service", "Google Privacy Policy"]) {
+    for (const name of ["Terms of use", "Privacy policy", "YouTube Terms of Service", "Google Privacy Policy"]) {
       await expect(page.getByRole("main").getByRole("link", { name, exact: true })).toBeVisible();
     }
     await page.getByRole("button", { name: "Not now" }).click();

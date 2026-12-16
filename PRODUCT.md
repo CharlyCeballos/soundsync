@@ -25,7 +25,7 @@ Free, personal, open source (MIT), no account with Soundsync: it runs on the use
 
 ## Capabilities and Constraints
 - Same engine as the CLI (`internal/copier`); the GUI adds no rules of its own.
-- Spotify Development Mode: only playlists the user owns or collaborates on can be read; followed playlists of others are shown but cannot be chosen.
+- Spotify Developer Policy III.9: only the user's own playlists (and those they collaborate on, an accepted risk) are copied; followed playlists of others are shown but cannot be chosen.
 - A YouTube playlist holds at most 5,000 videos.
 - Brand rules (`docs/compliance.md`): the Spotify logo and the YouTube logo never share a view; Spotify content is never seated next to YouTube content; every Spotify item links back ("OPEN SPOTIFY"); no cover art, no playback, no previews.
 - No remote resources in the page (strict CSP); the page never navigates away; links open in the system browser through an allowlist.

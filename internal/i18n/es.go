@@ -107,23 +107,27 @@ var es = map[string]string{
 	"Logged in to YouTube. Playlists would be created on channel %q (id %s).\n":      "Sesión de YouTube iniciada. Las playlists se crearían en el canal %q (id %s).\n",
 
 	// privacy.go
-	"accept the privacy policy to let Soundsync connect to Spotify and YouTube":        "acepta la política de privacidad para que Soundsync se conecte a Spotify y YouTube",
-	"note: no config folder found; Soundsync will ask again next time.":                "nota: no se encontró carpeta de configuración; Soundsync volverá a preguntar la próxima vez.",
-	"note: could not remember your answer (%v); Soundsync will ask again next time.\n": "nota: no se pudo guardar tu respuesta (%v); Soundsync volverá a preguntar la próxima vez.\n",
+	"accept the terms of use and the privacy policy to let Soundsync connect to Spotify and YouTube": "acepta los términos de uso y la política de privacidad para que Soundsync se conecte a Spotify y YouTube",
+	"note: no config folder found; Soundsync will ask again next time.":                              "nota: no se encontró carpeta de configuración; Soundsync volverá a preguntar la próxima vez.",
+	"note: could not remember your answer (%v); Soundsync will ask again next time.\n":               "nota: no se pudo guardar tu respuesta (%v); Soundsync volverá a preguntar la próxima vez.\n",
 	`
-Before Soundsync connects to Spotify and YouTube, please read how it handles your data:
+Before Soundsync connects to Spotify and YouTube, please read its terms and how it handles your data:
+  Terms of use:             https://github.com/CharlyCeballos/soundsync/blob/main/TERMS.md
   Privacy policy:           https://github.com/CharlyCeballos/soundsync/blob/main/PRIVACY.md
   YouTube Terms of Service: https://www.youtube.com/t/terms
   Google Privacy Policy:    https://policies.google.com/privacy
-Soundsync uses YouTube API Services: by continuing you agree to the YouTube Terms of Service.
+Soundsync uses YouTube API Services: by continuing you agree to Soundsync's terms of use and
+privacy policy, and to the YouTube Terms of Service.
 Nothing from Spotify or YouTube is saved on this computer. Revoke Google access any time at
 https://myaccount.google.com/permissions.
 `: `
-Antes de que Soundsync se conecte a Spotify y YouTube, lee cómo maneja tus datos:
+Antes de que Soundsync se conecte a Spotify y YouTube, lee sus términos y cómo maneja tus datos:
+  Términos de uso:                   https://github.com/CharlyCeballos/soundsync/blob/main/TERMS.md
   Política de privacidad:            https://github.com/CharlyCeballos/soundsync/blob/main/PRIVACY.md
   Términos de Servicio de YouTube:   https://www.youtube.com/t/terms
   Política de Privacidad de Google:  https://policies.google.com/privacy
-Soundsync usa YouTube API Services: al continuar aceptas los Términos de Servicio de YouTube.
+Soundsync usa YouTube API Services: al continuar aceptas los términos de uso y la política de
+privacidad de Soundsync, y los Términos de Servicio de YouTube.
 No se guarda nada de Spotify ni de YouTube en esta computadora. Revoca el acceso de Google cuando
 quieras en https://myaccount.google.com/permissions.
 `,
@@ -148,7 +152,7 @@ quieras en https://myaccount.google.com/permissions.
 	"Error: already in the shell":                                                                         "Error: ya estás en el shell",
 	"unclosed quote":                                                                                      "comilla sin cerrar",
 	"%q is not in your Spotify library; run 'spotify playlists' to see them":                              "%q no está en tu biblioteca de Spotify; corre 'spotify playlists' para verlas",
-	"%q belongs to another user: Spotify does not let Development Mode apps read it":                      "%q es de otro usuario: Spotify no deja que las apps en Development Mode la lean",
+	"%q belongs to another user: Spotify's policy does not let Soundsync copy it":                         "%q es de otro usuario: la política de Spotify no deja que Soundsync la copie",
 	"\ntip: each argument is one playlist; quote names with spaces, e.g. \"The Way to My Favorite Part\"": "\ntip: cada argumento es una playlist; pon entre comillas los nombres con espacios, p. ej. \"The Way to My Favorite Part\"",
 	"Print the Soundsync version":                                                                         "Mostrar la versión de Soundsync",
 
@@ -157,23 +161,23 @@ quieras en https://myaccount.google.com/permissions.
 	"A newer Soundsync is available: %s (you have %s): %s\n": "Hay una versión nueva de Soundsync: %s (tienes %s): %s\n",
 
 	// spotify_cmd.go
-	"Read your Spotify playlists (token kept in memory only)":                                                                           "Leer tus playlists de Spotify (token solo en memoria)",
-	"List the playlists in your Spotify library":                                                                                        "Listar las playlists de tu biblioteca de Spotify",
-	"List the tracks of one playlist: name, ID, open.spotify.com link or spotify: URI":                                                  "Listar los tracks de una playlist: nombre, ID, link de open.spotify.com o URI spotify:",
-	"%w\nhint: Spotify only lets Development Mode apps read playlists you own or collaborate on":                                        "%w\nsugerencia: Spotify solo deja que las apps en Development Mode lean playlists tuyas o colaborativas",
-	"%q matches %d playlists; use a longer name or the link:":                                                                           "%q coincide con %d playlists; usa un nombre más largo o el link:",
-	"no playlist in your library matches %q; run 'spotify playlists' to see them":                                                       "ninguna playlist de tu biblioteca coincide con %q; corre 'spotify playlists' para verlas",
-	"\nPlaylists in your Spotify library: %d\n\n":                                                                                       "\nPlaylists en tu biblioteca de Spotify: %d\n\n",
-	"  #\tNAME\tTRACKS\tACCESS\tLINK":                                                                                                   "  #\tNOMBRE\tTRACKS\tACCESO\tLINK",
-	"\n%d followed playlist(s) belong to other users: Spotify does not let Development Mode apps read them, so they will be skipped.\n": "\n%d playlist(s) seguidas son de otros usuarios: Spotify no deja que las apps en Development Mode las lean, así que se omitirán.\n",
-	"\nPlaylist %s: %d entries\n\n":                                                                                                     "\nPlaylist %s: %d entradas\n\n",
-	"  %d\t(skipped: %s)\t\t\n":                                                                                                         "  %d\t(omitido: %s)\t\t\n",
-	"(local file)":                                                                                                                      "(archivo local)",
-	"podcast episode":                                                                                                                   "episodio de podcast",
-	"unavailable":                                                                                                                       "no disponible",
-	"\nTracks: %d (local files: %d, without ISRC: %d). Skipped: %d episode(s), %d unavailable.\n":                                       "\nTracks: %d (archivos locales: %d, sin ISRC: %d). Omitidos: %d episodio(s), %d no disponibles.\n",
-	"%q is not an open.spotify.com playlist link":                                                                                       "%q no es un link de playlist de open.spotify.com",
-	"%q is not a Spotify playlist ID, link or URI":                                                                                      "%q no es un ID, link ni URI de playlist de Spotify",
+	"Read your Spotify playlists (token kept in memory only)":                                                                        "Leer tus playlists de Spotify (token solo en memoria)",
+	"List the playlists in your Spotify library":                                                                                     "Listar las playlists de tu biblioteca de Spotify",
+	"List the tracks of one playlist: name, ID, open.spotify.com link or spotify: URI":                                               "Listar los tracks de una playlist: nombre, ID, link de open.spotify.com o URI spotify:",
+	"%w\nhint: the playlist may be private or no longer exist":                                                                       "%w\nsugerencia: puede que la playlist sea privada o ya no exista",
+	"%q matches %d playlists; use a longer name or the link:":                                                                        "%q coincide con %d playlists; usa un nombre más largo o el link:",
+	"no playlist in your library matches %q; run 'spotify playlists' to see them":                                                    "ninguna playlist de tu biblioteca coincide con %q; corre 'spotify playlists' para verlas",
+	"\nPlaylists in your Spotify library: %d\n\n":                                                                                    "\nPlaylists en tu biblioteca de Spotify: %d\n\n",
+	"  #\tNAME\tTRACKS\tACCESS\tLINK":                                                                                                "  #\tNOMBRE\tTRACKS\tACCESO\tLINK",
+	"\n%d followed playlist(s) belong to other users: Spotify's policy does not let Soundsync copy them, so they will be skipped.\n": "\n%d playlist(s) seguidas son de otros usuarios: la política de Spotify no deja que Soundsync las copie, así que se omitirán.\n",
+	"\nPlaylist %s: %d entries\n\n":                                                                                                  "\nPlaylist %s: %d entradas\n\n",
+	"  %d\t(skipped: %s)\t\t\n":                                                                                                      "  %d\t(omitido: %s)\t\t\n",
+	"(local file)":                                                                                                                   "(archivo local)",
+	"podcast episode":                                                                                                                "episodio de podcast",
+	"unavailable":                                                                                                                    "no disponible",
+	"\nTracks: %d (local files: %d, without ISRC: %d). Skipped: %d episode(s), %d unavailable.\n":                                    "\nTracks: %d (archivos locales: %d, sin ISRC: %d). Omitidos: %d episodio(s), %d no disponibles.\n",
+	"%q is not an open.spotify.com playlist link":                                                                                    "%q no es un link de playlist de open.spotify.com",
+	"%q is not a Spotify playlist ID, link or URI":                                                                                   "%q no es un ID, link ni URI de playlist de Spotify",
 
 	// youtube_add.go
 	"Copy Spotify playlists to YouTube: create or reuse each one, add what is missing, remove what is gone; several run in parallel": "Copiar playlists de Spotify a YouTube: crea o reutiliza cada una, agrega lo que falta, quita lo que ya no está; varias corren en paralelo",

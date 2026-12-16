@@ -4,8 +4,9 @@ import { useT } from "../i18n";
 import { Icon } from "../components/Icon";
 import { Banner, ExternalLink } from "../components/ui";
 
-/** Privacy is the consent gate before any login (YouTube ToS §7,
- * Developer Policies III.A.1–A.2): what happens, then the links. */
+/** Privacy is the consent gate before any login (Spotify Developer Terms
+ * V.11, YouTube ToS §7, Developer Policies III.A.1–A.2): what happens, then
+ * the links. */
 export function Privacy({ flow }: { flow: Flow }) {
   const { t } = useT();
   const [declined, setDeclined] = useState(false);
@@ -23,8 +24,9 @@ export function Privacy({ flow }: { flow: Flow }) {
           <h3 id="read">{t("privacyRead")}</h3>
           <ul className="stack" style={{ gap: 6 }}>
             {[
+              [links.terms, t("footerTerms")],
               [links.policy, t("footerPrivacy")],
-              [links.youtubeTerms, t("footerTerms")],
+              [links.youtubeTerms, t("footerYouTubeTerms")],
               [links.googlePrivacy, t("footerGooglePrivacy")],
               [links.googlePermissions, t("privacyRevoke")],
             ].map(([href, label]) => (

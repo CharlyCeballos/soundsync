@@ -12,7 +12,7 @@ Soundsync is an independent project. It is not affiliated with, endorsed or spon
 
 Soundsync uses the official Spotify and YouTube APIs with **your own** developer credentials, which you set up once:
 
-- A Spotify app of your own. The account that owns it needs **Spotify Premium**, and the app stays in Development Mode: up to 5 Spotify accounts can use it.
+- A Spotify app of your own. The account that owns it needs **Spotify Premium**, and the app stays in Spotify's Personal tier (called Development Mode until December 2026): up to 5 Spotify accounts can use it.
 - A Google Cloud project with the YouTube Data API and an OAuth client of type Desktop, in Testing mode with your Google account as a tester.
 - A YouTube channel on that Google account (if it has none, Soundsync tells you where to create it).
 
@@ -101,7 +101,7 @@ Messages follow your system language when it is Spanish or English (Spanish othe
 
 ## Privacy
 
-Soundsync asks you to accept its [privacy policy](PRIVACY.md) once, before the first login. Login tokens live in memory only, and Google access is revoked when Soundsync exits. Nothing from Spotify or YouTube is stored on your computer. The desktop app also keeps its window's web cache (its own page and the language you picked) in the same settings folder, under `webview`.
+Soundsync asks you to accept its [terms of use](TERMS.md) and [privacy policy](PRIVACY.md) before the first login, and again only if they change. Login tokens live in memory only, and Google access is revoked when Soundsync exits. Nothing from Spotify or YouTube is stored on your computer. The desktop app also keeps its window's web cache (its own page and the language you picked) in the same settings folder, under `webview`.
 
 ## OAuth scopes
 

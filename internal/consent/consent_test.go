@@ -31,14 +31,16 @@ func TestOlderVersionIsNotAccepted(t *testing.T) {
 	}
 }
 
-// The version users accept must be the one PRIVACY.md shows.
-func TestVersionMatchesThePolicy(t *testing.T) {
-	b, err := os.ReadFile(filepath.Join("..", "..", "PRIVACY.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "Version " + Version + "."; !strings.Contains(string(b), want) {
-		t.Errorf("PRIVACY.md does not say %q: bump both together", want)
+// The version users accept must be the one both documents show.
+func TestVersionMatchesTheDocuments(t *testing.T) {
+	for _, doc := range []string{"TERMS.md", "PRIVACY.md"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", doc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := "Version " + Version + "."; !strings.Contains(string(b), want) {
+			t.Errorf("%s does not say %q: bump them together", doc, want)
+		}
 	}
 }
 

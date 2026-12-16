@@ -12,7 +12,7 @@ import (
 var (
 	ErrBusy              = i18n.Error("Soundsync is still working on the previous step; wait for it to finish or stop it")
 	ErrNoConfigDir       = i18n.Error("this system has no folder for app settings, so Soundsync cannot find its configuration file")
-	ErrPolicyNotAccepted = i18n.Error("accept the privacy policy to let Soundsync connect to Spotify and YouTube")
+	ErrPolicyNotAccepted = i18n.Error("accept the terms of use and the privacy policy to let Soundsync connect to Spotify and YouTube")
 	ErrSpotifyFirst      = i18n.Error("connect Spotify first")
 	ErrYouTubeFirst      = i18n.Error("connect YouTube first")
 	ErrNoSelection       = i18n.Error("choose at least one Spotify playlist")
@@ -33,7 +33,7 @@ func errNotInLibrary(id string) error {
 }
 
 func errFollowed(name string) error {
-	return fmt.Errorf(i18n.T("%q belongs to another user: Spotify does not let Development Mode apps read it"), name)
+	return fmt.Errorf(i18n.T("%q belongs to another user: Spotify's policy does not let Soundsync copy it"), name)
 }
 
 func errChoose(name string) error {
