@@ -3,7 +3,7 @@
 Único archivo de tracking. Los `planV<x>.md` no se mueven.
 
 Estado: `todo` | `doing` | `done` | `blocked`  
-Última actualización: 2026-12-10.
+Última actualización: 2026-12-16.
 
 ## Ahora
 
@@ -14,6 +14,8 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 **Prueba en Ubuntu 24.04, 2026-11-14 (T.14):** GUI compilada desde fuente con cuentas reales. No abre sin un perfil AppArmor (P.1); con él, todo el flujo pasa. Salieron 6 pendientes (P.1–P.6).
 
 **Revisión general, 2026-12-10:** se leyó todo el código y los documentos, se corrieron las verificaciones locales y se consultó la configuración del repo en GitHub. Salieron 39 ítems (R.1–R.39); todo el bloque "Corregir" (R.1–R.10), R.11, R.14 y R.32 ya están cerrados (**done**).
+
+**Términos nuevos de Spotify, 2026-12-12:** correo de Spotify del 2026-12-10 (tiers Personal, Business y Partner; Developer Terms y Policy nuevos, obligatorios desde el **2027-01-07**). Soundsync sigue permitido y nada se rompe esa fecha. Salieron 5 pendientes (S.1–S.5); S.1–S.4 cerrados el 2026-12-16, de S.5 solo falta la parte del autor. El detalle con las cláusulas está en `docs/compliance.md`.
 
 ### Riesgos abiertos (al cerrar la fase 3, 2026-11-02)
 
@@ -27,6 +29,8 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 
 **A vigilar:**
 
+- 2027-01-07: entran en vigor los Developer Terms y la Policy nuevos de Spotify; todas las apps deben cumplir desde ese día. Los textos nuevos llegan a los usuarios con el próximo release (D.3): v0.1.0 no los tiene.
+
 - Repo PUBLIC (visto 2026-11-14): los links del README a Releases y `PRIVACY.md` ya funcionan para terceros. Aviso de versión probado en real el 2026-11-14: la GUI `v0.0.0` del artifact mostró "Ya está disponible Soundsync v0.1.0". Hasta D.3, ese link lleva a un release sin paquetes de la GUI.
 - GitHub está migrando `ubuntu-latest` a Ubuntu 26 (aviso en el CI del 2026-11-01). En el próximo release, confirmar que `dpkg-deb`, `zip` y el smoke test siguen verdes.
 - El aviso de versión puede retrasar hasta 2 s el arranque de `shell` con red lenta.
@@ -38,7 +42,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** siguiente bloque de la revisión general (R.15–R.18: seguridad/timeouts/reintentos, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** S.5 (parte del autor) y D.3 antes del 2027-01-07, para que el release lleve `TERMS.md`; siguiente bloque de la revisión general (R.15–R.18: seguridad/timeouts/reintentos, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
@@ -214,11 +218,11 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 
 | ID | Item | Estado | Notas |
 |---|---|---|---|
-| R.33 | `docs/setup.md` desactualizado | todo | **Verificado:** dice que la primera pantalla de la app "opens the folder" (desde P.5 abre el archivo) y cita "todo 1.2 / 1.3" en un documento para usuarios |
+| R.33 | `docs/setup.md` desactualizado | done | 2026-12-16: junto con S.3 (la app abre el archivo; sin referencias a ítems de este archivo) |
 | R.34 | `.env.example` dice que Google "may still require" el secret | todo | **Verificado:** el código y el resto de los documentos dicen que es obligatorio (1.3). El mismo texto está en `internal/config/example.go` y un test exige que sean iguales: cambiar los dos |
-| R.35 | `docs/compliance.md`: notas viejas y pendientes sin dueño | todo | **Verificado:** "decide in planV2" (auto-update, ya resuelto en 3.5) y "is checked in todo 1.3" (ya resuelto); fila repetida de Spotify Design & Branding Guidelines. Pendientes reales que no estaban aquí: "Not reviewed yet: EU User Consent Policy", la pregunta a Spotify sobre la vista de matches, y volver a revisar los términos (última vez 2026-11-02) antes del próximo release |
+| R.35 | `docs/compliance.md`: notas viejas y pendientes sin dueño | todo | 2026-12-16: corregidas las dos notas viejas (auto-update y secret de Google) y la fila repetida. Quedan: EU User Consent Policy sin revisar, la pregunta a Spotify sobre la vista de matches, y volver a revisar los términos de YouTube (última vez 2026-11-02) antes del próximo release |
 | R.36 | `PRODUCT.md`: líneas *(inferred)* sin confirmar | todo | **Verificado:** tres líneas (audiencia, voz, accesibilidad) siguen esperando la confirmación del autor que el propio documento pide |
-| R.37 | `PRIVACY.md`: lo que se lee, incompleto | todo | **Leído:** "What Soundsync reads" no menciona el nombre visible de la cuenta, el ISRC ni el nombre del dueño de las playlists ajenas. Cualquier cambio sube la versión y vuelve a pedir consentimiento, así que conviene hacerlo junto con P.3 (que también lo cambia, porque la app escribiría el `.env`) |
+| R.37 | `PRIVACY.md`: lo que se lee, incompleto | done | 2026-12-16: junto con S.4. `PRIVACY.md` menciona nombre visible, ISRC, dueño de las playlists ajenas y los datos de las playlists de YouTube. P.3 volverá a subir la versión |
 
 ### Quitar
 
@@ -226,6 +230,18 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 |---|---|---|---|
 | R.38 | Ícono `folder` sin uso | todo | **Verificado** con búsqueda: quedó en `components/Icon.tsx` cuando P.5 quitó "Abrir su carpeta" |
 | R.39 | Artefactos locales viejos (ignorados por git) | todo | **Verificado** en la máquina de la revisión: `gui/bin/soundsync-gui.exe` del 2026-11-02 (anterior al panel de opciones, engaña si se abre para probar), `gui/bin/unused.icns`, 48 archivos en `.playwright-mcp/` y `gui/frontend/e2e/test-results`. No están en el repo; es limpieza local |
+
+## Términos nuevos de Spotify (2026-12-12)
+
+Fuente: correo "Spotify for Developers — new tiers, and updated Terms" (2026-12-10, SPF/DKIM/DMARC válidos) y las páginas de developer.spotify.com leídas el 2026-12-12. Development Mode pasa a llamarse **Personal tier** sin hacer nada; Business (verificación de empresa) y Partner no aplican. Terms y Policy nuevos obligatorios desde el **2027-01-07**; se aceptan al seguir usando la plataforma. Reglas y cláusulas: `docs/compliance.md`.
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| S.1 | Playlists colaborativas de otro dueño | done | 2026-12-16, decisión del autor: se siguen copiando. Riesgo aceptado en `docs/compliance.md` (ni la Policy ni los Terms definen "own" ni mencionan las colaborativas). Sin cambio de código; si Spotify dice otra cosa, es un caso en `Playlist.AccessFor` |
+| S.2 | Motivo falso al saltar playlists seguidas | done | 2026-12-16: los mensajes de CLI y GUI (en y es) dan la política de Spotify como motivo, no la API. La sugerencia ante 403/404 en `spotify tracks` ahora dice que la playlist puede ser privada o ya no existir |
+| S.3 | Development Mode → Personal tier en documentos | done | 2026-12-16: `README.md`, `README.es.md`, `docs/setup.md` y `PRODUCT.md` dicen Personal tier (Development Mode hasta diciembre de 2026). Límite: se mantiene 5. Los `planV<x>.md` no se tocan |
+| S.4 | Terms V.11 (acuerdo de usuario final) y Branding Guidelines nuevas | done | 2026-12-16, decisión del autor: `TERMS.md` con los 5 mínimos de V.11, aceptado junto con la política de privacidad en GUI y CLI y enlazado en el pie de la GUI. Versión única `2026-12-16` para los dos documentos (vuelve a pedir aceptación una vez; un test exige que coincidan). V.12 (cookies) agregado a `PRIVACY.md`. Branding Guidelines nuevas leídas: nada que cambiar. No se revisó si la v10 ya tenía V.11 (sin copia a la mano). `TERMS.md` leído por el autor el 2026-12-16 |
+| S.5 | Herramientas de IA (Terms IV.4, nuevo) | doing | 2026-12-16: los fixtures tenían IDs de playlists con pinta de reales, desde el spike del 2026-10-30; IDs, ISRC y la playlist ajena ahora son inventados (los viejos siguen en el historial de git). Se conservan los títulos que puso el autor ("The Way to My Favorite Part", "Tristes", "Covers"). Según `code.claude.com/docs/en/data-usage` (leído el 2026-12-16), los planes comerciales de Claude (Team, Enterprise, API) no entrenan con los datos salvo que un admin lo active; los personales dependen del ajuste de privacidad. **Falta (autor):** decidir qué hacer con la retención estándar de 30 días, que choca con el "no guardar más allá de la sesión" de IV.4 (sin retención solo en Enterprise, a pedido). Regla fija: no pegar a la IA respuestas reales, salidas de `soundsync spotify`, reportes ni logs con playlists |
 
 ## Despliegue / releases
 
@@ -244,6 +260,8 @@ _Ninguno registrado._
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-16 | Cerrados S.1–S.4, R.33 y R.37; S.5 espera la parte del autor. Nuevo `TERMS.md` (Spotify Terms V.11) aceptado junto con `PRIVACY.md`, versión única `2026-12-16`: vuelve a pedir consentimiento. Playlists seguidas: el motivo es la política de Spotify, no la API. Colaborativas ajenas: se siguen copiando (decisión del autor). Fixtures con IDs e ISRC inventados. |
+| 2026-12-12 | Revisados los tiers y los términos nuevos de Spotify (correo del 2026-12-10; vigentes desde el 2027-01-07). Soundsync sigue permitido. `compliance.md` al día (Personal tier, cuota, API de diciembre, III.9 "own", IA, marcas, V.11, ley aplicable y arbitraje); citas verificadas contra las páginas. Nuevos S.1–S.5, sin cambios de código. |
 | 2026-12-10 | Cerrado bloque R.5–R.10 (y R.32): `--lang` traduce `--help`, textos de `config`/CLI/skip/callback OAuth en `i18n` (callback dice "Soundsync"), tablas CLI alineadas por ancho visual con emojis (`table.go`), `shell` seguro ante señales/Ctrl+C + revoke en `SIGTERM`/`SIGHUP` + prompts cancelables por `ctx`, y BOM UTF-8 en CSV. Verificado con `gofmt`, `go vet` (Win + Linux), `go test` (raíz y `gui/`), `tsc` y corridas CLI en vivo. |
 | 2026-12-10 | R.14 done en GitHub: Dependabot alerts + security updates, secret scanning + push protection, y protección de `main` (PR + checks CI + sin force-push ni borrado). |
 | 2026-12-10 | Cerrados los 5 más urgentes de la revisión (R.1–R.4, R.11): GUI ya no se atora en el paso 3 al desconectar YouTube (verificado en vivo en la build e2e) ni si `Copy.Write` falla; `Copy.Write` ya no gasta la fase ante `ErrPlanIncomplete` y `Review.tsx` ofrece re-buscar; videos rechazados por YouTube (`404 videoNotFound` / `403 videoForbidden`) se saltan y se reportan (`FailedAdd`) sin parar la playlist; `go.mod` y `gui/go.mod` en `go 1.26.12`. `gofmt`, `go vet`, `go test` (raíz y `gui/`), `tsc` y build e2e en verde. |

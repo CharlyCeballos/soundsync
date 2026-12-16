@@ -30,8 +30,8 @@ type Access string
 const (
 	AccessOwned         Access = "owned"
 	AccessCollaborative Access = "collaborative"
-	// AccessFollowed playlists belong to someone else. Since February 2026,
-	// Development Mode apps cannot read their items: skip and report.
+	// AccessFollowed playlists belong to someone else. Developer Policy III.9
+	// only allows transferring the user's own playlists: skip and report.
 	AccessFollowed Access = "followed"
 )
 

@@ -11,7 +11,8 @@ export const en = {
   language: "Language",
 
   footerPrivacy: "Privacy policy",
-  footerTerms: "YouTube Terms of Service",
+  footerTerms: "Terms of use",
+  footerYouTubeTerms: "YouTube Terms of Service",
   footerGooglePrivacy: "Google Privacy Policy",
   footerRevoke: "Revoke Google access",
   footerVersion: "Version {version}",
@@ -48,7 +49,7 @@ export const en = {
   privacyKeep:
     "Your logins stay in memory while the app is open. Nothing from Spotify or YouTube is saved on this computer, except the reports you choose to download. When you close Soundsync, its access to your Google account is revoked.",
   privacyTerms:
-    "Soundsync uses YouTube API Services. By continuing you agree to the YouTube Terms of Service.",
+    "Soundsync uses YouTube API Services. By continuing you agree to Soundsync's terms of use and privacy policy, and to the YouTube Terms of Service.",
   privacyRead: "Read before agreeing",
   privacyRevoke: "Revoke Google access any time",
   privacyAccept: "I agree, continue",
@@ -89,7 +90,7 @@ export const en = {
   loadingPlaylists: "Loading your playlists…",
   songs: { one: "{count} song", other: "{count} songs" },
   collaborative: "Collaborative",
-  followedNote: "Belongs to {owner}. Spotify doesn't let Soundsync read it.",
+  followedNote: "Belongs to {owner}. Spotify's policy doesn't let Soundsync copy it.",
   openSpotify: "OPEN SPOTIFY",
   openSpotifyAria: "Open {name} in Spotify",
   pagerRange: "{from}–{to} of {total}",

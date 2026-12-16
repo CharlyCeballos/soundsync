@@ -1,7 +1,7 @@
-// Package consent remembers that the user accepted Soundsync's privacy
-// policy and the YouTube Terms of Service before the first login (YouTube
-// ToS §7, Developer Policies III.A.1–A.2, todo 2.15). The acceptance is the
-// only file Soundsync writes on its own.
+// Package consent remembers that the user accepted Soundsync's terms of use
+// and privacy policy and the YouTube Terms of Service before the first login
+// (Spotify Developer Terms V.11, YouTube ToS §7, Developer Policies
+// III.A.1–A.2). The acceptance is the only file Soundsync writes on its own.
 package consent
 
 import (
@@ -11,12 +11,13 @@ import (
 	"strings"
 )
 
-// Version matches the version line of PRIVACY.md. Changing it makes
-// everyone accept the policy again.
-const Version = "2026-11-03"
+// Version matches the version line of TERMS.md and PRIVACY.md. Changing it
+// makes everyone accept both again.
+const Version = "2026-12-16"
 
 // Links every consent notice shows (Policies III.A.1–A.2).
 const (
+	TermsURL             = "https://github.com/CharlyCeballos/soundsync/blob/main/TERMS.md"
 	PolicyURL            = "https://github.com/CharlyCeballos/soundsync/blob/main/PRIVACY.md"
 	YouTubeTermsURL      = "https://www.youtube.com/t/terms"
 	GooglePrivacyURL     = "https://policies.google.com/privacy"

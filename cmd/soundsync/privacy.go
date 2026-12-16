@@ -12,21 +12,24 @@ import (
 
 // privacyNotice must keep naming every consent link (a test checks it).
 const privacyNotice = `
-Before Soundsync connects to Spotify and YouTube, please read how it handles your data:
+Before Soundsync connects to Spotify and YouTube, please read its terms and how it handles your data:
+  Terms of use:             https://github.com/CharlyCeballos/soundsync/blob/main/TERMS.md
   Privacy policy:           https://github.com/CharlyCeballos/soundsync/blob/main/PRIVACY.md
   YouTube Terms of Service: https://www.youtube.com/t/terms
   Google Privacy Policy:    https://policies.google.com/privacy
-Soundsync uses YouTube API Services: by continuing you agree to the YouTube Terms of Service.
+Soundsync uses YouTube API Services: by continuing you agree to Soundsync's terms of use and
+privacy policy, and to the YouTube Terms of Service.
 Nothing from Spotify or YouTube is saved on this computer. Revoke Google access any time at
 https://myaccount.google.com/permissions.
 `
 
 // errPolicyDeclined stops a login the user did not consent to.
-var errPolicyDeclined = i18n.Error("accept the privacy policy to let Soundsync connect to Spotify and YouTube")
+var errPolicyDeclined = i18n.Error("accept the terms of use and the privacy policy to let Soundsync connect to Spotify and YouTube")
 
 // ensurePolicyAccepted asks once, before the first login, that the user
-// accept the privacy policy and the YouTube Terms of Service. The accepted
-// version is remembered in the user's config folder; a new version asks again.
+// accept the terms of use, the privacy policy and the YouTube Terms of
+// Service. The accepted version is remembered in the user's config folder; a
+// new version asks again.
 func (a *app) ensurePolicyAccepted(ctx context.Context, out io.Writer) error {
 	if a.policyAccepted || consent.Accepted(a.configDir) {
 		a.policyAccepted = true

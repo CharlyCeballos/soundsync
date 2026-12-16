@@ -28,7 +28,7 @@ func resolveSources(ctx context.Context, sp *session.Spotify, args []string) ([]
 		case p.Name == "":
 			problems = append(problems, fmt.Sprintf(i18n.T("%q is not in your Spotify library; run 'spotify playlists' to see them"), arg))
 		case p.AccessFor(sp.Me.ID) == spotify.AccessFollowed:
-			problems = append(problems, fmt.Sprintf(i18n.T("%q belongs to another user: Spotify does not let Development Mode apps read it"), p.Name))
+			problems = append(problems, fmt.Sprintf(i18n.T("%q belongs to another user: Spotify's policy does not let Soundsync copy it"), p.Name))
 		case seen[p.ID]:
 			// Same playlist named twice: process it once.
 		default:

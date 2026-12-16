@@ -12,7 +12,7 @@ Soundsync es un proyecto independiente. No está afiliado, respaldado ni patroci
 
 Soundsync usa las APIs oficiales de Spotify y YouTube con **tus propias** credenciales de desarrollador, que configuras una sola vez:
 
-- Una app de Spotify tuya. La cuenta dueña de la app necesita **Spotify Premium**, y la app se queda en Development Mode: hasta 5 cuentas de Spotify pueden usarla.
+- Una app de Spotify tuya. La cuenta dueña de la app necesita **Spotify Premium**, y la app se queda en el nivel Personal de Spotify (Development Mode hasta diciembre de 2026): hasta 5 cuentas de Spotify pueden usarla.
 - Un proyecto de Google Cloud con la YouTube Data API y un cliente OAuth de tipo Desktop, en modo Testing con tu cuenta de Google como tester.
 - Un canal de YouTube en esa cuenta de Google (si no tiene, Soundsync te dice dónde crearlo).
 
@@ -101,7 +101,7 @@ Los mensajes siguen el idioma de tu sistema cuando es español o inglés (si no,
 
 ## Privacidad
 
-Soundsync te pide aceptar su [política de privacidad](PRIVACY.md) (en inglés) una vez, antes del primer login. Los tokens de login viven solo en memoria y el acceso a Google se revoca cuando Soundsync termina. No se guarda nada de Spotify ni de YouTube en tu computadora. La app de escritorio además guarda la caché web de su ventana (su propia página y el idioma que elegiste) en la misma carpeta de configuración, dentro de `webview`.
+Soundsync te pide aceptar sus [términos de uso](TERMS.md) y su [política de privacidad](PRIVACY.md) (en inglés) antes del primer login, y de nuevo solo si cambian. Los tokens de login viven solo en memoria y el acceso a Google se revoca cuando Soundsync termina. No se guarda nada de Spotify ni de YouTube en tu computadora. La app de escritorio además guarda la caché web de su ventana (su propia página y el idioma que elegiste) en la misma carpeta de configuración, dentro de `webview`.
 
 ## Scopes de OAuth
 

@@ -55,13 +55,13 @@ func runSpotifyTracks(ctx context.Context, out io.Writer, a *app, args []string)
 		return err
 	}
 	if p.Name != "" && p.AccessFor(s.Me.ID) == spotify.AccessFollowed {
-		return fmt.Errorf(i18n.T("%q belongs to another user: Spotify does not let Development Mode apps read it"), p.Name)
+		return fmt.Errorf(i18n.T("%q belongs to another user: Spotify's policy does not let Soundsync copy it"), p.Name)
 	}
 	entries, err := s.Client.PlaylistItems(ctx, p.ID)
 	if err != nil {
 		var apiErr *spotify.APIError
 		if errors.As(err, &apiErr) && (apiErr.Status == 403 || apiErr.Status == 404) {
-			return fmt.Errorf(i18n.T("%w\nhint: Spotify only lets Development Mode apps read playlists you own or collaborate on"), err)
+			return fmt.Errorf(i18n.T("%w\nhint: the playlist may be private or no longer exist"), err)
 		}
 		return err
 	}
@@ -126,7 +126,7 @@ func printPlaylists(out io.Writer, playlists []spotify.Playlist, userID string) 
 	}
 	tw.Flush()
 	if followed > 0 {
-		fmt.Fprintf(out, i18n.T("\n%d followed playlist(s) belong to other users: Spotify does not let Development Mode apps read them, so they will be skipped.\n"), followed)
+		fmt.Fprintf(out, i18n.T("\n%d followed playlist(s) belong to other users: Spotify's policy does not let Soundsync copy them, so they will be skipped.\n"), followed)
 	}
 	fmt.Fprintln(out, "\n"+attribution)
 }
