@@ -106,6 +106,10 @@ func runYouTubeAdd(ctx context.Context, out io.Writer, a *app, args []string, op
 	budget := copier.NewBudget(opts.maxSearches, yt.Client.SearchesUsed())
 	printSearchCount(out, jobs, budget.Left())
 	copier.Match(ctx, yt, jobs, budget, nil)
+	searchErr := copier.KeepFound(jobs)
+	if searchErr != nil {
+		fmt.Fprintf(out, i18n.T("\nThe search stopped: %v\nWhat was found so far can still be written.\n"), firstLine(searchErr))
+	}
 	if budget.GoogleSaidNo() {
 		fmt.Fprintln(out, i18n.T("\nYouTube says today's searches are used up (they reset at midnight Pacific time). What was found so far can still be written."))
 	}
@@ -120,7 +124,7 @@ func runYouTubeAdd(ctx context.Context, out io.Writer, a *app, args []string, op
 		printAddSummary(out, yt.Client, jobs)
 		return err
 	}
-	return confirmAndWrite(ctx, out, a, yt, jobs, opts)
+	return errors.Join(searchErr, confirmAndWrite(ctx, out, a, yt, jobs, opts))
 }
 
 // confirmAndWrite shows every write, asks once (Policies III.C.2) and runs
@@ -264,7 +268,7 @@ func printPlan(out io.Writer, j *copier.Job) {
 	tw.Flush()
 
 	if j.Waiting > 0 {
-		fmt.Fprintf(out, i18n.T("  %d track(s) not searched yet: no searches left; the next run picks them up.\n"), j.Waiting)
+		fmt.Fprintf(out, i18n.T("  %d track(s) not searched yet; the next run picks them up.\n"), j.Waiting)
 	}
 	if len(j.LeftOut) > 0 {
 		fmt.Fprintf(out, i18n.T("  %d match(es) left out: the playlist would pass YouTube's %d-video limit.\n"), len(j.LeftOut), maxPlaylistItems)
@@ -292,7 +296,7 @@ func printAddSummary(out io.Writer, yc *youtube.Client, jobs []*copier.Job) {
 		fmt.Fprintf(out, i18n.T("  %q%s: added %d, already there %d, removed %d, kept yours %d, no match %d, same video %d, not searchable %d.\n"),
 			j.Title(), state, j.Added, len(p.Present), j.Removed, len(p.Replaced), len(p.Unmatched), len(p.SameVideo), len(j.Skipped))
 		if j.Waiting > 0 {
-			fmt.Fprintf(out, i18n.T("    %d track(s) wait for the next run (no searches left).\n"), j.Waiting)
+			fmt.Fprintf(out, i18n.T("    %d track(s) wait for the next run.\n"), j.Waiting)
 		}
 		if len(j.Failed) > 0 {
 			fmt.Fprintf(out, i18n.T("    %d video(s) could not be added (YouTube refused them); the rest were copied.\n"), len(j.Failed))

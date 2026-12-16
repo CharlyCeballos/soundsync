@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -115,6 +116,7 @@ func TestExplainLoginError(t *testing.T) {
 		{&oauth.ProviderError{Code: "access_denied"}, "Spotify login was cancelled or denied in the browser"},
 		{fmt.Errorf("waiting: %w", context.DeadlineExceeded), "Spotify login timed out after 5m0s"},
 		{fmt.Errorf("waiting: %w", context.Canceled), "Spotify login cancelled"},
+		{fmt.Errorf("exchange: %w", &url.Error{Op: "Post", URL: "https://x", Err: context.DeadlineExceeded}), "exchange: Post"},
 		{&oauth2.RetrieveError{ErrorCode: "invalid_client"}, "does not match the OAuth client"},
 	}
 	for _, c := range cases {

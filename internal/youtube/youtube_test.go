@@ -3,9 +3,13 @@ package youtube
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
+
+	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 
 	"golang.org/x/oauth2"
 )
@@ -113,5 +117,39 @@ func TestNewFlow(t *testing.T) {
 	}
 	if f.AuthParams["prompt"] != "select_account" {
 		t.Errorf("want account picker, got %v", f.AuthParams)
+	}
+}
+
+func init() { apihttp.FirstWait = time.Millisecond }
+
+// Adding a video is only repeated when YouTube says it did nothing: after a
+// server error the video may already be in the playlist.
+func TestAddVideoRetriesOnlyTheRateLimit(t *testing.T) {
+	for _, c := range []struct {
+		reason    string
+		status    int
+		wantCalls int
+	}{
+		{"rateLimitExceeded", http.StatusForbidden, 2},
+		{"quotaExceeded", http.StatusForbidden, 1},
+		{"backendError", http.StatusServiceUnavailable, 1},
+	} {
+		t.Run(c.reason, func(t *testing.T) {
+			calls := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if calls++; calls == 1 {
+					w.WriteHeader(c.status)
+					fmt.Fprintf(w, `{"error":{"code":%d,"message":"no","errors":[{"reason":%q}]}}`, c.status, c.reason)
+					return
+				}
+				w.Write([]byte(`{"id":"item"}`))
+			}))
+			defer srv.Close()
+			yc := NewClient(srv.Client()).WithBaseURL(srv.URL)
+			err := yc.AddVideo(t.Context(), "PL1", "v1")
+			if calls != c.wantCalls || (err == nil) != (c.wantCalls == 2) || yc.UnitsUsed() != int64(WriteUnits*calls) {
+				t.Errorf("calls=%d units=%d err=%v, want %d calls, all counted", calls, yc.UnitsUsed(), err, c.wantCalls)
+			}
+		})
 	}
 }

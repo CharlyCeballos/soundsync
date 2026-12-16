@@ -336,3 +336,47 @@ func TestCallbackPageLocalizedAndMentionsSoundsync(t *testing.T) {
 		}
 	}
 }
+
+// Not parallel: requestTimeout is a package variable.
+func TestRequestsGiveUpOnASilentServer(t *testing.T) {
+	old := requestTimeout
+	requestTimeout = 50 * time.Millisecond
+	release := make(chan struct{})
+	silent := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	t.Cleanup(func() {
+		close(release)
+		silent.Close()
+		requestTimeout = old
+	})
+	isTimeout := func(err error) bool {
+		var ue *url.Error
+		return errors.As(err, &ue) && ue.Timeout()
+	}
+
+	p := newFakeProvider(t)
+	f := testFlow(p)
+	f.Endpoint.TokenURL = silent.URL
+	if _, err := f.Login(ctxTimeout(t, 5*time.Second), browse(t)); !isTimeout(err) {
+		t.Errorf("code exchange: err = %v, want a timeout", err)
+	}
+	fresh := &oauth2.Token{AccessToken: "a", Expiry: time.Now().Add(time.Hour)}
+	if _, err := f.Client(t.Context(), fresh).Get(silent.URL); !isTimeout(err) {
+		t.Errorf("API call: err = %v, want a timeout", err)
+	}
+	expired := &oauth2.Token{AccessToken: "a", RefreshToken: "r", Expiry: time.Now().Add(-time.Hour)}
+	if _, err := f.Client(t.Context(), expired).Get(p.srv.URL); !isTimeout(err) {
+		t.Errorf("token refresh: err = %v, want a timeout", err)
+	}
+}
+
+func TestCallbackPageHidesTheCode(t *testing.T) {
+	h := callbackHandler("/callback", "st", "Spotify", func(string, ...any) {}, make(chan callbackResult, 1))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/callback?state=st&code=secret-code", nil))
+	if got := rec.Header(); got.Get("Referrer-Policy") != "no-referrer" || got.Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("headers = %v", got)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, "history.replaceState") || strings.Contains(body, "secret-code") {
+		t.Errorf("the page must drop the code from the address and never show it: %q", body)
+	}
+}

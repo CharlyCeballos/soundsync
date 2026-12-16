@@ -88,7 +88,7 @@ func Rows(jobs []*copier.Job) []Row {
 				if s.video.ID != "" {
 					row.YouTubeTitle, row.YouTubeChannel, row.YouTubeURL = s.video.Title, s.video.ChannelTitle, s.video.URL()
 				}
-			case j.Err != nil:
+			case j.Err != nil || j.SearchErr != nil:
 				row.Status = NotSearchedFailed
 			default:
 				row.Status = Waiting

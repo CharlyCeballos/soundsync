@@ -26,6 +26,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - E2E de la GUI sin correr desde la migración a pnpm (P.6). El kit `~/.e2e` (`@gometrix/e2e-kit`) solo está en la otra máquina del autor; él lo subirá a su GitHub (decisión 2026-11-14).
 - Panel de opciones (P.2) en Windows: la ventana WebView2 y el Bloc de notas para el `.env` siguen sin probar (en Ubuntu, WebKitGTK verificado por el autor).
 - Release con pnpm (P.6): `pnpm/action-setup` montado en el contenedor de Debian 13 se confirma con el próximo tag (D.3).
+- Attestation de los binarios (R.17): `actions/attest` corre por primera vez con el próximo tag (D.3). Comprobar con `gh attestation verify`.
 
 **A vigilar:**
 
@@ -42,7 +43,7 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** D.3 antes del 2027-01-07, para que el release lleve `TERMS.md`; siguiente bloque de la revisión general (R.15–R.18: seguridad/timeouts/reintentos, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** D.3 antes del 2027-01-07, para que el release lleve `TERMS.md`; siguiente bloque de la revisión general (R.19–R.22, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato); D.3 (release GUI) con OK del autor. Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
@@ -180,15 +181,15 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 | R.12 | Sin análisis de vulnerabilidades ni estático en CI | todo | **Verificado:** los workflows solo corren gofmt, vet y tests. Agregar `govulncheck` (como mínimo) y decidir si entra `staticcheck` o `golangci-lint`. Son herramientas nuevas: requieren OK del autor |
 | R.13 | Nada actualiza las dependencias fijadas | todo | **Verificado:** no hay Dependabot ni Renovate. Actions por SHA, módulos Go, lockfile de pnpm y el digest de `debian:trixie` se quedan en la versión del día que se fijaron |
 | R.14 | GitHub: alertas y protección apagadas | done | 2026-12-10: activados por `gh api` con OK del autor — Dependabot alerts (HTTP 204), Dependabot security updates, secret scanning + push protection, y protección de `main` (PR requerido con 0 aprobaciones para repo individual, checks `gui`, `test (ubuntu-latest)` y `test (windows-latest)` con rama al día, conversaciones resueltas, sin force-push ni borrado; `enforce_admins: false`) |
-| R.15 | Clientes HTTP de Spotify y YouTube sin timeout | todo | **Leído** (`internal/session`: `flow.Client(base, tok)` usa el transporte por defecto). Una conexión colgada bloquea el paso hasta que el usuario lo detiene; en la CLI, hasta Ctrl+C |
-| R.16 | Endurecimiento menor | todo | **Leído.** Página del callback sin `Referrer-Policy` ni `X-Content-Type-Options`, y el `code` se queda en la URL de la pestaña (redirigir a una URL limpia). `gui/host.go` busca `notepad.exe` y `rundll32` por PATH (usar la ruta de System32). Las respuestas correctas de las APIs se decodifican sin tope de tamaño (los errores sí tienen 64 KiB) |
-| R.17 | Workflow de release | todo | **Leído.** Corre `go test` sin `-race`; en `package.sh`, la línea de `desktop-file-validate` descarta stderr y termina en `true`, así que nunca puede fallar (en CI la herramienta está instalada; `release.yml` no la instala); no se publica SBOM ni attestation de procedencia. Binarios sin firma: ya está en riesgos |
+| R.15 | Clientes HTTP de Spotify y YouTube sin timeout | done | 2026-12-16: cada petición (API, intercambio del código y renovación del token) se corta a los 30 s (`requestTimeout` en `internal/oauth/loopback.go`). Un proveedor que no contesta ya no se confunde con "se acabó el tiempo del login" |
+| R.16 | Endurecimiento menor | done | 2026-12-16: callback con `Referrer-Policy: no-referrer` y `X-Content-Type-Options: nosniff`; el `code` sale de la URL con `history.replaceState` y no con redirección, porque el servidor se apaga al terminar el login (verificado en Chrome). `rundll32.exe` y `notepad.exe` por ruta de System32. Respuestas de las APIs con tope de 10 MiB |
+| R.17 | Workflow de release | done | 2026-12-16: `go test -race` en el release, `desktop-file-validate` ya puede fallar (y `release.yml` lo instala) y attestation de procedencia con `actions/attest` fijada por SHA (decisión del autor). Sin SBOM: los binarios de Go llevan su lista de módulos (`go version -m`). La attestation se prueba con el próximo tag (D.3) |
 
 ### Robustez
 
 | ID | Item | Estado | Notas |
 |---|---|---|---|
-| R.18 | Sin reintentos ni espera ante 429, 5xx o fallas de red | todo | **Leído** (clientes de Spotify y YouTube): no se respeta `Retry-After`. En `searchAll` cualquier error que no sea de quota detiene el job; en un comando suelto de la CLI las búsquedas ya gastadas se pierden, porque el caché de 2.16 vive solo en la sesión |
+| R.18 | Sin reintentos ni espera ante 429, 5xx o fallas de red | done | 2026-12-16: `internal/apihttp`, usado por los dos clientes: hasta 3 intentos con espera creciente y `Retry-After` (hasta 30 s; si piden más, se muestra el error). Se reintentan el límite de ritmo, los 5xx y las fallas de red; nunca la quota diaria ni un POST que pudo haber funcionado (duplicaría un video). Si la búsqueda falla aun así, `youtube add` escribe lo encontrado previa confirmación, no quita nada y termina con error (decisión del autor, `copier.KeepFound`); la GUI sigue ofreciendo buscar de nuevo |
 | R.19 | Límites de YouTube sin manejar | todo | **Leído**, por verificar contra la API real: al adoptar, descripción del usuario + marker puede pasar de 5000 caracteres; nombres de playlist con `<` o `>` (por ejemplo "<3") pueden ser rechazados al crear |
 | R.20 | Corrección manual (2.17) detectada solo por título | todo | **Leído** (`transfer.replacementFor`): cualquier video suelto cuyo título contenga el nombre de la canción cuenta como corrección del usuario, sin revisar artista ni duración como sí hace `PreMatch`. Ejemplo: quitar "Hello Goodbye" y agregar "Hello" deja el video viejo y no agrega el nuevo. Fue decisión del autor (título + confirmar) y el plan lo muestra antes de escribir; evaluar si se exige artista o duración |
 | R.21 | Videos repetidos que ya están en la playlist de YouTube | todo | **Leído:** el diff trabaja por `videoId`; si el mismo video está dos veces en la playlist, el repetido nunca se quita. Decidir si se limpia o se documenta |
@@ -260,6 +261,7 @@ _Ninguno registrado._
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-16 | Cerrado el bloque R.15–R.18: límite de 30 s por petición, reintentos con `Retry-After`, tope de tamaño, callback sin el `code` en la URL, System32 por ruta completa y release con `-race`, validación real del `.desktop` y attestation. |
 | 2026-12-16 | Cerrados S.1–S.5, R.33 y R.37. Nuevo `TERMS.md` (Spotify Terms V.11) aceptado junto con `PRIVACY.md`, versión única `2026-12-16`: vuelve a pedir consentimiento. Playlists seguidas: el motivo es la política de Spotify, no la API. Colaborativas ajenas: se siguen copiando (decisión del autor). Fixtures con IDs e ISRC inventados. |
 | 2026-12-12 | Revisados los tiers y los términos nuevos de Spotify (correo del 2026-12-10; vigentes desde el 2027-01-07). Soundsync sigue permitido. `compliance.md` al día (Personal tier, cuota, API de diciembre, III.9 "own", IA, marcas, V.11, ley aplicable y arbitraje); citas verificadas contra las páginas. Nuevos S.1–S.5, sin cambios de código. |
 | 2026-12-10 | Cerrado bloque R.5–R.10 (y R.32): `--lang` traduce `--help`, textos de `config`/CLI/skip/callback OAuth en `i18n` (callback dice "Soundsync"), tablas CLI alineadas por ancho visual con emojis (`table.go`), `shell` seguro ante señales/Ctrl+C + revoke en `SIGTERM`/`SIGHUP` + prompts cancelables por `ctx`, y BOM UTF-8 en CSV. Verificado con `gofmt`, `go vet` (Win + Linux), `go test` (raíz y `gui/`), `tsc` y corridas CLI en vivo. |

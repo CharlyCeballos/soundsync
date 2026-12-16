@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"sync/atomic"
+
+	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 )
 
 // DefaultBaseURL is the YouTube Data API v3 root.
@@ -50,13 +52,13 @@ type Client struct {
 	searches atomic.Int64
 }
 
-// UnitsUsed is the quota spent by this client so far. Failed calls are
-// counted at full cost: YouTube charges invalid requests at least 1 unit,
-// so this errs on the side of overcounting a daily budget.
+// UnitsUsed is the quota spent by this client so far. Every try counts at
+// full cost, failed ones too: YouTube charges invalid requests at least 1
+// unit, so this errs on the side of overcounting a daily budget.
 func (c *Client) UnitsUsed() int64 { return c.units.Load() }
 
 // SearchesUsed is the number of search.list calls made by this client,
-// which draw from the separate daily search bucket.
+// retries included, which draw from the separate daily search bucket.
 func (c *Client) SearchesUsed() int64 { return c.searches.Load() }
 
 // NewClient wraps hc, which must add the user's bearer token (see oauth.Flow.Client).
@@ -144,29 +146,34 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	resp, err := c.http.Do(req)
+	answer, tries, err := apihttp.Do(c.http, req, rateLimited)
+	c.units.Add(cost * int64(tries))
+	if path == searchPath {
+		c.searches.Add(int64(tries))
+	}
 	if err != nil {
 		return fmt.Errorf("youtube %s %s: %w", method, path, err)
 	}
-	defer resp.Body.Close()
-	// Counted once the request reached YouTube, whatever the status
-	// (conservative: see UnitsUsed).
-	c.units.Add(cost)
-
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return parseAPIError(resp)
+	if !answer.OK() {
+		return parseAPIError(answer)
 	}
 	if out == nil { // e.g. DELETE answers 204 with no body
 		return nil
 	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	if err := json.Unmarshal(answer.Body, out); err != nil {
 		return fmt.Errorf("decode youtube %s %s: %w", method, path, err)
 	}
 	return nil
 }
 
-func parseAPIError(resp *http.Response) error {
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+// rateLimited reports a short limit on the pace of requests, which YouTube
+// asks to retry; the daily quota has its own reasons and is not retried.
+func rateLimited(a apihttp.Answer) bool {
+	reason := parseAPIError(a).Reason
+	return reason == "rateLimitExceeded" || reason == "userRateLimitExceeded"
+}
+
+func parseAPIError(a apihttp.Answer) *APIError {
 	var envelope struct {
 		Error struct {
 			Message string `json:"message"`
@@ -175,8 +182,8 @@ func parseAPIError(resp *http.Response) error {
 			} `json:"errors"`
 		} `json:"error"`
 	}
-	apiErr := &APIError{Status: resp.StatusCode}
-	if json.Unmarshal(body, &envelope) == nil {
+	apiErr := &APIError{Status: a.Status}
+	if json.Unmarshal(a.Body, &envelope) == nil {
 		apiErr.Message = envelope.Error.Message
 		if len(envelope.Error.Errors) > 0 {
 			apiErr.Reason = envelope.Error.Errors[0].Reason

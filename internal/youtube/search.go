@@ -17,6 +17,8 @@ type Video struct {
 // URL opens the video on YouTube.
 func (v Video) URL() string { return "https://www.youtube.com/watch?v=" + v.ID }
 
+const searchPath = "/search"
+
 // SearchVideos runs one search.list query restricted to videos. It costs
 // 1 unit plus one call from the daily search bucket, whatever maxResults is.
 // Results keep YouTube's ranking; titles are HTML-unescaped for display only.
@@ -38,9 +40,7 @@ func (c *Client) SearchVideos(ctx context.Context, query string, maxResults int)
 			} `json:"snippet"`
 		} `json:"items"`
 	}
-	// Counted before the call, so a network failure overcounts (conservative).
-	c.searches.Add(1)
-	if err := c.get(ctx, "/search", q, costSearch, &body); err != nil {
+	if err := c.get(ctx, searchPath, q, costSearch, &body); err != nil {
 		return nil, err
 	}
 	out := make([]Video, 0, len(body.Items))

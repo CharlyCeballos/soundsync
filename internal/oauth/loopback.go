@@ -17,6 +17,17 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// requestTimeout bounds each HTTP request: the code exchange, the token
+// refreshes and every API call made with the resulting client. A variable so
+// tests need not wait.
+var requestTimeout = 30 * time.Second
+
+// withTimeout makes oauth2 use an HTTP client that gives up after
+// requestTimeout; the default one waits forever.
+func withTimeout(ctx context.Context) context.Context {
+	return context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Timeout: requestTimeout})
+}
+
 // Flow describes one OAuth 2.0 authorization-code + PKCE login that receives
 // the callback on a loopback HTTP server.
 type Flow struct {
@@ -109,7 +120,7 @@ func (f Flow) Login(ctx context.Context, open func(authURL string) error) (*oaut
 		return nil, res.err
 	}
 
-	tok, err := cfg.Exchange(ctx, res.code, oauth2.VerifierOption(verifier))
+	tok, err := cfg.Exchange(withTimeout(ctx), res.code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		return nil, fmt.Errorf("exchange %s authorization code: %w", f.Provider, err)
 	}
@@ -146,6 +157,8 @@ func callbackHandler(path, state, provider string, logf func(string, ...any), re
 	mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 
 		q := r.URL.Query()
 		if got := q.Get("state"); got != state {
@@ -187,9 +200,13 @@ func callbackHandler(path, state, provider string, logf func(string, ...any), re
 	return mux
 }
 
+// writePage also drops the query, which carries the authorization code, from
+// the tab's address. A redirect would do it too, but the server stops right
+// after the login and the browser could find it gone.
 func writePage(w http.ResponseWriter, heading, body string) {
 	title := "Soundsync: " + heading
-	fmt.Fprintf(w, `<!doctype html><html lang="%[3]s"><head><meta charset="utf-8"><title>%[1]s</title></head>
+	fmt.Fprintf(w, `<!doctype html><html lang="%[3]s"><head><meta charset="utf-8"><title>%[1]s</title>
+<script>history.replaceState(null, "", location.pathname)</script></head>
 <body style="font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem">
 <h1 style="font-size:1.25rem">%[1]s</h1><p>%[2]s</p></body></html>`,
 		html.EscapeString(title), html.EscapeString(body), html.EscapeString(i18n.Current()))
@@ -203,12 +220,13 @@ func randomState() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-// Client returns an HTTP client that authorizes requests with tok and
-// refreshes it in memory when it expires.
+// Client returns an HTTP client that authorizes requests with tok,
+// refreshes it in memory when it expires and gives up on a request after
+// requestTimeout.
 func (f Flow) Client(ctx context.Context, tok *oauth2.Token) *http.Client {
 	redirect := ""
 	if f.RedirectURI != nil {
 		redirect = f.RedirectURI.String()
 	}
-	return f.config(redirect).Client(ctx, tok)
+	return f.config(redirect).Client(withTimeout(ctx), tok)
 }

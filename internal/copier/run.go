@@ -146,6 +146,9 @@ func Match(ctx context.Context, yt *session.YouTube, jobs []*Job, budget *Budget
 func (j *Job) match(ctx context.Context, yt *session.YouTube, budget *Budget, obs Observer) error {
 	var err error
 	j.Matched, j.Waiting, err = j.searchAll(ctx, yt, budget, obs)
+	if err != nil && ctx.Err() == nil && !IsQuota(err) {
+		j.SearchErr = err
+	}
 	// An adopted playlist keeps its own videos this time: adopting combines
 	// (planV1 §5); later runs remove what is not in Spotify.
 	judgeExtras := j.Complete && err == nil && j.Waiting == 0 && j.Kind != Adopt
@@ -172,10 +175,10 @@ func (j *Job) maxVideos() int {
 // searchAll matches tracks in Spotify order, taking known ones as they are.
 // Once the budget is spent (or YouTube refuses a search for quota), the
 // remaining unknown tracks count as waiting, not failed. Any other error
-// stops it, returning what it matched so far. Each found match is
-// remembered for the session; a query with no result is not, so the next
-// run tries it again (todo 2.6).
-func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget, obs Observer) (out []transfer.Matched, waiting int, err error) {
+// ends the searching and is returned with everything matched, known tracks
+// further down included. Each found match is remembered for the session; a
+// query with no result is not, so the next run tries it again (todo 2.6).
+func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget, obs Observer) (out []transfer.Matched, waiting int, failed error) {
 	progress := func(done int) {
 		obs.emit(Event{SourceID: j.Source.ID, Step: StepSearch, Done: done, Total: len(j.Tracks), Target: j.Target})
 	}
@@ -185,6 +188,12 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 			progress(i + 1)
 			continue
 		}
+		if failed != nil {
+			continue
+		}
+		// shortcut: a search sent again after a failure is not reserved here, so
+		// a bad network can spend a few more than --max-searches. SearchesUsed
+		// counts them and the next run in the session gets that many fewer.
 		if !budget.take() {
 			waiting++
 			progress(i + 1)
@@ -199,11 +208,13 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 			continue
 		}
 		if err != nil {
-			return out, waiting, err
+			failed = err
+			continue
 		}
 		v, reason, ok, err := pickBest(ctx, yt.Client, e.Track, results)
 		if err != nil {
-			return out, waiting, err
+			failed = err
+			continue
 		}
 		m := transfer.Matched{Entry: e, Video: v, Reason: reason, Found: ok}
 		if ok {
@@ -212,7 +223,27 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 		out = append(out, m)
 		progress(i + 1)
 	}
-	return out, waiting, nil
+	return out, waiting, failed
+}
+
+// KeepFound lets the jobs whose search failed write what they found before
+// it, as when the searches run out: the other tracks wait for the next run
+// and nothing is removed. Jobs stopped by anything else (the quota, the
+// user, videos that could not be read) stay stopped. It returns the first of
+// those failed searches, or nil.
+func KeepFound(jobs []*Job) error {
+	var first error
+	for _, j := range jobs {
+		if j.SearchErr == nil {
+			continue
+		}
+		if first == nil {
+			first = fmt.Errorf(i18n.T("%q: %w"), j.Source.Name, j.SearchErr)
+		}
+		j.Waiting = len(j.Tracks) - len(j.Matched)
+		j.Err = nil
+	}
+	return first
 }
 
 // pickBest prefers the first artist's own Topic upload with the track's

@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 )
 
 // DefaultBaseURL is the Spotify Web API root.
@@ -37,15 +39,24 @@ type User struct {
 
 // APIError is a non-2xx response from the Web API.
 type APIError struct {
-	Status  int
-	Message string
+	Status     int
+	Reason     string // only some errors carry one, e.g. QUOTA_EXCEEDED
+	Message    string
+	RetryAfter time.Duration // when to try again, if Spotify said
 }
 
 func (e *APIError) Error() string {
-	if e.Message != "" {
-		return fmt.Sprintf("spotify API %d: %s", e.Status, e.Message)
+	msg := fmt.Sprintf("spotify API %d", e.Status)
+	if e.Reason != "" {
+		msg += " " + e.Reason
 	}
-	return fmt.Sprintf("spotify API %d", e.Status)
+	if e.Message != "" {
+		msg += ": " + e.Message
+	}
+	if e.RetryAfter > 0 {
+		msg += fmt.Sprintf(" (try again in %s)", e.RetryAfter)
+	}
+	return msg
 }
 
 // Me returns the profile of the logged-in user.
@@ -71,31 +82,32 @@ func (c *Client) getURL(ctx context.Context, rawURL string, out any) error {
 	}
 	req.Header.Set("Accept", "application/json")
 
-	resp, err := c.http.Do(req)
+	answer, _, err := apihttp.Do(c.http, req, rateLimited)
 	if err != nil {
 		return fmt.Errorf("spotify GET %s: %w", path, err)
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return parseAPIError(resp)
+	if !answer.OK() {
+		return parseAPIError(answer)
 	}
-	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+	if err := json.Unmarshal(answer.Body, out); err != nil {
 		return fmt.Errorf("decode spotify %s: %w", path, err)
 	}
 	return nil
 }
 
-func parseAPIError(resp *http.Response) error {
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+// rateLimited tells a short rate limit from the quota: Spotify answers 429
+// to both, but asks not to retry when the reason is QUOTA_EXCEEDED.
+func rateLimited(a apihttp.Answer) bool {
+	return a.Status == http.StatusTooManyRequests && parseAPIError(a).Reason != "QUOTA_EXCEEDED"
+}
+
+func parseAPIError(a apihttp.Answer) *APIError {
 	var envelope struct {
 		Error struct {
 			Message string `json:"message"`
+			Reason  string `json:"reason"`
 		} `json:"error"`
 	}
-	msg := ""
-	if json.Unmarshal(body, &envelope) == nil {
-		msg = envelope.Error.Message
-	}
-	return &APIError{Status: resp.StatusCode, Message: msg}
+	_ = json.Unmarshal(a.Body, &envelope) // not JSON: the status alone says it
+	return &APIError{Status: a.Status, Reason: envelope.Error.Reason, Message: envelope.Error.Message, RetryAfter: a.RetryAfter}
 }

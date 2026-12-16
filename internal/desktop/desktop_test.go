@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/consent"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
@@ -393,6 +394,8 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 		t.Errorf("planning after a write needs a fresh resolve: err = %v", err)
 	}
 }
+
+func init() { apihttp.FirstWait = time.Millisecond }
 
 func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 	ch := fakeapi.NewChannel()
