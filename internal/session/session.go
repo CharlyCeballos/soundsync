@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -159,9 +160,12 @@ func (y *YouTube) LoadChannel(ctx context.Context) error {
 func explainLoginError(provider string, err error) error {
 	var pe *oauth.ProviderError
 	var re *oauth2.RetrieveError
+	var request *url.Error
 	switch {
 	case errors.As(err, &pe) && pe.Code == "access_denied":
 		return fmt.Errorf(i18n.T("%s login was cancelled or denied in the browser"), provider)
+	case errors.As(err, &request) && request.Timeout():
+		return err // the provider did not answer; the user was in time
 	case errors.Is(err, context.DeadlineExceeded):
 		return fmt.Errorf(i18n.T("%s login timed out after %s"), provider, LoginTimeout)
 	case errors.Is(err, context.Canceled):

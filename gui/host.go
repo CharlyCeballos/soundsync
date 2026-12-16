@@ -38,7 +38,7 @@ func (h *wailsHost) Emit(event string, data any) { h.app.Event.Emit(event, data)
 // use, so files open in Notepad there.
 func (h *wailsHost) OpenExternal(target string) error {
 	if info, err := os.Stat(target); runtime.GOOS == "windows" && err == nil && info.Mode().IsRegular() {
-		cmd := exec.Command("notepad.exe", target)
+		cmd := exec.Command(oauth.System32("notepad.exe"), target)
 		if err := cmd.Start(); err != nil {
 			return err
 		}
