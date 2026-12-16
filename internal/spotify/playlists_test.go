@@ -100,7 +100,7 @@ func TestPlaylistItemsShapes(t *testing.T) {
 	c, _ := fakeAPI(t, map[string]string{
 		"/playlists/p1/items?limit=50": `{"items":[
 			{"is_local":false,"item":{"type":"track","id":"t1","name":"Oye Mi Amor","uri":"spotify:track:t1","duration_ms":263000,
-				"artists":[{"name":"Maná"}],"album":{"name":"¿Dónde Jugarán Los Niños?"},"external_ids":{"isrc":"USWB19200001"}}},
+				"artists":[{"name":"Maná"}],"album":{"name":"¿Dónde Jugarán Los Niños?"},"external_ids":{"isrc":"XXTST2600002"}}},
 			{"is_local":false,"item":{"type":"episode","id":"e1","name":"Some podcast"}},
 			{"is_local":false,"item":null}
 		],"next":"{{base}}/playlists/p1/items?limit=50&offset=50"}`,
@@ -125,7 +125,7 @@ func TestPlaylistItemsShapes(t *testing.T) {
 	}
 
 	t1 := got[0].Track
-	if got[0].Skip != "" || t1.Name != "Oye Mi Amor" || t1.ISRC != "USWB19200001" ||
+	if got[0].Skip != "" || t1.Name != "Oye Mi Amor" || t1.ISRC != "XXTST2600002" ||
 		len(t1.Artists) != 1 || t1.Artists[0] != "Maná" || t1.Album != "¿Dónde Jugarán Los Niños?" {
 		t.Errorf("track 1 decoded wrong: %+v", got[0])
 	}

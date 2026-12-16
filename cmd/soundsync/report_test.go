@@ -66,7 +66,7 @@ func TestYouTubeAddReportCSV(t *testing.T) {
 			t.Errorf("row %d attribution = %q", i+1, r[10])
 		}
 	}
-	if records[1][4] != "https://open.spotify.com/track/1Onx" {
+	if records[1][4] != "https://open.spotify.com/track/way1" {
 		t.Errorf("Spotify link back missing: %q", records[1][4])
 	}
 }

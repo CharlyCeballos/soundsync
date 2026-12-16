@@ -7,11 +7,13 @@ package fakeapi
 import "github.com/CharlyCeballos/soundsync/internal/transfer"
 
 // IDs of the fixture library: two playlists the user owns and one followed.
+// Invented, like every fixture: real Spotify responses never enter the repo
+// (Developer Terms IV.4).
 const (
 	UserID     = "me"
-	WayID      = "5ZwLvrI8d6VnEQXxB0bMms"
-	CoversID   = "3yQi6hff0Ic45VJfJoaXIn"
-	FollowedID = "3REKkLasecJIJnNwk8Kzeg"
+	WayID      = "SoundsyncTestWay000001"
+	CoversID   = "SoundsyncTestCov000002"
+	FollowedID = "SoundsyncTestFol000003"
 )
 
 // NewLibrary is the fixture Spotify library: "The Way to My Favorite Part"
@@ -23,13 +25,13 @@ func NewLibrary() *Spotify {
 		Playlists: []map[string]any{
 			SpotifyPlaylist(WayID, "The Way to My Favorite Part", UserID, 2),
 			SpotifyPlaylist(CoversID, "Covers", UserID, 2),
-			SpotifyPlaylist(FollowedID, "Pentatonix Evolution of Music", "someone", -1),
+			SpotifyPlaylist(FollowedID, "Someone Else's Mix", "someone", -1),
 		},
 		Entries: map[string][]map[string]any{
 			WayID: {
-				Track("1Onx", "The Way (feat. Mac Miller)", 227000, "Ariana Grande", "Mac Miller"),
+				Track("way1", "The Way (feat. Mac Miller)", 227000, "Ariana Grande", "Mac Miller"),
 				Episode("ep", "A podcast"),
-				Track("66wk", "My Favorite Part", 215000, "Mac Miller", "Ariana Grande"),
+				Track("way2", "My Favorite Part", 215000, "Mac Miller", "Ariana Grande"),
 			},
 			CoversID: {
 				Track("c1", "Hallelujah", 413000, "Jeff Buckley"),

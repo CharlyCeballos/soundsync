@@ -286,10 +286,10 @@ func TestYouTubeAddSameTitleDeclinedCreatesNew(t *testing.T) {
 func TestYouTubeAddReportsAllBadArgsAtOnce(t *testing.T) {
 	yt := fakeapi.NewChannel()
 	a := newTestApp(t, yt)
-	_, errOut := runLines(t, a, "youtube add Way nothing-like-this Pentatonix", "exit")
+	_, errOut := runLines(t, a, "youtube add Way nothing-like-this Someone", "exit")
 	mustContain(t, "stderr", errOut,
 		`no playlist in your library matches "nothing-like-this"`,
-		`"Pentatonix Evolution of Music" belongs to another user`,
+		`"Someone Else's Mix" belongs to another user`,
 		"tip: each argument is one playlist",
 	)
 	if searches, _ := counts(yt); searches != 0 {
@@ -300,7 +300,7 @@ func TestYouTubeAddReportsAllBadArgsAtOnce(t *testing.T) {
 func TestYouTubeAddSamePlaylistTwiceRunsOnce(t *testing.T) {
 	yt := fakeapi.NewChannel()
 	a := newTestApp(t, yt)
-	runLines(t, a, "youtube add Way 5ZwLvrI8d6VnEQXxB0bMms -y", "exit")
+	runLines(t, a, "youtube add Way SoundsyncTestWay000001 -y", "exit")
 	if searches, _ := counts(yt); searches != 2 || len(yt.Videos("PLway")) != 2 {
 		t.Errorf("searches=%d videos=%v, want one run", searches, yt.Videos("PLway"))
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
 
-const spID = "5ZwLvrI8d6VnEQXxB0bMms"
+const spID = "SoundsyncTestWay000001"
 
 func TestDescriptionCarriesMarker(t *testing.T) {
 	d := Description(spID)
