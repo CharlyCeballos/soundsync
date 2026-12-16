@@ -17,6 +17,16 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 
 **Términos nuevos de Spotify, 2026-12-12:** correo de Spotify del 2026-12-10 (tiers Personal, Business y Partner; Developer Terms y Policy nuevos, obligatorios desde el **2027-01-07**). Soundsync sigue permitido y nada se rompe esa fecha. Salieron 5 pendientes (S.1–S.5); cerrados el 2026-12-16. El detalle con las cláusulas está en `docs/compliance.md`.
 
+**Release `v0.2.0`, 2026-12-16:** publicado con la app de escritorio (D.3) y probado con cuentas reales en Windows (T.16, el `.msi` del release) y en Ubuntu (T.15, un binario compilado antes del tag).
+
+### Retomar aquí (cierre del 2026-12-16)
+
+1. **PR #12** (cierre de D.3, solo documentación): falta que el check `gui` pase; lo bloquea Docker Hub (ver Bloqueos). Repetirlo con `gh run rerun <run> --failed` o con un push a la rama. En verde, el merge lo hace el autor.
+2. **P.7** primero: si funciona, quita un paso de la instalación. El autor crea un proyecto nuevo en Google Cloud, sin tocar el actual, y elige el tipo "Personal".
+3. **P.3 y P.4**: falta OK del autor para el formulario de credenciales.
+4. **R.19–R.22**; después R.12 y R.13, que agregan herramientas y piden OK del autor.
+5. Del autor: la pregunta a Spotify sobre la vista de matches (R.35) y subir el kit E2E a su GitHub (T.12).
+
 ### Riesgos abiertos (al cerrar la fase 3, 2026-11-02)
 
 **No probado (riesgo abierto):**
@@ -39,14 +49,23 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 - La GUI de Linux se compila contra Debian 13. Probada en WSLg/Xvfb; la VM Debian 13 del autor queda como prueba de escritorio real opcional. Ubuntu 24.04 probado el 2026-11-14 (P.1: perfil AppArmor en el `.deb`). Otras distros sin probar; Ubuntu 22.04 no trae `libwebkitgtk-6.0`.
 - El `.msi` no está firmado (SmartScreen, como el zip).
 
-**Siguiente trabajo:** siguiente bloque de la revisión general (R.19–R.22, o R.12–R.13 con OK del autor); P.3 y P.4 (credenciales desde la app, validación de formato) y P.7 (tipo "Personal" de Google, que simplificaría la instalación). Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
+**Siguiente trabajo:** ver "Retomar aquí". Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Para retomar
 
 - Comandos del spike: `go run ./cmd/soundsync shell` y dentro `spotify playlists`, `spotify tracks <playlist>`, `youtube playlists`, `youtube create <playlist>... [-y] [--privacy]`, `youtube add <playlist>... [--limit N] [-y]`, `login spotify|youtube`, `config check`, `exit`. Cada argumento = una playlist; nombres con espacios entre comillas.
 - Playlists ya copiadas en YouTube (private): "The Way to My Favorite Part" (2), "Tristes 😢😓" (6), "Covers" (7, con 1 corrección manual del autor).
 - Quota usada el 2026-10-30: ~950 units y 30 de 100 búsquedas. Se reinicia a medianoche hora del Pacífico.
-- Ubuntu 24.04 del autor (2026-11-14): Go 1.26.11 en `~/.local/go1.26.11/bin` (fuera del PATH), `wails3` v3.1.0 en `~/go/bin`, `libgtk-4-dev` + `libwebkitgtk-6.0-dev` instalados. Node viene de `pnpm env` (no hay `npm`). Perfil AppArmor de desarrollo `/etc/apparmor.d/soundsync-gui-dev` (solo `gui/bin/soundsync-gui`; se quita con `sudo apparmor_parser -R` + `rm`).
+- Ubuntu 24.04 del autor (2026-11-14): Go 1.26.11 en `~/.local/go1.26.11/bin` (fuera del PATH), `wails3` v3.1.0 en `~/go/bin`, `libgtk-4-dev` + `libwebkitgtk-6.0-dev` instalados. Node viene de `pnpm env` (no hay `npm`). Perfil AppArmor de desarrollo `/etc/apparmor.d/soundsync-gui-dev` (solo `gui/bin/soundsync-gui`; se quita con `sudo apparmor_parser -R` + `rm`). Desde el 2026-12-16, `gh` 2.107 del repositorio oficial de GitHub CLI: el 2.45 de Ubuntu no trae `gh attestation` y falla en `gh pr edit`.
+
+### Cómo se publica un release (aprendido con `v0.2.0`)
+
+1. Si cambió `release.yml`, su PR ya ensayó el release completo como `v0.0.0`, sin publicar. Sin ese ensayo, los errores del workflow solo salen al crear el tag.
+2. Crear el tag `vX.Y.Z` en `main` con CI verde. El workflow deja un **borrador**, que solo ve el autor. Si falla antes de publicar, se arregla con un PR y el tag se borra y se recrea; con el release ya publicado, se saca otra versión.
+3. Revisar el borrador: archivos, `sha256sum -c SHA256SUMS`, versión de cada paquete y `gh attestation verify <archivo> --repo CharlyCeballos/soundsync`.
+4. Instalar el `.msi` del borrador en Windows y hacer una copia real: CI no abre la ventana de Windows.
+5. Escribir las notas para usuarios, en inglés y español: las automáticas solo listan PRs. Se ponen con `gh release edit vX.Y.Z --notes-file <archivo>`; el enlace del borrador cambia al editarlo.
+6. Publica el autor. Desde ese momento las versiones anteriores avisan de la actualización. Comprobar sin iniciar sesión que es el más reciente y que los archivos se descargan.
 
 ## Fase 0 — Cuentas
 
@@ -178,7 +197,7 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 |---|---|---|---|
 | R.11 | El release se compila con Go 1.26.0, sin parches | done | 2026-12-10: `go.mod` y `gui/go.mod` subidos a `go 1.26.12` (último parche de la serie 1.26 en `go.dev/dl`); CI y `release.yml` leen esos archivos con `go-version-file`. Confirmar en CI que `gofmt` de 1.26.12 pasa en verde |
 | R.12 | Sin análisis de vulnerabilidades ni estático en CI | todo | **Verificado:** los workflows solo corren gofmt, vet y tests. Agregar `govulncheck` (como mínimo) y decidir si entra `staticcheck` o `golangci-lint`. Son herramientas nuevas: requieren OK del autor |
-| R.13 | Nada actualiza las dependencias fijadas | todo | **Verificado:** no hay Dependabot ni Renovate. Actions por SHA, módulos Go, lockfile de pnpm y el digest de `debian:trixie` se quedan en la versión del día que se fijaron |
+| R.13 | Nada actualiza las dependencias fijadas | todo | **Verificado:** no hay `dependabot.yml` ni Renovate; GitHub solo abre PRs por alertas de seguridad (así llegó el PR #9, 2026-12-16). Actions por SHA, módulos Go, lockfile de pnpm y el digest de `debian:trixie` se quedan en la versión del día que se fijaron |
 | R.14 | GitHub: alertas y protección apagadas | done | 2026-12-10: activados por `gh api` con OK del autor — Dependabot alerts (HTTP 204), Dependabot security updates, secret scanning + push protection, y protección de `main` (PR requerido con 0 aprobaciones para repo individual, checks `gui`, `test (ubuntu-latest)` y `test (windows-latest)` con rama al día, conversaciones resueltas, sin force-push ni borrado; `enforce_admins: false`) |
 | R.15 | Clientes HTTP de Spotify y YouTube sin timeout | done | 2026-12-16: cada petición (API, intercambio del código y renovación del token) se corta a los 30 s (`requestTimeout` en `internal/oauth/loopback.go`). Un proveedor que no contesta ya no se confunde con "se acabó el tiempo del login" |
 | R.16 | Endurecimiento menor | done | 2026-12-16: callback con `Referrer-Policy: no-referrer` y `X-Content-Type-Options: nosniff`; el `code` sale de la URL con `history.replaceState` y no con redirección, porque el servidor se apaga al terminar el login (verificado en Chrome). `rundll32.exe` y `notepad.exe` por ruta de System32. Respuestas de las APIs con tope de 10 MiB |
@@ -254,7 +273,7 @@ Fuente: correo "Spotify for Developers — new tiers, and updated Terms" (2026-1
 
 ## Bloqueos
 
-_Ninguno registrado._
+- **Docker Hub rechaza la imagen de Debian en GitHub Actions (2026-12-16).** El check `gui` falló 3 de 3 veces en el PR #12, entre las 20:33 y las 20:46 UTC, en "Initialize containers", antes de correr código del repo: `toomanyrequests: too many failed login attempts` y `unauthorized: incorrect username or password`. Los workflows no inician sesión en Docker Hub, la imagen se puede consultar sin cuenta desde fuera y el mismo check pasó en `main` a las 19:47 UTC. Causa probable, sin confirmar: las credenciales de Docker Hub que traen los runners de GitHub. `release.yml` usa la misma imagen, así que no conviene crear un tag hasta que pase. Si sigue igual el 2026-12-17: PR aparte que la baje de otro registro (por ejemplo `public.ecr.aws/docker/library/debian`, comprobando que tenga el mismo digest) en `ci.yml` y `release.yml`.
 
 ## Log
 
