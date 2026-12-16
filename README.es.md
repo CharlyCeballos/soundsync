@@ -32,7 +32,7 @@ Baja la versión más reciente desde la [página de Releases](https://github.com
 sudo apt install ./soundsync-gui_<versión>_amd64.deb
 ```
 
-Aparece como **Soundsync** en el menú de aplicaciones e instala GTK 4 y WebKitGTK 6.0. Está hecho para Debian 13 y probado en Ubuntu 24.04, donde agrega un perfil de AppArmor que le permite a WebKitGTK aislar la ventana; otras distribuciones no están probadas. `sudo apt remove soundsync-gui` la desinstala; `~/.config/soundsync` guarda tu configuración hasta que la borres.
+Aparece como **Soundsync** en el menú de aplicaciones e instala GTK 4 y WebKitGTK 6.0. Está hecho para Debian 13 y probado en Ubuntu 24.04, donde agrega un perfil de AppArmor que le permite a WebKitGTK aislar la ventana; otras distribuciones no están probadas. `sudo apt remove soundsync-gui` la desinstala; tu configuración queda en `~/.config/soundsync`, y los datos de la ventana en `~/.local/share/soundsync-gui` y `~/.cache/soundsync-gui`, hasta que borres esas carpetas.
 
 ### Línea de comandos
 

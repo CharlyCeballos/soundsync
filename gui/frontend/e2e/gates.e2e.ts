@@ -13,7 +13,7 @@ test.describe("without a settings file", () => {
   test("creates the file, then moves on by itself once it is filled", async ({ page, app }) => {
     await english(page);
     await expect(page.getByRole("heading", { name: "Set up your Spotify and Google apps" })).toBeVisible();
-    await expect(page.getByText("Not created yet")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Not created yet")).toBeVisible(); // the options panel says it too
 
     await page.getByRole("button", { name: "Create the settings file" }).click();
     await expect(page.getByText("SPOTIFY_CLIENT_ID", { exact: true })).toBeVisible();
