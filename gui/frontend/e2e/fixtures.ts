@@ -75,12 +75,14 @@ export const test = base.extend<{ scenario: Scenario; app: App }>({
   }, { auto: true }],
 });
 
-/** language picks the interface language in the options panel, then
- * closes it the way a keyboard user would. */
+/** language picks the interface language in the options panel, then closes it
+ * the way a keyboard user would. It waits for the closing animation: until it
+ * ends, "Close options" also answers to the name "Options". */
 export async function language(page: import("@playwright/test").Page, name: "English" | "Español") {
   await page.getByRole("button", { name: /^(Options|Opciones)$/ }).click();
   await page.getByRole("button", { name }).click();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("complementary", { name: /^(Options|Opciones)$/ })).toBeHidden();
 }
 
 /** english makes the page deterministic whatever the system language. */
