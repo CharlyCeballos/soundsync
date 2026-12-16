@@ -27,7 +27,7 @@ Only on your YouTube channel, and only after showing you a summary and getting y
 - One small file records that you accepted this policy, and which version: `%APPDATA%\soundsync\privacy-accepted` on Windows, `~/.config/soundsync/privacy-accepted` on Linux. It holds no personal data.
 - Reports are written to disk only when you ask for one, to the file you name.
 - Your `.env` file with your own Spotify and Google client IDs may live in that same folder. You create it (the desktop app can create an empty one for you to fill in); Soundsync only reads it.
-- The desktop app keeps its window's web cache in that folder too, under `webview`: the app's own page and the language you picked. It holds nothing from Spotify or YouTube.
+- The desktop app also keeps its window's web data: the app's own page and the language you picked. On Windows it is in that same folder, under `webview`; on Linux it is in `~/.local/share/soundsync-gui` and `~/.cache/soundsync-gui`. It holds nothing from Spotify or YouTube.
 - Soundsync sets no cookies and lets no one else set any. The login pages open in your own browser, where Spotify and Google use their own cookies under their own policies; you manage those in your browser's settings.
 
 Soundsync identifies the YouTube playlists it manages by a line it writes in their description (`soundsync:spotify:<playlist ID>`). That line lives on YouTube, under your control: deleting it makes Soundsync forget the link.
@@ -40,7 +40,7 @@ Soundsync talks only to Spotify (accounts.spotify.com, api.spotify.com) and Goog
 
 - Soundsync revokes its Google access every time it exits, and when you press **Disconnect** next to YouTube in the desktop app.
 - You can revoke Google access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions), and Spotify access at [spotify.com/account/apps](https://www.spotify.com/account/apps/).
-- To delete everything Soundsync keeps on your computer, delete that folder (`%APPDATA%\soundsync` or `~/.config/soundsync`): the `privacy-accepted` file, your `.env` and the desktop app's `webview` cache. Uninstalling the app leaves it in place.
+- To delete everything Soundsync keeps on your computer (the `privacy-accepted` file, your `.env` and the desktop app's web data), delete `%APPDATA%\soundsync` on Windows, or `~/.config/soundsync`, `~/.local/share/soundsync-gui` and `~/.cache/soundsync-gui` on Linux. Uninstalling the app leaves them in place. Reports stay where you saved them.
 
 ## Contact
 
