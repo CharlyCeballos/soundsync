@@ -220,6 +220,7 @@ main { overflow: auto; scroll-behavior: smooth; }
 }
 .options-head h2 { font-size: var(--fs-lg); font-weight: 650; }
 .options-head h2:focus { outline: none; }
+main :is(h1, h2)[tabindex="-1"]:focus { outline: none; } /* focused by Frame for screen readers, not a control */
 
 .options-section { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
 .options-section + .options-section { border-top: 1px solid var(--line); }

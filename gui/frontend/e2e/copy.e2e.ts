@@ -129,3 +129,29 @@ test("a second run finds everything up to date", async ({ page }) => {
   await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
   await expect(page.getByText("Everything is up to date. There is nothing to write.")).toBeVisible();
 });
+
+// Found by the integral test (round 4): after every step the focus fell back
+// to <body>, so keyboard users started over from the top bar and screen
+// readers announced nothing. Each new screen now takes focus on its heading.
+test("keyboard focus lands on each new step's heading", async ({ page }) => {
+  await english(page);
+  await page.getByRole("button", { name: "Connect Spotify" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Choose the playlists to copy" })).toBeFocused();
+
+  await page.getByRole("checkbox", { name: /Covers/ }).press("Space");
+  await page.getByRole("button", { name: "Continue" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Connect your YouTube channel" })).toBeFocused();
+
+  await page.getByRole("button", { name: "Connect YouTube" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Review what will change on YouTube" })).toBeFocused();
+
+  await page.getByRole("button", { name: "Find the songs on YouTube" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Write to YouTube" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review what will change on YouTube" })).toBeFocused();
+
+  await page.getByRole("button", { name: "Write to YouTube" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeFocused();
+  // The next Tab continues inside the new screen, not from the top bar.
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => Boolean(document.activeElement?.closest("main")))).toBe(true);
+});

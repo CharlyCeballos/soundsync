@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useFlow, type Flow, type Step } from "./flow";
 import { I18nProvider, useT } from "./i18n";
 import type { Key } from "./i18n/en";
@@ -31,6 +31,18 @@ const steps: { step: Step; key: Key }[] = [
 
 function Frame({ flow }: { flow: Flow }) {
   const { t } = useT();
+  const main = useRef<HTMLElement>(null);
+  // When a new screen replaces the focused control, focus falls to <body>:
+  // keyboard users would start over from the top bar and screen readers
+  // would announce nothing. Move it to the new screen's heading instead, as
+  // the options panel does with its own.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const heading = main.current?.querySelector<HTMLElement>("h1, h2");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  });
   return (
     <div className="app">
       <header className="topbar">
@@ -52,7 +64,7 @@ function Frame({ flow }: { flow: Flow }) {
         </div>
       ) : <div />}
 
-      <main>
+      <main ref={main}>
         <Body flow={flow} />
       </main>
 
