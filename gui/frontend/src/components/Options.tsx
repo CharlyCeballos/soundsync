@@ -18,7 +18,7 @@ const languages: { lang: Lang; name: string }[] = [
 export function OptionsButton() {
   const { t } = useT();
   return (
-    <button type="button" className="btn btn-secondary icon-btn options-toggle" popovertarget={PANEL_ID} aria-label={t("options")} title={t("options")}>
+    <button type="button" className="btn btn-secondary icon-btn options-toggle" popoverTarget={PANEL_ID} aria-label={t("options")} title={t("options")}>
       <Icon name="settings" />
     </button>
   );
@@ -45,7 +45,7 @@ export function OptionsPanel({ flow }: { flow: Flow }) {
     <aside ref={panel} id={PANEL_ID} popover="auto" className="options" aria-labelledby="options-title">
       <div className="options-head">
         <h2 id="options-title" ref={heading} tabIndex={-1}>{t("options")}</h2>
-        <button type="button" className="btn btn-ghost icon-btn" popovertarget={PANEL_ID} popovertargetaction="hide" aria-label={t("optionsClose")}>
+        <button type="button" className="btn btn-ghost icon-btn" popoverTarget={PANEL_ID} popoverTargetAction="hide" aria-label={t("optionsClose")}>
           <Icon name="x" />
         </button>
       </div>

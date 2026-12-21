@@ -10,7 +10,7 @@ import { Banner, ExternalLink, SpotifyAttribution } from "../components/ui";
 export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | "youtube" }) {
   const { t } = useT();
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
-  const resetTimer = useRef<number>();
+  const resetTimer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
   const waiting = flow.busy === provider;
   const loginURL = flow.login?.provider === provider ? flow.login.url : null;
