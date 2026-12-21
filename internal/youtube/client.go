@@ -34,6 +34,10 @@ const (
 // and .update, playlistItems.insert and .delete.
 const WriteUnits = 50
 
+// MaxDescriptionLength is the longest playlist description YouTube takes,
+// in characters (playlists resource, snippet.description).
+const MaxDescriptionLength = 5000
+
 // Default daily allocations of a Google Cloud project.
 const (
 	UnitsPerDay       = 10000

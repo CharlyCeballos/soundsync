@@ -56,6 +56,9 @@ func explain(err error) string {
 		return i18n.T("YouTube's daily quota is used up; it resets at midnight Pacific time. Copy again then: Soundsync only adds what is missing.")
 	case errors.Is(err, copier.ErrSiblingQuota):
 		return copier.ErrSiblingQuota.Error()
+	case errors.As(err, &api) && api.Reason == "invalidPlaylistSnippet":
+		// The limits come from YouTube's playlists resource (todo R.19).
+		return i18n.T("YouTube refused the playlist's name or description: names take 1 to 150 characters, descriptions up to 5,000, and neither can contain HTML tags.")
 	case errors.As(err, &api) && api.Status >= 500:
 		return fmt.Sprintf(i18n.T("YouTube had a problem on its side (error %d). Try again in a few minutes."), api.Status)
 	}

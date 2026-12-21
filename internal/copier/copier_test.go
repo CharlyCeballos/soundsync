@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -121,6 +122,25 @@ func TestResolveAndAdopt(t *testing.T) {
 	}
 	if dests[0].Cost() != 0 || dests[1].Cost() != youtube.WriteUnits {
 		t.Error("only a new or adopted playlist costs a write")
+	}
+}
+
+// YouTube allows 5,000 characters of description (playlists resource): an
+// adoption whose description would pass it is refused before any write,
+// never cut short (todo R.19).
+func TestAdoptRefusesADescriptionWithNoRoomForTheMarker(t *testing.T) {
+	long := strings.Repeat("é", youtube.MaxDescriptionLength-10)
+	dests := Resolve([]youtube.Playlist{{ID: "PLmine", Title: "Covers", Description: long}},
+		[]spotify.Playlist{{ID: fakeapi.CoversID, Name: "Covers"}})
+	err := dests[0].Adopt("PLmine")
+	if err == nil || !strings.Contains(err.Error(), "5000 characters") || dests[0].Kind != Create {
+		t.Errorf("err = %v, kind = %v, want a refusal that leaves the destination as Create", err, dests[0].Kind)
+	}
+
+	fits := Resolve([]youtube.Playlist{{ID: "PLmine", Title: "Covers", Description: long[:len(long)/2]}},
+		[]spotify.Playlist{{ID: fakeapi.CoversID, Name: "Covers"}})
+	if err := fits[0].Adopt("PLmine"); err != nil {
+		t.Errorf("a description with room must adopt: %v", err)
 	}
 }
 

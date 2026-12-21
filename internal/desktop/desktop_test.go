@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -474,6 +475,18 @@ func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 	}
 	if _, err := f.app.Copy.Write(t.Context()); err != nil {
 		t.Fatalf("Write after clean re-plan: %v", err)
+	}
+}
+
+// YouTube's documented refusals read as what to fix, not as API codes.
+func TestExplainYouTubeRefusals(t *testing.T) {
+	for err, want := range map[error]string{
+		&youtube.APIError{Status: 400, Reason: "invalidPlaylistSnippet"}: "names take 1 to 150 characters",
+		&youtube.APIError{Status: 503, Reason: "backendError"}:           "(error 503)",
+	} {
+		if got := explain(fmt.Errorf("%q: %w", "Covers", err)); !strings.Contains(got, want) {
+			t.Errorf("explain(%v) = %q, want %q in it", err, got, want)
+		}
 	}
 }
 
