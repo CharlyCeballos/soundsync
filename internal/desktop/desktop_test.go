@@ -421,10 +421,35 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 
 func init() { apihttp.FirstWait = time.Millisecond }
 
+// A search that keeps failing leaves what was found writable, as in the CLI
+// and when the searches run out: searching again would spend the searches
+// that worked (todo R.24). The rest waits for the next search.
+func TestFailedSearchStillWritesWhatWasFound(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.FailSearch, ch.FailSearchStatus = 2, 500
+	f := newFixture(t, ch)
+	f.connect(t)
+	if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID}); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.SearchStopped || plan.Error != "" || plan.Playlists[0].Waiting != 1 || plan.Playlists[0].Add != 1 {
+		t.Fatalf("plan = %+v, want the search stop noted, one to add and one waiting", plan)
+	}
+	if _, err := f.app.Copy.Write(t.Context()); err != nil {
+		t.Fatalf("writing what was found: %v", err)
+	}
+	if got := ch.Videos("PLway"); len(got) != 1 {
+		t.Errorf("videos = %v, want the one found", got)
+	}
+}
+
 func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 	ch := fakeapi.NewChannel()
-	ch.FailSearch = 2
-	ch.FailSearchStatus = 500
+	ch.FailItemsList = true // the playlist cannot be read: nothing is safe to write
 	f := newFixture(t, ch)
 	f.connect(t)
 	if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID, fakeapi.CoversID}); err != nil {
@@ -435,14 +460,13 @@ func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	if plan.Error == "" {
-		t.Fatalf("expected plan error on 500 search failure, got %+v", plan)
+		t.Fatalf("expected plan error when the playlist cannot be read, got %+v", plan)
 	}
 	if _, err := f.app.Copy.Write(t.Context()); !errors.Is(err, ErrPlanIncomplete) {
 		t.Fatalf("Write on incomplete plan: err = %v, want ErrPlanIncomplete", err)
 	}
 	// Phase must still allow planning again without forcing Resolve (R.3).
-	ch.FailSearch = 0
-	ch.FailSearchStatus = 0
+	ch.FailItemsList = false
 	plan, err = f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
 	if err != nil || plan.Error != "" {
 		t.Fatalf("re-plan after ErrPlanIncomplete: plan=%+v err=%v", plan, err)

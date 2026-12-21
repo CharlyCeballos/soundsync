@@ -6,6 +6,7 @@ package fakeapi
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
 )
@@ -38,6 +39,10 @@ func World(scenario string) (*Spotify, *YouTube) {
 		ch.Seed("PLmine", "otherV", "Some Other Song")
 	case "quota":
 		ch.FailItemAt = 2
+	case "refused": // YouTube refuses one video (videoNotFound on insert)
+		ch.RefuseVideo = map[string]bool{"topicV": true}
+	case "searchfail": // the second search keeps failing with a 500 (todo R.24)
+		ch.FailSearch, ch.FailSearchStatus = 2, http.StatusInternalServerError
 	case "repeats": // todo R.21: Covers already copied, Hallelujah twice
 		ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
 	case "many":

@@ -168,6 +168,8 @@ export const es: Messages = {
   },
   exhaustedNote:
     "YouTube dice que se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico. Lo que se encontró sí se puede escribir.",
+  searchStoppedNote:
+    "Una búsqueda siguió fallando del lado de YouTube y la búsqueda se detuvo. Lo que se encontró sí se puede escribir; las demás canciones esperan a la siguiente búsqueda.",
 
   why_topic: "Audio oficial del artista",
   why_vevo: "Video musical oficial",

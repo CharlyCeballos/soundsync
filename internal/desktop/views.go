@@ -30,6 +30,11 @@ type RunView struct {
 	// SearchesExhausted means YouTube refused a search: today's are gone.
 	SearchesExhausted bool `json:"searchesExhausted"`
 
+	// SearchStopped means a search kept failing: what was found before it can
+	// be written and the other songs wait for the next search, as when the
+	// searches run out.
+	SearchStopped bool `json:"searchStopped"`
+
 	Cancelled bool   `json:"cancelled"` // the user stopped the step
 	Error     string `json:"error"`     // the root cause of a stop, "" if none
 }

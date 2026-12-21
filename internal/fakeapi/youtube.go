@@ -30,6 +30,8 @@ type YouTube struct {
 	// RefuseVideo makes playlistItems.insert answer 404 videoNotFound for
 	// these video IDs.
 	RefuseVideo map[string]bool
+	// FailItemsList makes playlistItems.list answer 500 backendError.
+	FailItemsList bool
 
 	Inserts     int // playlists.insert calls
 	Updates     int // playlists.update calls
@@ -114,6 +116,11 @@ func (f *YouTube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		json.NewEncoder(w).Encode(map[string]any{"items": f.Search[r.URL.Query().Get("q")]})
 	case r.Method == http.MethodGet && r.URL.Path == "/playlistItems":
+		if f.FailItemsList {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte(`{"error":{"code":500,"message":"backend error","errors":[{"reason":"backendError"}]}}`))
+			return
+		}
 		var items []map[string]any
 		for _, it := range f.Items[r.URL.Query().Get("playlistId")] {
 			items = append(items, map[string]any{

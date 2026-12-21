@@ -168,6 +168,8 @@ export const en = {
   },
   exhaustedNote:
     "YouTube says today's searches are used up. They come back at midnight Pacific time. What was found can still be written.",
+  searchStoppedNote:
+    "A search kept failing on YouTube's side, so the search stopped. What was found can still be written; the other songs wait for the next search.",
 
   why_topic: "Artist's official audio",
   why_vevo: "Official music video",

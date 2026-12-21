@@ -210,6 +210,7 @@ function YouTubePlan({ flow, plan }: { flow: Flow; plan: Models.RunView }) {
       <section className="panel panel-pad stack" aria-labelledby="changes">
         <h2 id="changes">{t("changesTitle", { channel: plan.channel.title })}</h2>
         {plan.searchesExhausted && <Banner tone="warn">{t("exhaustedNote")}</Banner>}
+        {plan.searchStopped && <Banner tone="warn">{t("searchStoppedNote")}</Banner>}
         {plan.error && <Banner tone="error">{plan.error}</Banner>}
         <ul className="stack">
           {playlists.map((p) => {
