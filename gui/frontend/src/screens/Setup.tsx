@@ -93,7 +93,8 @@ export function Setup({ flow }: { flow: Flow }) {
         )}
 
         {config.found && (config.problems?.length ?? 0) > 0 && (
-          <details>
+          // Open when a value is malformed: the badge alone does not say how to fix it.
+          <details open={config.fields?.some((f) => f.state === "invalid")}>
             <summary className="link small">{t("setupDetails")}</summary>
             <ul className="small muted" style={{ marginTop: 8 }}>
               {config.problems!.map((p) => (

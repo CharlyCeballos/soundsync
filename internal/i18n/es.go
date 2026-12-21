@@ -48,7 +48,10 @@ var es = map[string]string{
 	"%q must include a callback path such as /callback": "%q debe incluir una ruta de callback como /callback",
 	"%q must not include a query or fragment":           "%q no debe incluir query ni fragmento",
 
-	"%s is required (Google Desktop clients need it even with PKCE)": "%s es obligatorio (los clientes Desktop de Google lo requieren aun con PKCE)",
+	"%s is required (Google Desktop clients need it even with PKCE)":                                             "%s es obligatorio (los clientes Desktop de Google lo requieren aun con PKCE)",
+	"%s should be the Client ID from the Spotify Developer Dashboard: 32 characters, digits 0-9 and letters a-f": "%s debe ser el Client ID del Spotify Developer Dashboard: 32 caracteres, dígitos 0-9 y letras a-f",
+	"%s should be the Client ID of your Desktop client in Google Cloud, which ends in %s":                        "%s debe ser el Client ID de tu cliente Desktop en Google Cloud, que termina en %s",
+	"%s looks incomplete (%d characters): copy the whole client secret from Google Cloud again":                  "%s parece incompleto (%d caracteres): vuelve a copiar el client secret completo de Google Cloud",
 
 	// internal/oauth
 	"%s login: link not part of this session":         "Inicio de sesión de %s: este enlace no pertenece a esta sesión",

@@ -164,7 +164,7 @@ func TestCloseRevokesGoogleOnce(t *testing.T) {
 func TestShellKeepsCustomEnvFile(t *testing.T) {
 	dir := t.TempDir()
 	custom := filepath.Join(dir, "custom.env")
-	if err := os.WriteFile(custom, []byte("SPOTIFY_CLIENT_ID=x\nGOOGLE_CLIENT_ID=y\nGOOGLE_CLIENT_SECRET=z\n"), 0o600); err != nil {
+	if err := os.WriteFile(custom, []byte("SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\nGOOGLE_CLIENT_ID=1-x.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=test-secret-not-a-real-one\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	clearConfigEnv(t)

@@ -35,7 +35,7 @@ const loginDelay = 400 * time.Millisecond
 
 const e2eEnv = "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\n" +
 	"GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\n" +
-	"GOOGLE_CLIENT_SECRET=GOCSPX-e2e\n"
+	"GOOGLE_CLIENT_SECRET=e2e-secret-not-a-real-one\n"
 
 // e2eHost records what a real host would hand to the OS.
 type e2eHost struct {

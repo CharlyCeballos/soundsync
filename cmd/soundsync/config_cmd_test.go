@@ -23,7 +23,7 @@ func clearConfigEnv(t *testing.T) {
 func TestConfigCheckValidNeverPrintsSecrets(t *testing.T) {
 	clearConfigEnv(t)
 	path := filepath.Join(t.TempDir(), ".env")
-	env := "SPOTIFY_CLIENT_ID=spot-abc123\nGOOGLE_CLIENT_ID=goog-xyz789.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=GOCSPX-supersecret\n"
+	env := "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\nGOOGLE_CLIENT_ID=goog-xyz789.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=test-secret-not-a-real-one\n"
 	if err := os.WriteFile(path, []byte(env), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -40,6 +40,37 @@ func TestConfigCheckValidNeverPrintsSecrets(t *testing.T) {
 	}
 	if !strings.Contains(got, "OK") {
 		t.Errorf("expected OK in output:\n%s", got)
+	}
+}
+
+func TestConfigCheckMalformedValues(t *testing.T) {
+	clearConfigEnv(t)
+	path := filepath.Join(t.TempDir(), ".env")
+	env := "SPOTIFY_CLIENT_ID=spot-abc123\nGOOGLE_CLIENT_ID=goog-xyz789.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=GOCS\n"
+	if err := os.WriteFile(path, []byte(env), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := runConfigCheck(&out, path); err == nil {
+		t.Fatalf("a malformed config must fail:\n%s", out.String())
+	}
+	got := out.String()
+	mustContain(t, "config check", got, "32 characters", "looks incomplete (4 characters)")
+	states := map[string]string{}
+	for _, line := range strings.Split(got, "\n") {
+		if f := strings.Fields(line); len(f) == 2 {
+			states[f[0]] = f[1]
+		}
+	}
+	for key, want := range map[string]string{"SPOTIFY_CLIENT_ID": "invalid", "GOOGLE_CLIENT_ID": "set", "GOOGLE_CLIENT_SECRET": "invalid"} {
+		if states[key] != want {
+			t.Errorf("%s shows %q, want %q:\n%s", key, states[key], want, got)
+		}
+	}
+	for _, value := range []string{"spot-abc123", "GOCS"} {
+		if strings.Contains(got, value) {
+			t.Errorf("output echoes %q:\n%s", value, got)
+		}
 	}
 }
 

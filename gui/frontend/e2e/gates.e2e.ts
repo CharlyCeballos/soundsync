@@ -5,7 +5,7 @@ import { test, expect, english } from "./fixtures";
 const filledEnv =
   "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\n" +
   "GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\n" +
-  "GOOGLE_CLIENT_SECRET=GOCSPX-e2e\n";
+  "GOOGLE_CLIENT_SECRET=e2e-secret-not-a-real-one\n";
 
 test.describe("without a settings file", () => {
   test.use({ scenario: "noconfig" });
@@ -22,6 +22,13 @@ test.describe("without a settings file", () => {
     expect(world.opened).toContain(path.join(world.dir, ".env"));
     const created = fs.readFileSync(path.join(world.dir, ".env"), "utf8");
     expect(created).toContain("SPOTIFY_REDIRECT_URI=http://127.0.0.1:8888/callback");
+
+    // A secret pasted short is caught here, before any browser opens (todo P.4).
+    fs.writeFileSync(path.join(world.dir, ".env"), filledEnv.replace("e2e-secret-not-a-real-one", "GOCS"));
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.getByText("Not valid")).toHaveCount(1);
+    await expect(page.getByText("GOOGLE_CLIENT_SECRET looks incomplete (4 characters)")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Set up your Spotify and Google apps" })).toBeVisible();
 
     // The user fills the file in an editor and comes back to the window.
     fs.writeFileSync(path.join(world.dir, ".env"), filledEnv);

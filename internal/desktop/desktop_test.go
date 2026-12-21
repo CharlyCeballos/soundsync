@@ -70,7 +70,7 @@ func (h *host) count(event string) int {
 
 const validEnv = "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\n" +
 	"GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\n" +
-	"GOOGLE_CLIENT_SECRET=GOCSPX-test\n"
+	"GOOGLE_CLIENT_SECRET=test-secret-not-a-real-one\n"
 
 // clearEnv keeps the developer's real environment out of the config checks.
 func clearEnv(t *testing.T) {
@@ -180,6 +180,29 @@ func TestFirstRunGates(t *testing.T) {
 		if strings.Contains(f.State, "GOCSPX") {
 			t.Fatal("secrets never reach the frontend")
 		}
+	}
+}
+
+// A secret pasted short (todo P.4) shows as invalid on the setup screen and
+// stops the login before any browser page opens.
+func TestMalformedSecretBlocksLogin(t *testing.T) {
+	f := newFixture(t, fakeapi.NewChannel())
+	env := strings.Replace(validEnv, "test-secret-not-a-real-one", "GOCS", 1)
+	if err := os.WriteFile(filepath.Join(f.dir, ".env"), []byte(env), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st := f.app.Settings.Status().Config
+	if st.OK || st.Fields[3].Name != config.EnvGoogleClientSecret || st.Fields[3].State != "invalid" {
+		t.Errorf("config view = %+v", st)
+	}
+	if len(st.Problems) != 1 || !strings.Contains(st.Problems[0], "incomplete") || strings.Contains(st.Problems[0], "GOCS") {
+		t.Errorf("problems = %q, want one that explains without echoing the secret", st.Problems)
+	}
+	if _, err := f.app.Accounts.ConnectSpotify(t.Context()); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Errorf("connect with a malformed secret: err = %v", err)
+	}
+	if n := f.host.count(EventLoginURL); n != 0 {
+		t.Errorf("%d login pages opened, want none", n)
 	}
 }
 
