@@ -14,6 +14,8 @@ export function Setup({ flow }: { flow: Flow }) {
   const [checking, setChecking] = useState(false);
   const status = flow.status!;
   const config = status.config;
+  // A malformed value needs fixing, not filling in (todo P.4).
+  const hasInvalid = config.fields?.some((f) => f.state === "invalid") ?? false;
 
   const recheck = async () => {
     setChecking(true);
@@ -61,7 +63,7 @@ export function Setup({ flow }: { flow: Flow }) {
                   </button>
                 )}
               </div>
-              {config.found && <p className="small muted">{t("setupCreated")}</p>}
+              {config.found && <p className="small muted">{t(hasInvalid ? "setupFixInvalid" : "setupCreated")}</p>}
             </div>
           </li>
           <li>
@@ -94,7 +96,7 @@ export function Setup({ flow }: { flow: Flow }) {
 
         {config.found && (config.problems?.length ?? 0) > 0 && (
           // Open when a value is malformed: the badge alone does not say how to fix it.
-          <details open={config.fields?.some((f) => f.state === "invalid")}>
+          <details open={hasInvalid}>
             <summary className="link small">{t("setupDetails")}</summary>
             <ul className="small muted" style={{ marginTop: 8 }}>
               {config.problems!.map((p) => (

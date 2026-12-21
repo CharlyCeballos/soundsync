@@ -32,6 +32,7 @@ export const en = {
   setupCreate: "Create the settings file",
   setupOpenFile: "Open the file",
   setupCreated: "The file is ready. Fill in the empty values and save it.",
+  setupFixInvalid: "Some values don't look right: fix them as explained under “What Soundsync found” and save the file.",
   setupStep3: "Save the file and come back",
   setupStep3Help: "Soundsync checks again when you come back to this window.",
   setupRecheck: "Check again",

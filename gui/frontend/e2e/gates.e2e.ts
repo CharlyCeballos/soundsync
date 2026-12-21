@@ -28,6 +28,8 @@ test.describe("without a settings file", () => {
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(page.getByText("Not valid")).toHaveCount(1);
     await expect(page.getByText("GOOGLE_CLIENT_SECRET looks incomplete (4 characters)")).toBeVisible();
+    await expect(page.getByText("Some values don't look right")).toBeVisible();
+    await expect(page.getByText("Fill in the empty values")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Set up your Spotify and Google apps" })).toBeVisible();
 
     // The user fills the file in an editor and comes back to the window.

@@ -32,6 +32,7 @@ export const es: Messages = {
   setupCreate: "Crear el archivo de configuración",
   setupOpenFile: "Abrir el archivo",
   setupCreated: "El archivo está listo. Llena los valores vacíos y guárdalo.",
+  setupFixInvalid: "Algunos valores no se ven bien: corrígelos como se explica en “Lo que encontró Soundsync” y guarda el archivo.",
   setupStep3: "Guarda el archivo y regresa",
   setupStep3Help: "Soundsync revisa de nuevo cuando regresas a esta ventana.",
   setupRecheck: "Revisar de nuevo",
