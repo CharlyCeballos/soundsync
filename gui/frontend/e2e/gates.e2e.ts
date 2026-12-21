@@ -51,3 +51,24 @@ test.describe("before consent", () => {
     await expect(page.getByRole("heading", { name: "Connect your Spotify account" })).toBeVisible();
   });
 });
+
+// Review of round 4: focus moves only when the focused control disappears.
+// Clicking empty space and coming back from the editor must not scroll the
+// page back up to the heading.
+test.describe("focus on the setup screen", () => {
+  test.use({ scenario: "noconfig", viewport: { width: 900, height: 480 } });
+
+  test("a click on empty space keeps the scroll position", async ({ page }) => {
+    await english(page);
+    await page.getByRole("button", { name: "Create the settings file" }).click();
+    await expect(page.getByText("SPOTIFY_CLIENT_ID", { exact: true })).toBeVisible();
+    await page.getByText("GOOGLE_REDIRECT_URI", { exact: true }).scrollIntoViewIfNeeded();
+    const scrolled = await page.evaluate(() => document.querySelector("main")!.scrollTop || window.scrollY);
+    expect(scrolled).toBeGreaterThan(0);
+    await page.getByText("GOOGLE_REDIRECT_URI", { exact: true }).click(); // plain text: focus goes to <body>
+    await page.evaluate(() => window.dispatchEvent(new Event("focus"))); // back from the editor: re-render
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.querySelector("main")!.scrollTop || window.scrollY)).toBe(scrolled);
+    await expect(page.getByRole("heading", { name: "Set up your Spotify and Google apps" })).not.toBeFocused();
+  });
+});

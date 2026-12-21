@@ -148,10 +148,26 @@ test("keyboard focus lands on each new step's heading", async ({ page }) => {
   await page.getByRole("button", { name: "Find the songs on YouTube" }).press("Enter");
   await expect(page.getByRole("button", { name: "Write to YouTube" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Review what will change on YouTube" })).toBeFocused();
+  // Focus stays on the heading, so a status line tells screen readers the search ended.
+  await expect(page.getByRole("status").filter({ hasText: "Search finished" })).toHaveCount(1);
 
   await page.getByRole("button", { name: "Write to YouTube" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeFocused();
   // The next Tab continues inside the new screen, not from the top bar.
   await page.keyboard.press("Tab");
   expect(await page.evaluate(() => Boolean(document.activeElement?.closest("main")))).toBe(true);
+});
+
+// Review of round 4: a control that disappears inside the open options panel
+// keeps focus in the panel, not on the screen behind it.
+test("disconnecting from the options panel keeps focus in the panel", async ({ page }) => {
+  await english(page);
+  await page.getByRole("button", { name: "Connect Spotify" }).click();
+  await expect(page.getByRole("heading", { name: "Choose the playlists to copy" })).toBeVisible();
+  await page.getByRole("button", { name: "Options" }).click();
+  const panel = page.getByRole("complementary", { name: "Options" });
+  await panel.getByRole("button", { name: "Disconnect Spotify" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Connect your Spotify account" })).toBeVisible();
+  await expect(panel).toBeVisible();
+  expect(await page.evaluate(() => Boolean(document.activeElement?.closest("#options")))).toBe(true);
 });

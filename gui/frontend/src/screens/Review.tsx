@@ -37,6 +37,10 @@ export function Review({ flow }: { flow: Flow }) {
         <h1>{t(showSpotify ? "songsTitle" : "reviewTitle")}</h1>
         {!showSpotify && <p>{t("channelLine", { channel: channel.title })}</p>}
       </div>
+      {/* The search can take minutes and its bars are not live: say when it starts and ends. */}
+      <p className="visually-hidden" role="status">
+        {flow.busy === "plan" ? t("searching") : plan ? t("searchDone") : ""}
+      </p>
 
       {flow.error && <div style={{ marginBottom: 16 }}><Banner tone="error">{flow.error}</Banner></div>}
 

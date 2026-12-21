@@ -129,6 +129,7 @@ export const en = {
     "Each song that isn't on YouTube yet uses one search, and YouTube allows about 100 a day. Songs copied before use none.",
   answerFirst: "Answer the question above to continue.",
   searching: "Looking for the songs on YouTube…",
+  searchDone: "Search finished: review the changes below.",
   progressSongs: "{done} of {total} songs",
   stop: "Stop",
   stoppedNothingWritten: "Stopped. Nothing was written on YouTube.",

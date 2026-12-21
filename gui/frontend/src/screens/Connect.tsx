@@ -14,6 +14,7 @@ export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | 
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
   const waiting = flow.busy === provider;
   const loginURL = flow.login?.provider === provider ? flow.login.url : null;
+  useEffect(() => setCopy("idle"), [loginURL]); // a new login gets a fresh button
   const isSpotify = provider === "spotify";
 
   const copyLink = async () => {
@@ -24,7 +25,9 @@ export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | 
       setCopy("copied");
       resetTimer.current = window.setTimeout(() => setCopy("idle"), 2000);
     } catch {
-      setCopy("failed"); // the "open the login page" link next to it still works
+      // Wails 3.1.0 does not report the OS clipboard's own failures, only
+      // its runtime's; the "open the login page" link next to it still works.
+      setCopy("failed");
     }
   };
 

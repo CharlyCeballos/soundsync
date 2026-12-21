@@ -129,6 +129,7 @@ export const es: Messages = {
     "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. Las que ya se copiaron no usan ninguna.",
   answerFirst: "Responde la pregunta de arriba para continuar.",
   searching: "Buscando las canciones en YouTube…",
+  searchDone: "Búsqueda terminada: revisa los cambios abajo.",
   progressSongs: "{done} de {total} canciones",
   stop: "Detener",
   stoppedNothingWritten: "Detenido. No se escribió nada en YouTube.",
