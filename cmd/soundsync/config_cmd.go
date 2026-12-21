@@ -16,6 +16,8 @@ func newConfigCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
 		Short: i18n.T("Inspect local configuration"),
+		Args:  cobra.ArbitraryArgs,
+		RunE:  listCommands(a),
 	}
 	cmd.AddCommand(&cobra.Command{
 		Use:   "check",

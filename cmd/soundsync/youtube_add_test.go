@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,7 +19,7 @@ import (
 func runLines(t *testing.T, a *app, lines ...string) (string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	if err := runShell(a, strings.NewReader(strings.Join(lines, "\n")), &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, strings.NewReader(strings.Join(lines, "\n")), &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	return out.String(), errOut.String()

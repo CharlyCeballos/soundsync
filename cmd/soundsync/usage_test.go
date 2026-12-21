@@ -38,6 +38,10 @@ func TestUsageErrorsFollowTheLanguage(t *testing.T) {
 		{[]string{"youtube", "add", "X", "--limit"}, "--limit necesita un valor"},
 		{[]string{"youtube", "add", "X", "--nope"}, "opción desconocida --nope"},
 		{[]string{"youtube", "add", "X", "-z"}, "opción desconocida -z"},
+		// Review of round 2: a typo under a command group printed its help and exited 0.
+		{[]string{"youtube", "ad", "X"}, `comando desconocido "ad"; corre 'soundsync youtube --help' para ver los comandos (¿quisiste decir "add"?)`},
+		{[]string{"spotify", "bogus"}, `comando desconocido "bogus"; corre 'soundsync spotify --help'`},
+		{[]string{"---x"}, "sintaxis de opción inválida: ---x"},
 	} {
 		out, err := runRoot(t, i18n.ES, tc.args...)
 		if err == nil {
@@ -61,8 +65,12 @@ func TestNoArgumentsStillShowsHelp(t *testing.T) {
 }
 
 func TestShellUnknownCommandPointsToHelp(t *testing.T) {
-	_, errOut := runLines(t, newApp(), "frobnicate", "exit")
-	mustContain(t, "stderr", errOut, `unknown command "frobnicate"; type 'help'`)
+	_, errOut := runLines(t, newApp(), "frobnicate", "youtube ad X", "completion powershell", "exit")
+	mustContain(t, "stderr", errOut,
+		`unknown command "frobnicate"; type 'help'`,
+		`unknown command "ad"; type 'help youtube'`,
+		`unknown command "completion"`, // shell completion scripts make no sense inside the shell
+	)
 	if strings.Contains(errOut, "--help") {
 		t.Errorf("inside the shell the hint must be 'help', not --help:\n%s", errOut)
 	}

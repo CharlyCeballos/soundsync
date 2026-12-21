@@ -27,15 +27,15 @@ func newShellCmd(a *app) *cobra.Command {
 		Short: i18n.T("Run several commands with one login per service (tokens kept in memory until exit)"),
 		Args:  noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runShell(a, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr())
+			return runShell(cmd.Context(), a, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr())
 		},
 	}
 }
 
 // runShell reads commands line by line and runs them against the same app,
 // so logins happen once per service. Google access is revoked by the caller
-// (main) when the shell ends.
-func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
+// (main) when the shell ends, also when a termination signal cancels ctx.
+func runShell(ctx context.Context, a *app, in io.Reader, out, errOut io.Writer) error {
 	safeOut := &lockedWriter{w: out}
 	fmt.Fprintln(safeOut, i18n.T("Soundsync shell. Each service asks for a browser login on first use;"))
 	fmt.Fprintln(safeOut, i18n.T("tokens stay in memory until you type 'exit'. Type 'help' for commands."))
@@ -80,11 +80,11 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 
 	for {
 		fmt.Fprint(safeOut, shellPrompt)
-		line, err := lr.next(context.Background())
+		line, err := lr.next(ctx)
 		if err != nil {
 			fmt.Fprintln(safeOut)
-			if errors.Is(err, io.EOF) {
-				return nil // Ctrl+Z/Ctrl+D
+			if errors.Is(err, io.EOF) || errors.Is(err, context.Canceled) {
+				return nil // Ctrl+Z/Ctrl+D, or a termination signal (main revokes)
 			}
 			return err
 		}
@@ -112,7 +112,7 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 		root.SetErr(errOut)
 		busy.Store(true)
 		// Errors are already printed by cobra; the shell keeps going.
-		_ = root.ExecuteContext(context.Background())
+		_ = root.ExecuteContext(ctx)
 		busy.Store(false)
 	}
 }

@@ -34,18 +34,12 @@ func newRootCmd(a *app) *cobra.Command {
 		Short:        i18n.T("Copy Spotify playlists to YouTube"),
 		Long:         i18n.T("Soundsync copies your Spotify playlists to YouTube playlists (visible in YouTube Music).\nTokens stay in memory and are never written to disk."),
 		SilenceUsage: true,
-		// Runnable so an unknown command reaches unknownCommand instead of
-		// Cobra's English-only message.
-		Args:                       cobra.ArbitraryArgs,
-		SuggestionsMinimumDistance: 2, // Cobra's own default, applied only on its error path
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) == 0 {
-				return cmd.Help()
-			}
-			return unknownCommand(cmd, args[0], a.inShell)
-		},
+		Args:         cobra.ArbitraryArgs,
+		RunE:         listCommands(a),
 	}
 	cmd.SetFlagErrorFunc(flagError)
+	// Shell completion scripts are for the system shell, not this one.
+	cmd.CompletionOptions.DisableDefaultCmd = a.inShell
 	// Default to the current value: the shell rebuilds this tree for every
 	// line, and a fixed ".env" default would undo a custom --env-file.
 	cmd.PersistentFlags().StringVar(&a.envFile, "env-file", a.envFile, i18n.T("path to the local .env file with your OAuth client IDs"))

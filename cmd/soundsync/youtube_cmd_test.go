@@ -64,7 +64,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 		"exit",
 	}, "\n"))
 	var out, errOut bytes.Buffer
-	if err := runShell(a, in, &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, in, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
@@ -110,7 +110,7 @@ func TestYouTubeCreateYesSkipsPromptAndHonoursPrivacy(t *testing.T) {
 	a := newTestApp(t, yt)
 	in := strings.NewReader("youtube create Way --yes --privacy unlisted\nexit\n")
 	var out, errOut bytes.Buffer
-	if err := runShell(a, in, &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, in, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	if yt.Inserts != 1 || strings.Contains(out.String(), "Go ahead?") {
@@ -133,7 +133,7 @@ func TestYouTubeCreateBadPrivacyNeedsNoLogin(t *testing.T) {
 	}
 	in := strings.NewReader("youtube create Way --privacy secret\nexit\n")
 	var out, errOut bytes.Buffer
-	runShell(a, in, &out, &errOut)
+	runShell(context.Background(), a, in, &out, &errOut)
 	if !strings.Contains(errOut.String(), `invalid --privacy "secret"`) {
 		t.Errorf("want privacy error:\n%s", errOut.String())
 	}

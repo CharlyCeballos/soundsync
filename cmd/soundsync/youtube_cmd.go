@@ -20,6 +20,8 @@ func newYouTubeCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "youtube",
 		Short: i18n.T("Read and create playlists on your YouTube channel (token revoked on exit)"),
+		Args:  cobra.ArbitraryArgs,
+		RunE:  listCommands(a),
 	}
 	cmd.AddCommand(
 		command(a, "playlists", nil, "List the playlists on your YouTube channel", noArgs, runYouTubePlaylists),

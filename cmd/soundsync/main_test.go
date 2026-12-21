@@ -98,6 +98,35 @@ func TestRunSignalRevokesAndExitsOne(t *testing.T) {
 	}
 }
 
+// A signal that arrives while a login is finishing lets the cancelled command
+// end first, so a token issued meanwhile is revoked before the process exits
+// (review of round 2; YouTube Policies III.D.2).
+func TestRunSignalWaitsForATokenInFlight(t *testing.T) {
+	revoked := slowRevoker(t)
+	var caught chan<- os.Signal
+	notifySignals = func(c chan<- os.Signal, _ ...os.Signal) { caught = c }
+	t.Cleanup(func() { notifySignals = signal.Notify })
+
+	a := newApp()
+	a.newYouTube = func(ctx context.Context, _ io.Writer, _ *app) (*session.YouTube, error) {
+		caught <- syscall.SIGTERM
+		<-ctx.Done()
+		time.Sleep(50 * time.Millisecond) // the token exchange was already on the wire
+		return &session.YouTube{Token: &oauth2.Token{AccessToken: "a", RefreshToken: "late"}}, nil
+	}
+	var atExit []string
+	exits := make(chan int, 1)
+	var out bytes.Buffer
+	run(a, []string{"login", "youtube"}, &out, func(c int) { atExit = revoked(); exits <- c })
+
+	if c := <-exits; c != 1 {
+		t.Errorf("signal exit code %d, want 1", c)
+	}
+	if len(atExit) != 1 || atExit[0] != "late" {
+		t.Errorf("revoked before exiting: %v, want [late]", atExit)
+	}
+}
+
 func TestRunFailedCommandExitsOne(t *testing.T) {
 	var out bytes.Buffer
 	if code := run(newApp(), []string{"youtube", "add"}, &out, func(int) {}); code != 1 {

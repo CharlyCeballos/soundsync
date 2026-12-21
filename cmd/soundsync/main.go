@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 )
@@ -16,6 +17,11 @@ var version = "dev"
 // notifySignals is signal.Notify; tests replace it to send a signal.
 var notifySignals = signal.Notify
 
+// shutdownGrace bounds how long a signal waits for the cancelled command, so
+// a token that was already being issued is stored and revoked, without
+// letting a stuck command keep the process alive.
+const shutdownGrace = 5 * time.Second
+
 func main() {
 	_ = i18n.Set(i18n.Default()) // cannot fail: Default only returns es or en
 	applyLangFlag(os.Args[1:])
@@ -24,8 +30,8 @@ func main() {
 
 // run executes one command line, then revokes Google access however it
 // ended (Policies III.D.2), and returns the exit code. A termination signal
-// (SIGTERM/SIGHUP) cancels the command, revokes and calls exit at once (todo
-// R.9). The watcher reads a signal channel, not a signal.NotifyContext: that
+// (SIGTERM/SIGHUP) cancels the command, waits up to shutdownGrace for it to
+// end, revokes and calls exit (todo R.9). The watcher reads a signal channel, not a signal.NotifyContext: that
 // context is also cancelled by its own stop, which passed for a signal.
 func run(a *app, args []string, out io.Writer, exit func(int)) int {
 	sigs := make(chan os.Signal, 1)
@@ -40,6 +46,10 @@ func run(a *app, args []string, out io.Writer, exit func(int)) int {
 		select {
 		case <-sigs:
 			cancel()
+			select {
+			case <-finished:
+			case <-time.After(shutdownGrace):
+			}
 			a.close(out)
 			exit(1)
 		case <-finished:

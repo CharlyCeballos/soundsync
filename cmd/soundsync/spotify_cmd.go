@@ -22,6 +22,8 @@ func newSpotifyCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "spotify",
 		Short: i18n.T("Read your Spotify playlists (token kept in memory only)"),
+		Args:  cobra.ArbitraryArgs,
+		RunE:  listCommands(a),
 	}
 	cmd.AddCommand(
 		command(a, "playlists", nil, "List the playlists in your Spotify library", noArgs, runSpotifyPlaylists),
