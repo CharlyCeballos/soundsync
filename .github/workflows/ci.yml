@@ -35,6 +35,11 @@ jobs:
       - name: test
         if: runner.os == 'Windows'
         run: go test ./...
+      # Known vulnerabilities reachable from this code, with the Go that builds
+      # the release (todo R.12). Pinned: go run checks it against sum.golang.org.
+      - name: govulncheck
+        if: runner.os == 'Linux'
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   # The desktop app (todo 4.6): built in Debian 13, the release it ships for,
   # by the same script the release runs. The backend's tests run above with
@@ -76,3 +81,6 @@ jobs:
           go vet -tags server,e2e .
           GOOS=windows go vet .
           go test .
+      - name: govulncheck (desktop module)
+        working-directory: gui
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
