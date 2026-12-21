@@ -43,9 +43,22 @@ func SameLength(trackMS int, video time.Duration) bool {
 	return (time.Duration(trackMS)*time.Millisecond - video).Abs() <= LengthTolerance
 }
 
-// Squash lowercases and drops all whitespace, for loose name comparisons
+// Squash folds and drops all whitespace, for loose name comparisons
 // ("Ariana Grande" against the channel "ArianaGrandeVevo").
-func Squash(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), "") }
+func Squash(s string) string { return strings.Join(strings.Fields(Fold(s)), "") }
+
+// Fold lowercases and drops the accents of Latin letters, so "Tú Con Él" on
+// YouTube compares equal to "Tu Con El" on Spotify (todo I.14).
+func Fold(s string) string { return unaccent.Replace(strings.ToLower(s)) }
+
+var unaccent = strings.NewReplacer(
+	"á", "a", "à", "a", "â", "a", "ä", "a", "ã", "a", "å", "a",
+	"é", "e", "è", "e", "ê", "e", "ë", "e",
+	"í", "i", "ì", "i", "î", "i", "ï", "i",
+	"ó", "o", "ò", "o", "ô", "o", "ö", "o", "õ", "o",
+	"ú", "u", "ù", "u", "û", "u", "ü", "u",
+	"ñ", "n", "ç", "c",
+)
 
 var liveRE = regexp.MustCompile(`\blive\b|\ben vivo\b`)
 

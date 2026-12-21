@@ -42,6 +42,17 @@ func TestPreMatchTitleArtistAndLength(t *testing.T) {
 	}
 }
 
+// Seen on a real copy (todo I.14): Spotify writes "Tu Con El" by "Frankie
+// Ruiz", YouTube Music "Tú Con Él" on "Frankie Ruíz - Topic"; without
+// ignoring accents each run spent a search on a song already copied.
+func TestPreMatchIgnoresAccents(t *testing.T) {
+	entries := []spotify.Entry{track(1, "Tu Con El", "Frankie Ruiz", 4*time.Minute)}
+	items := []youtube.Item{{ID: "i1", VideoID: "tu", Title: "Tú Con Él (Remastered 2026)", Channel: "Frankie Ruíz - Topic"}}
+	if got := PreMatch(entries, items, map[string]time.Duration{"tu": 4 * time.Minute}); len(got) != 1 || got[1].Video.ID != "tu" {
+		t.Errorf("PreMatch = %+v, want the accented video", got)
+	}
+}
+
 func TestPreMatchClaimsEachVideoOnce(t *testing.T) {
 	entries := []spotify.Entry{
 		track(1, "Hallelujah", "Jeff Buckley", 6*time.Minute),
