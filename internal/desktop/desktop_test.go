@@ -317,6 +317,43 @@ func TestCreateWhenTheUserSaysNew(t *testing.T) {
 	}
 }
 
+// On real accounts the first video added to a playlist created a moment
+// earlier got "409 alreadyExists" and the copy stopped with YouTube's raw
+// text (todo I.14). A short refusal is retried; a lasting one is explained.
+func TestNewPlaylistNotReadyYet(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		refusals  int
+		wantAll   bool // every planned video added
+		wantError string
+	}{
+		{"ready after a moment", 1, true, ""},
+		{"still not ready", 100, false, "YouTube was still getting the new playlist ready."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			ch := fakeapi.NewChannel()
+			ch.Playlists[1] = fakeapi.UnmarkedPlaylist("PLmine", "Covers", "", 0)
+			ch.NotReady = c.refusals
+			f := newFixture(t, ch)
+			f.connect(t)
+			if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.CoversID}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate, Adopt: map[string]string{fakeapi.CoversID: ""}}); err != nil {
+				t.Fatal(err)
+			}
+			run, err := f.app.Copy.Write(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := run.Playlists[0]
+			if (p.Add > 0 && p.Added == p.Add) != c.wantAll || !strings.HasPrefix(p.Error, c.wantError) || !p.Ready {
+				t.Errorf("added=%d of %d error=%q ready=%v, want all=%v and error %q", p.Added, p.Add, p.Error, p.Ready, c.wantAll, c.wantError)
+			}
+		})
+	}
+}
+
 func TestResolveRejects(t *testing.T) {
 	f := newFixture(t, fakeapi.NewChannel())
 	if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID}); !errors.Is(err, ErrSpotifyFirst) {

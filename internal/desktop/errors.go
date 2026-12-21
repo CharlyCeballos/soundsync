@@ -3,6 +3,7 @@ package desktop
 import (
 	"errors"
 	"fmt"
+	"net/http"
 
 	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
@@ -59,6 +60,9 @@ func explain(err error) string {
 	case errors.As(err, &api) && api.Reason == "invalidPlaylistSnippet":
 		// The limits come from YouTube's playlists resource (todo R.19).
 		return i18n.T("YouTube refused the playlist's name or description: names take 1 to 150 characters, descriptions up to 5,000, and neither can contain HTML tags.")
+	case errors.As(err, &api) && api.Status == http.StatusConflict && api.Reason != "videoAlreadyInPlaylist":
+		// Seen on real accounts right after creating a playlist (todo I.14).
+		return i18n.T("YouTube was still getting the new playlist ready. Copy again in a minute: Soundsync only adds what is missing.")
 	case errors.As(err, &api) && api.Status >= 500:
 		return fmt.Sprintf(i18n.T("YouTube had a problem on its side (error %d). Try again in a few minutes."), api.Status)
 	}

@@ -123,14 +123,19 @@ func TestNewFlow(t *testing.T) {
 func init() { apihttp.FirstWait = time.Millisecond }
 
 // Adding a video is only repeated when YouTube says it did nothing: after a
-// server error the video may already be in the playlist.
-func TestAddVideoRetriesOnlyTheRateLimit(t *testing.T) {
+// server error the video may already be in the playlist. A conflict is a
+// refusal too: the first video added to a playlist created a moment ago got
+// "409 alreadyExists" on real accounts, and the playlist stayed empty.
+func TestAddVideoRetriesOnlyRefusals(t *testing.T) {
 	for _, c := range []struct {
 		reason    string
 		status    int
 		wantCalls int
 	}{
 		{"rateLimitExceeded", http.StatusForbidden, 2},
+		{"alreadyExists", http.StatusConflict, 2},
+		{"conflict", http.StatusConflict, 2},
+		{"videoAlreadyInPlaylist", http.StatusConflict, 1},
 		{"quotaExceeded", http.StatusForbidden, 1},
 		{"backendError", http.StatusServiceUnavailable, 1},
 	} {

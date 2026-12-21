@@ -150,7 +150,7 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	answer, tries, err := apihttp.Do(c.http, req, rateLimited)
+	answer, tries, err := apihttp.Do(c.http, req, refusedForNow)
 	c.units.Add(cost * int64(tries))
 	if path == searchPath {
 		c.searches.Add(int64(tries))
@@ -170,11 +170,19 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 	return nil
 }
 
-// rateLimited reports a short limit on the pace of requests, which YouTube
-// asks to retry; the daily quota has its own reasons and is not retried.
-func rateLimited(a apihttp.Answer) bool {
-	reason := parseAPIError(a).Reason
-	return reason == "rateLimitExceeded" || reason == "userRateLimitExceeded"
+// refusedForNow reports an answer that changed nothing and may work a moment
+// later: a short limit on the pace of requests, or a conflict with the
+// resource's state. The first video added to a playlist created a moment
+// earlier got "409 alreadyExists" on real accounts, with the playlist left
+// empty. The daily quota and "video already in the playlist" are final.
+func refusedForNow(a apihttp.Answer) bool {
+	switch parseAPIError(a).Reason {
+	case "rateLimitExceeded", "userRateLimitExceeded":
+		return true
+	case "alreadyExists", "conflict":
+		return a.Status == http.StatusConflict
+	}
+	return false
 }
 
 func parseAPIError(a apihttp.Answer) *APIError {

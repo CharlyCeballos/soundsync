@@ -32,6 +32,10 @@ type YouTube struct {
 	RefuseVideo map[string]bool
 	// FailItemsList makes playlistItems.list answer 500 backendError.
 	FailItemsList bool
+	// NotReady makes this many playlistItems.insert calls into a playlist
+	// created by this fake answer 409 alreadyExists and add nothing, as
+	// YouTube did on real accounts right after creating a playlist.
+	NotReady int
 
 	Inserts     int // playlists.insert calls
 	Updates     int // playlists.update calls
@@ -203,8 +207,14 @@ func (f *YouTube) insertItem(w http.ResponseWriter, r *http.Request) {
 	if f.Items == nil {
 		f.Items = map[string][]Item{}
 	}
-	title, channel := f.snippetOf(vid)
 	pl := body.Snippet.PlaylistID
+	if f.NotReady > 0 && strings.HasPrefix(pl, "PLfake") {
+		f.NotReady--
+		w.WriteHeader(http.StatusConflict)
+		w.Write([]byte(`{"error":{"code":409,"message":"Requested entity already exists","errors":[{"reason":"alreadyExists"}]}}`))
+		return
+	}
+	title, channel := f.snippetOf(vid)
 	f.Items[pl] = append(f.Items[pl], Item{ID: fmt.Sprintf("item%d", f.ItemInserts), VideoID: vid, Title: title, Channel: channel})
 	w.Write([]byte(`{"id":"item"}`))
 }

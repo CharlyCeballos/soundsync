@@ -90,10 +90,11 @@ var es = map[string]string{
 	"%q: choose whether to use your existing playlist or create a new one":                                                                             "%q: elige si usas tu playlist existente o creas una nueva",
 	"\"%s\" already exists; choose another name (Soundsync never overwrites files)":                                                                    "\"%s\" ya existe; elige otro nombre (Soundsync nunca sobrescribe archivos)",
 	"YouTube's daily quota is used up; it resets at midnight Pacific time. Copy again then: Soundsync only adds what is missing.":                      "Se agotó la quota diaria de YouTube; se reinicia a medianoche, hora del Pacífico. Copia otra vez entonces: Soundsync solo agrega lo que falta.",
+	"YouTube was still getting the new playlist ready. Copy again in a minute: Soundsync only adds what is missing.":                                   "YouTube todavía estaba preparando la playlist nueva. Copia otra vez en un minuto: Soundsync solo agrega lo que falta.",
 	"YouTube had a problem on its side (error %d). Try again in a few minutes.":                                                                        "YouTube tuvo un problema de su lado (error %d). Intenta de nuevo en unos minutos.",
 	"YouTube refused the playlist's name or description: names take 1 to 150 characters, descriptions up to 5,000, and neither can contain HTML tags.": "YouTube rechazó el nombre o la descripción de la playlist: los nombres llevan de 1 a 150 caracteres, las descripciones hasta 5,000, y ninguno puede llevar etiquetas HTML.",
-	"Save the Soundsync report":                                                                                                                        "Guardar el reporte de Soundsync",
-	"%w\nrevoke it by hand at https://myaccount.google.com/permissions":                                                                                "%w\nrevócalo a mano en https://myaccount.google.com/permissions",
+	"Save the Soundsync report":                                         "Guardar el reporte de Soundsync",
+	"%w\nrevoke it by hand at https://myaccount.google.com/permissions": "%w\nrevócalo a mano en https://myaccount.google.com/permissions",
 
 	// destinations.go
 	"warning: %q (%s) carries the same Soundsync marker as another playlist; only the first one is used.\n":                                  "aviso: %q (%s) tiene el mismo marcador de Soundsync que otra playlist; solo se usa la primera.\n",
