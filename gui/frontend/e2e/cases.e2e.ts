@@ -35,6 +35,76 @@ test.describe("same-title playlist (todo 4.4)", () => {
   });
 });
 
+test.describe("a video twice in the playlist (todo R.21)", () => {
+  test.use({ scenario: "repeats" });
+
+  test("shows the repeat apart and removes it after the user confirms", async ({ page, app }) => {
+    await english(page);
+    await chooseAndReview(page, ["Covers"]);
+    await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+    await expect(page.getByText("Repeated copy: will be removed")).toBeVisible();
+    await expect(page.getByText("Remove 1 video")).toBeVisible();
+    expect((await app.state()).counts.Deletes).toBe(0); // nothing goes before the yes
+    await page.getByRole("button", { name: "Write to YouTube" }).click();
+    await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+    expect((await app.state()).counts.Deletes).toBe(1);
+  });
+});
+
+test.describe("failures that are not the quota (todo R.24)", () => {
+  test.describe("a refused video", () => {
+    test.use({ scenario: "refused" });
+
+    test("skips it, adds the rest and says which one", async ({ page, app }) => {
+      await english(page);
+      await chooseAndReview(page, ["The Way to My Favorite Part"]);
+      await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+      await page.getByRole("button", { name: "Write to YouTube" }).click();
+      await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+      await expect(page.getByText("YouTube refused this video")).toBeVisible();
+      await expect(page.getByText("Added", { exact: true }).first()).toBeVisible();
+      expect((await app.state()).counts.ItemInserts).toBe(2); // tried both, one refused
+    });
+  });
+
+  test.describe("a search that keeps failing", () => {
+    test.use({ scenario: "searchfail" });
+
+    test("writes what was found; the rest waits", async ({ page, app }) => {
+      await english(page);
+      await chooseAndReview(page, ["The Way to My Favorite Part"]);
+      await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+      await expect(page.getByText("A search kept failing on YouTube's side")).toBeVisible();
+      await expect(page.getByText("backendError")).toHaveCount(0); // no raw API text
+      await page.getByRole("button", { name: "Write to YouTube" }).click();
+      await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+      const { counts } = await app.state();
+      expect(counts.ItemInserts).toBe(1); // the song found before the failure
+      expect(counts.Searches).toBe(4); // one fine, then one sent three times: no search repeated
+    });
+  });
+});
+
+test.describe("a collaborative playlist (todo T.7)", () => {
+  test.use({ scenario: "collab" });
+
+  test("a friend's playlist the user edits is copied to the user's own channel", async ({ page, app }) => {
+    await english(page);
+    await page.getByRole("button", { name: "Connect Spotify" }).click();
+    await expect(page.getByText("Collaborative")).toBeVisible();
+    await page.getByRole("checkbox", { name: /Road Trip/ }).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Connect YouTube" }).click();
+    await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+    await expect(page.getByText("Create “Road Trip” (private)")).toBeVisible();
+    await page.getByRole("button", { name: "Write to YouTube" }).click();
+    await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+    const { counts } = await app.state();
+    expect(counts.Inserts).toBe(1);
+    expect(counts.ItemInserts).toBe(2);
+  });
+});
+
 test.describe("a large library", () => {
   test.use({ scenario: "many" });
 

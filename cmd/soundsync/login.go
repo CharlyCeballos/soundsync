@@ -14,10 +14,12 @@ func newLoginCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: i18n.T("Log in to a service and show the connected account (token kept in memory only)"),
+		Args:  cobra.ArbitraryArgs,
+		RunE:  listCommands(a),
 	}
 	cmd.AddCommand(
-		command(a, "spotify", nil, "Log in to Spotify and show the connected account", cobra.NoArgs, runSpotifyLogin),
-		command(a, "youtube", []string{"google"}, "Log in to Google and show the YouTube channel (token revoked on exit)", cobra.NoArgs, runYouTubeLogin),
+		command(a, "spotify", nil, "Log in to Spotify and show the connected account", noArgs, runSpotifyLogin),
+		command(a, "youtube", []string{"google"}, "Log in to Google and show the YouTube channel (token revoked on exit)", noArgs, runYouTubeLogin),
 	)
 	return cmd
 }

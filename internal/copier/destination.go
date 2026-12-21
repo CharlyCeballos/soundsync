@@ -7,6 +7,8 @@ package copier
 
 import (
 	"context"
+	"fmt"
+	"unicode/utf8"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
@@ -58,12 +60,19 @@ func Resolve(playlists []youtube.Playlist, srcs []spotify.Playlist) []Destinatio
 // Adopt makes the candidate with playlistID the destination. Only an ID
 // travels from the user: the playlist itself comes from the channel listing,
 // so fields the user never sees (its default language) are kept as they are.
+// A description with no room left for the marker is refused here, before
+// any write: Soundsync never cuts the user's text (todo R.19).
 func (d *Destination) Adopt(playlistID string) error {
 	for _, p := range d.Candidates {
-		if p.ID == playlistID {
-			d.Kind, d.Target = Adopt, p
-			return nil
+		if p.ID != playlistID {
+			continue
 		}
+		desc := transfer.AdoptedDescription(p.Description, d.Source.ID)
+		if utf8.RuneCountInString(desc) > youtube.MaxDescriptionLength {
+			return fmt.Errorf(i18n.T("%q: its description leaves no room for Soundsync's line (YouTube takes %d characters at most); shorten it on YouTube or create a new playlist"), p.Title, youtube.MaxDescriptionLength)
+		}
+		d.Kind, d.Target = Adopt, p
+		return nil
 	}
 	return ErrNotACandidate
 }

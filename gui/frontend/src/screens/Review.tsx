@@ -37,6 +37,10 @@ export function Review({ flow }: { flow: Flow }) {
         <h1>{t(showSpotify ? "songsTitle" : "reviewTitle")}</h1>
         {!showSpotify && <p>{t("channelLine", { channel: channel.title })}</p>}
       </div>
+      {/* The search can take minutes and its bars are not live: say when it starts and ends. */}
+      <p className="visually-hidden" role="status">
+        {flow.busy === "plan" ? t("searching") : plan ? t("searchDone") : ""}
+      </p>
 
       {flow.error && <div style={{ marginBottom: 16 }}><Banner tone="error">{flow.error}</Banner></div>}
 
@@ -147,7 +151,8 @@ function Searching({ flow }: { flow: Flow }) {
   const { t } = useT();
   return (
     <>
-      <section className="panel panel-pad stack" aria-live="polite">
+      {/* No aria-live here: it would read every song aloud. The bars are labelled instead. */}
+      <section className="panel panel-pad stack">
         <div className="row"><Spinner /><h2>{t("searching")}</h2></div>
         <ul className="stack">
           {(flow.dests ?? []).map((d) => {
@@ -160,7 +165,7 @@ function Searching({ flow }: { flow: Flow }) {
                   <span className="spacer" />
                   {searching && <span className="muted num">{t("progressSongs", { done: p.done, total: p.total })}</span>}
                 </div>
-                <progress max={searching ? p.total || 1 : 1} value={searching ? p.done : undefined} />
+                <progress aria-label={d.target?.title ?? d.sourceName} max={searching ? p.total || 1 : 1} value={searching ? p.done : undefined} />
               </li>
             );
           })}
@@ -205,6 +210,7 @@ function YouTubePlan({ flow, plan }: { flow: Flow; plan: Models.RunView }) {
       <section className="panel panel-pad stack" aria-labelledby="changes">
         <h2 id="changes">{t("changesTitle", { channel: plan.channel.title })}</h2>
         {plan.searchesExhausted && <Banner tone="warn">{t("exhaustedNote")}</Banner>}
+        {plan.searchStopped && <Banner tone="warn">{t("searchStoppedNote")}</Banner>}
         {plan.error && <Banner tone="error">{plan.error}</Banner>}
         <ul className="stack">
           {playlists.map((p) => {
@@ -313,6 +319,8 @@ const tone: Partial<Record<RowStatus, string>> = {
   [RowStatus.KeptYours]: "badge-ok",
   [RowStatus.Removed]: "badge-warn",
   [RowStatus.ToRemove]: "badge-warn",
+  [RowStatus.DuplicateRemoved]: "badge-warn",
+  [RowStatus.DuplicateToRemove]: "badge-warn",
   [RowStatus.NoMatch]: "badge-danger",
   [RowStatus.LeftOut]: "badge-danger",
   [RowStatus.Waiting]: "badge-warn",

@@ -13,14 +13,14 @@ func envFrom(m map[string]string) func(string) string {
 
 func TestFromEnvValid(t *testing.T) {
 	cfg, err := FromEnv(envFrom(map[string]string{
-		EnvSpotifyClientID:    " spotify-id ",
-		EnvGoogleClientID:     "google-id",
-		EnvGoogleClientSecret: "google-secret",
+		EnvSpotifyClientID:    " " + validSpotifyID + " ",
+		EnvGoogleClientID:     validGoogleID,
+		EnvGoogleClientSecret: validSecret,
 	}))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if cfg.SpotifyClientID != "spotify-id" {
+	if cfg.SpotifyClientID != validSpotifyID {
 		t.Errorf("client ID not trimmed: %q", cfg.SpotifyClientID)
 	}
 	if got := cfg.SpotifyRedirectURI.String(); got != DefaultSpotifyRedirectURI {
@@ -29,8 +29,70 @@ func TestFromEnvValid(t *testing.T) {
 	if got := cfg.GoogleRedirectURI.String(); got != DefaultGoogleRedirectURI {
 		t.Errorf("google redirect default = %q", got)
 	}
-	if cfg.GoogleClientSecret != "google-secret" {
+	if cfg.GoogleClientSecret != validSecret {
 		t.Errorf("secret not loaded: %q", cfg.GoogleClientSecret)
+	}
+}
+
+// Values shaped like the real ones; none is a real credential.
+const (
+	validSpotifyID = "0123456789abcdef0123456789ABCDEF"
+	validGoogleID  = "123-abc.apps.googleusercontent.com"
+	validSecret    = "test-secret-not-a-real-one"
+)
+
+// A value pasted wrong (todo P.4: a 4-character secret looked fine until the
+// token exchange) is refused before any browser opens, says what the value
+// should look like, and never echoes it.
+func TestFromEnvRejectsMalformedValues(t *testing.T) {
+	cases := []struct {
+		key, value, want string
+	}{
+		{EnvSpotifyClientID, "spot-abc123", "32 characters"},
+		{EnvSpotifyClientID, "0123456789abcdef0123456789abcdeg", "32 characters"},
+		{EnvGoogleClientID, "123-abc", ".apps.googleusercontent.com"},
+		{EnvGoogleClientSecret, "GOCS", "incomplete"},
+	}
+	for _, c := range cases {
+		env := map[string]string{
+			EnvSpotifyClientID:    validSpotifyID,
+			EnvGoogleClientID:     validGoogleID,
+			EnvGoogleClientSecret: validSecret,
+		}
+		env[c.key] = c.value
+		_, err := FromEnv(envFrom(env))
+		if err == nil {
+			t.Errorf("%s=%s: no error", c.key, c.value)
+			continue
+		}
+		msg := err.Error()
+		if !strings.Contains(msg, c.key) || !strings.Contains(msg, c.want) {
+			t.Errorf("%s=%s: error %q should name the key and say %q", c.key, c.value, msg, c.want)
+		}
+		if strings.Contains(msg, c.value) {
+			t.Errorf("%s: error echoes the value: %q", c.key, msg)
+		}
+		if got := Status(err, c.key); got != StatusInvalid {
+			t.Errorf("%s: status %q, want %q", c.key, got, StatusInvalid)
+		}
+	}
+}
+
+func TestStatusOfEachSetting(t *testing.T) {
+	_, err := FromEnv(envFrom(map[string]string{
+		EnvGoogleClientID:    validGoogleID,
+		EnvGoogleRedirectURI: "https://example.com/callback",
+	}))
+	for key, want := range map[string]string{
+		EnvSpotifyClientID:    StatusMissing,
+		EnvSpotifyRedirectURI: StatusSet,
+		EnvGoogleClientID:     StatusSet,
+		EnvGoogleClientSecret: StatusMissing,
+		EnvGoogleRedirectURI:  StatusInvalid,
+	} {
+		if got := Status(err, key); got != want {
+			t.Errorf("%s: status %q, want %q", key, got, want)
+		}
 	}
 }
 

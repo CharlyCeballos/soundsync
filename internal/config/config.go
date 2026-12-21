@@ -6,6 +6,7 @@
 package config
 
 import (
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -35,6 +36,53 @@ const (
 	DefaultSpotifyRedirectURI = "http://127.0.0.1:8888/callback"
 	DefaultGoogleRedirectURI  = "http://127.0.0.1:8889/callback"
 )
+
+// The shape of each client credential, checked before any browser opens so a
+// value pasted wrong fails here and not at the token exchange (todo P.4).
+const (
+	spotifyIDLength = 32 // hex
+	googleIDSuffix  = ".apps.googleusercontent.com"
+	// Google secrets measure 35 (GOCSPX-...) or 24 (older clients).
+	minSecretLength = 20
+)
+
+// Setting statuses, as Status reports them.
+const (
+	StatusSet     = "set"
+	StatusMissing = "missing"
+	StatusInvalid = "invalid"
+)
+
+// fieldError is a FromEnv problem with one setting.
+type fieldError struct {
+	key     string
+	missing bool
+	err     error
+}
+
+func (e *fieldError) Error() string { return e.err.Error() }
+func (e *fieldError) Unwrap() error { return e.err }
+
+// Status says how the setting key fared in FromEnv's error: missing,
+// invalid, or set (also for a nil error).
+func Status(err error, key string) string {
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		for _, e := range joined.Unwrap() {
+			if s := Status(e, key); s != StatusSet {
+				return s
+			}
+		}
+		return StatusSet
+	}
+	var fe *fieldError
+	if !errors.As(err, &fe) || fe.key != key {
+		return StatusSet
+	}
+	if fe.missing {
+		return StatusMissing
+	}
+	return StatusInvalid
+}
 
 // Config holds the OAuth client settings for both platforms.
 type Config struct {
@@ -106,19 +154,14 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	var errs []error
 
 	cfg.SpotifyClientID = strings.TrimSpace(getenv(EnvSpotifyClientID))
-	if cfg.SpotifyClientID == "" {
-		errs = append(errs, fmt.Errorf(i18n.T("%s is required"), EnvSpotifyClientID))
-	}
+	errs = append(errs, required(EnvSpotifyClientID, cfg.SpotifyClientID, i18n.T("%s is required"), spotifyIDShape))
 
 	cfg.GoogleClientID = strings.TrimSpace(getenv(EnvGoogleClientID))
-	if cfg.GoogleClientID == "" {
-		errs = append(errs, fmt.Errorf(i18n.T("%s is required"), EnvGoogleClientID))
-	}
+	errs = append(errs, required(EnvGoogleClientID, cfg.GoogleClientID, i18n.T("%s is required"), googleIDShape))
 
 	cfg.GoogleClientSecret = strings.TrimSpace(getenv(EnvGoogleClientSecret))
-	if cfg.GoogleClientSecret == "" {
-		errs = append(errs, fmt.Errorf(i18n.T("%s is required (Google Desktop clients need it even with PKCE)"), EnvGoogleClientSecret))
-	}
+	errs = append(errs, required(EnvGoogleClientSecret, cfg.GoogleClientSecret,
+		i18n.T("%s is required (Google Desktop clients need it even with PKCE)"), secretShape))
 
 	var err error
 	if cfg.SpotifyRedirectURI, err = redirectURI(getenv, EnvSpotifyRedirectURI, DefaultSpotifyRedirectURI); err != nil {
@@ -131,6 +174,39 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	return cfg, errors.Join(errs...)
 }
 
+// required checks a setting without a default: present, and shaped like the
+// real value. Messages name the key but never echo the value.
+func required(key, value, missingFormat string, shape func(key, value string) error) error {
+	if value == "" {
+		return &fieldError{key: key, missing: true, err: fmt.Errorf(missingFormat, key)}
+	}
+	if err := shape(key, value); err != nil {
+		return &fieldError{key: key, err: err}
+	}
+	return nil
+}
+
+func spotifyIDShape(key, v string) error {
+	if _, err := hex.DecodeString(v); err == nil && len(v) == spotifyIDLength {
+		return nil
+	}
+	return fmt.Errorf(i18n.T("%s should be the Client ID from the Spotify Developer Dashboard: 32 characters, digits 0-9 and letters a-f"), key)
+}
+
+func googleIDShape(key, v string) error {
+	if len(v) > len(googleIDSuffix) && strings.HasSuffix(v, googleIDSuffix) {
+		return nil
+	}
+	return fmt.Errorf(i18n.T("%s should be the Client ID of your Desktop client in Google Cloud, which ends in %s"), key, googleIDSuffix)
+}
+
+func secretShape(key, v string) error {
+	if len(v) >= minSecretLength {
+		return nil
+	}
+	return fmt.Errorf(i18n.T("%s looks incomplete (%d characters): copy the whole client secret from Google Cloud again"), key, len(v))
+}
+
 func redirectURI(getenv func(string) string, key, fallback string) (*url.URL, error) {
 	raw := strings.TrimSpace(getenv(key))
 	if raw == "" {
@@ -138,7 +214,7 @@ func redirectURI(getenv func(string) string, key, fallback string) (*url.URL, er
 	}
 	u, err := ValidateLoopbackRedirect(raw)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", key, err)
+		return nil, &fieldError{key: key, err: fmt.Errorf("%s: %w", key, err)}
 	}
 	return u, nil
 }

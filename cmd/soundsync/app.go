@@ -29,6 +29,9 @@ type app struct {
 	// writes on its own; "" when the OS has no config folder.
 	configDir      string
 	policyAccepted bool
+	// inShell changes hints that name the command line (soundsync --help)
+	// into their shell form (help).
+	inShell bool
 
 	// baseCtx outlives individual commands. OAuth clients are built with it
 	// because token refreshes use the context the client was created with.
@@ -195,6 +198,12 @@ func (a *app) close(out io.Writer) {
 	fmt.Fprintln(out, i18n.T("Google access revoked. No Spotify or YouTube data was kept on disk, except reports you asked for."))
 }
 
+// The browser logins; the e2e build (e2e.go) swaps them for fake services.
+var (
+	spotifyLogin     = session.LoginSpotify
+	youtubeAuthorize = session.AuthorizeYouTube
+)
+
 func loginSpotify(ctx context.Context, out io.Writer, a *app) (*session.Spotify, error) {
 	cfg, err := a.config()
 	if err != nil {
@@ -203,7 +212,7 @@ func loginSpotify(ctx context.Context, out io.Writer, a *app) (*session.Spotify,
 	if err := a.ensurePolicyAccepted(ctx, out); err != nil {
 		return nil, err
 	}
-	return session.LoginSpotify(ctx, a.baseCtx, cfg, terminalUI(out, "Spotify"))
+	return spotifyLogin(ctx, a.baseCtx, cfg, terminalUI(out, "Spotify"))
 }
 
 func loginYouTube(ctx context.Context, out io.Writer, a *app) (*session.YouTube, error) {
@@ -214,7 +223,7 @@ func loginYouTube(ctx context.Context, out io.Writer, a *app) (*session.YouTube,
 	if err := a.ensurePolicyAccepted(ctx, out); err != nil {
 		return nil, err
 	}
-	s, err := session.AuthorizeYouTube(ctx, a.baseCtx, cfg, terminalUI(out, "YouTube"))
+	s, err := youtubeAuthorize(ctx, a.baseCtx, cfg, terminalUI(out, "YouTube"))
 	if err != nil {
 		return nil, err
 	}

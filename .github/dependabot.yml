@@ -1,0 +1,37 @@
+# Weekly update PRs (todo R.13): minor and patch bumps grouped per ecosystem,
+# majors one by one so each breaking change gets its own review.
+# The cooldown matches pnpm's minimumReleaseAge (7 days): Dependabot would
+# otherwise propose versions pnpm refuses to install. Security updates skip it.
+# Not covered: the debian:trixie digest in ci.yml and release.yml; Dependabot's
+# docker ecosystem reads Dockerfiles, not images inside workflows.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories: ["/", "/gui"]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      go-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm # pnpm-lock.yaml
+    directory: /gui/frontend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]

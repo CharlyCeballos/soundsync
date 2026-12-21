@@ -153,11 +153,14 @@ func (j *Job) match(ctx context.Context, yt *session.YouTube, budget *Budget, ob
 	// (planV1 §5); later runs remove what is not in Spotify.
 	judgeExtras := j.Complete && err == nil && j.Waiting == 0 && j.Kind != Adopt
 	j.Plan = transfer.BuildPlan(j.Matched, j.Existing, judgeExtras)
+	if j.Kind == Adopt {
+		j.Plan.Duplicates = nil // and its own repeats too, this time
+	}
 
-	// shortcut: extras count as already removed, but Write inserts before
-	// it deletes; at exactly the cap YouTube refuses the insert and the run
+	// shortcut: removals (extras and repeats) count as already done, but
+	// Write inserts before it deletes; at exactly the cap YouTube refuses the insert and the run
 	// stops cleanly. Delete first if anyone gets that close.
-	room := max(j.maxVideos()-(len(j.Existing)-len(j.Plan.Extra)), 0)
+	room := max(j.maxVideos()-(len(j.Existing)-len(j.Plan.ToRemove())), 0)
 	if len(j.Plan.ToAdd) > room {
 		j.LeftOut = j.Plan.ToAdd[room:]
 		j.Plan.ToAdd = j.Plan.ToAdd[:room]
@@ -228,7 +231,8 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 
 // KeepFound lets the jobs whose search failed write what they found before
 // it, as when the searches run out: the other tracks wait for the next run
-// and nothing is removed. Jobs stopped by anything else (the quota, the
+// and no video Spotify lacks is removed (repeated copies still are: a repeat
+// does not depend on Spotify). Jobs stopped by anything else (the quota, the
 // user, videos that could not be read) stay stopped. It returns the first of
 // those failed searches, or nil.
 func KeepFound(jobs []*Job) error {
@@ -317,13 +321,14 @@ func (j *Job) write(ctx context.Context, yc *youtube.Client, privacy string, obs
 		j.Added++
 		obs.emit(Event{SourceID: j.Source.ID, Step: StepAdd, Done: j.addNext + 1, Total: len(j.Plan.ToAdd), Title: m.Video.Title, Target: j.Target})
 	}
-	for i := j.Removed; i < len(j.Plan.Extra); i++ {
-		it := j.Plan.Extra[i]
+	remove := j.Plan.ToRemove()
+	for i := j.Removed; i < len(remove); i++ {
+		it := remove[i]
 		if err := yc.DeleteItem(ctx, it.ID); err != nil && !IsNotFound(err) {
 			return err
 		}
 		j.Removed++ // a 404 means someone removed it already: same outcome
-		obs.emit(Event{SourceID: j.Source.ID, Step: StepRemove, Done: j.Removed, Total: len(j.Plan.Extra), Title: it.Title, Target: j.Target})
+		obs.emit(Event{SourceID: j.Source.ID, Step: StepRemove, Done: j.Removed, Total: len(remove), Title: it.Title, Target: j.Target})
 	}
 	return nil
 }

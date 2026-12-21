@@ -51,11 +51,11 @@ func PreMatch(entries []spotify.Entry, items []youtube.Item, lengths map[string]
 }
 
 // looksLike: the video title contains the track's core name, and its title
-// or channel contains the first artist (spaces ignored, so "Ariana Grande"
-// matches the channel "ArianaGrandeVevo").
+// or channel contains the first artist (spaces and accents ignored, so
+// "Ariana Grande" matches the channel "ArianaGrandeVevo").
 func looksLike(t spotify.Track, it youtube.Item) bool {
 	core, ok := match.CoreTitle(t.Name)
-	if !ok || len(t.Artists) == 0 || !strings.Contains(strings.ToLower(it.Title), core) {
+	if !ok || len(t.Artists) == 0 || !strings.Contains(match.Fold(it.Title), match.Fold(core)) {
 		return false
 	}
 	artist := match.Squash(t.Artists[0])

@@ -32,6 +32,7 @@ export const en = {
   setupCreate: "Create the settings file",
   setupOpenFile: "Open the file",
   setupCreated: "The file is ready. Fill in the empty values and save it.",
+  setupFixInvalid: "Some values don't look right: fix them as explained under “What Soundsync found” and save the file.",
   setupStep3: "Save the file and come back",
   setupStep3Help: "Soundsync checks again when you come back to this window.",
   setupRecheck: "Check again",
@@ -69,6 +70,7 @@ export const en = {
   openLoginPage: "Open the login page",
   copyLink: "Copy link",
   copied: "Copied",
+  copyFailed: "Could not copy; open the login page instead",
   cancel: "Cancel",
   connectedAs: "Connected as {name}",
   disconnect: "Disconnect",
@@ -128,6 +130,7 @@ export const en = {
     "Each song that isn't on YouTube yet uses one search, and YouTube allows about 100 a day. Songs copied before use none.",
   answerFirst: "Answer the question above to continue.",
   searching: "Looking for the songs on YouTube…",
+  searchDone: "Search finished: review the changes below.",
   progressSongs: "{done} of {total} songs",
   stop: "Stop",
   stoppedNothingWritten: "Stopped. Nothing was written on YouTube.",
@@ -166,6 +169,8 @@ export const en = {
   },
   exhaustedNote:
     "YouTube says today's searches are used up. They come back at midnight Pacific time. What was found can still be written.",
+  searchStoppedNote:
+    "A search kept failing on YouTube's side, so the search stopped. What was found can still be written; the other songs wait for the next search.",
 
   why_topic: "Artist's official audio",
   why_vevo: "Official music video",
@@ -187,6 +192,8 @@ export const en = {
   "status_not searchable: unavailable": "Unavailable on Spotify",
   status_removed: "Removed",
   "status_to remove (not done)": "Will be removed",
+  "status_duplicate removed": "Repeated copy removed",
+  "status_duplicate to remove (not done)": "Repeated copy: will be removed",
 
   writingTitle: "Writing to YouTube…",
   doneTitle: "Your playlists are on YouTube",

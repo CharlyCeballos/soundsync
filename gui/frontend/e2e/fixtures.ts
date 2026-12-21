@@ -8,7 +8,7 @@ import { test as base, expect } from "@gometrix/e2e-kit";
 const BINARY = path.join(import.meta.dirname, "..", "..", "bin", process.platform === "win32" ? "soundsync-gui-e2e.exe" : "soundsync-gui-e2e");
 const START_TIMEOUT_MS = 15_000;
 
-export type Scenario = "noconfig" | "nopolicy" | "ready" | "samename" | "quota" | "many";
+export type Scenario = "noconfig" | "nopolicy" | "ready" | "samename" | "quota" | "many" | "refused" | "searchfail" | "repeats" | "collab";
 
 /** What reached the fake world (gui/e2e.go, /__e2e/state). */
 export type WorldState = {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -121,6 +122,25 @@ func TestResolveAndAdopt(t *testing.T) {
 	}
 	if dests[0].Cost() != 0 || dests[1].Cost() != youtube.WriteUnits {
 		t.Error("only a new or adopted playlist costs a write")
+	}
+}
+
+// YouTube allows 5,000 characters of description (playlists resource): an
+// adoption whose description would pass it is refused before any write,
+// never cut short (todo R.19).
+func TestAdoptRefusesADescriptionWithNoRoomForTheMarker(t *testing.T) {
+	long := strings.Repeat("é", youtube.MaxDescriptionLength-10)
+	dests := Resolve([]youtube.Playlist{{ID: "PLmine", Title: "Covers", Description: long}},
+		[]spotify.Playlist{{ID: fakeapi.CoversID, Name: "Covers"}})
+	err := dests[0].Adopt("PLmine")
+	if err == nil || !strings.Contains(err.Error(), "5000 characters") || dests[0].Kind != Create {
+		t.Errorf("err = %v, kind = %v, want a refusal that leaves the destination as Create", err, dests[0].Kind)
+	}
+
+	fits := Resolve([]youtube.Playlist{{ID: "PLmine", Title: "Covers", Description: long[:len(long)/2]}},
+		[]spotify.Playlist{{ID: fakeapi.CoversID, Name: "Covers"}})
+	if err := fits[0].Adopt("PLmine"); err != nil {
+		t.Errorf("a description with room must adopt: %v", err)
 	}
 }
 
@@ -312,6 +332,79 @@ func TestKeepFoundWritesWhatWasMatchedBeforeTheFailure(t *testing.T) {
 	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
 	if got := ch.Videos("PLcov"); !slices.Equal(got, []string{"old", "hallV"}) || j.InSync() {
 		t.Errorf("videos=%v in sync=%v, want the match added and nothing removed", got, j.InSync())
+	}
+}
+
+// A video that sits twice in a Soundsync playlist loses its later copy, at
+// one write each, and the playlist ends in sync (todo R.21).
+func TestWriteRemovesRepeatedCopies(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	w := newWorld(t, ch)
+	ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	j := jobs[0]
+	if len(j.Plan.Duplicates) != 1 || len(j.Plan.ToAdd) != 0 || !j.HasWrites() || j.Cost() != youtube.WriteUnits {
+		t.Fatalf("plan = %+v cost = %d, want one repeat to remove", j.Plan, j.Cost())
+	}
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if got := ch.Videos("PLcov"); !slices.Equal(got, []string{"hallV", "hurtV"}) || j.Removed != 1 || !j.InSync() {
+		t.Errorf("videos=%v removed=%d in sync=%v, want the first copy kept", got, j.Removed, j.InSync())
+	}
+}
+
+// Adopting combines (planV1 §5): the user's own playlist keeps its repeats
+// this time, like its other videos.
+func TestAdoptKeepsTheUsersRepeats(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.Playlists = []map[string]any{fakeapi.UnmarkedPlaylist("PLmine", "Covers", "my covers", 2)}
+	ch.Seed("PLmine", "hallV", "Hallelujah", "hallV", "Hallelujah")
+	w := newWorld(t, ch)
+	pls, err := w.yt.Client.MyPlaylists(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dests := Resolve(pls, w.sources(t, fakeapi.CoversID))
+	if err := dests[0].Adopt("PLmine"); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := Prepare(t.Context(), w.sp, dests, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	LookUp(t.Context(), w.yt, jobs, nil)
+	Match(t.Context(), w.yt, jobs, NewBudget(100, 0), nil)
+	if p := jobs[0].Plan; len(p.Duplicates) != 0 || len(p.ToRemove()) != 0 {
+		t.Errorf("adopting must not remove anything: %+v", p)
+	}
+}
+
+// A video removed by hand between the plan and the write answers 404 on
+// delete: same outcome, so the run goes on and ends in sync.
+func TestWriteTreatsAnItemAlreadyGoneAsRemoved(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	w := newWorld(t, ch)
+	ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "junkV", "Not in Spotify")
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	ch.Items["PLcov"] = ch.Items["PLcov"][:2] // the user deletes junkV on YouTube meanwhile
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if j := jobs[0]; j.Err != nil || j.Removed != 1 || !j.InSync() {
+		t.Errorf("err=%v removed=%d in sync=%v, want the 404 taken as removed", j.Err, j.Removed, j.InSync())
+	}
+}
+
+// A playlist that cannot be read stops its job before any search or write:
+// without its contents, nothing is known to be missing or extra.
+func TestLookUpFailureStopsTheJob(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.FailItemsList = true
+	w := newWorld(t, ch)
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	if jobs[0].Err == nil || ch.Counts().Searches != 0 {
+		t.Fatalf("err=%v searches=%d, want a stop before searching", jobs[0].Err, ch.Counts().Searches)
+	}
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if c := ch.Counts(); c.ItemInserts != 0 || c.Deletes != 0 {
+		t.Errorf("counts = %+v, want no writes", c)
 	}
 }
 

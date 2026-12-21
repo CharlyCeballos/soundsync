@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -70,7 +71,7 @@ func (h *host) count(event string) int {
 
 const validEnv = "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\n" +
 	"GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\n" +
-	"GOOGLE_CLIENT_SECRET=GOCSPX-test\n"
+	"GOOGLE_CLIENT_SECRET=test-secret-not-a-real-one\n"
 
 // clearEnv keeps the developer's real environment out of the config checks.
 func clearEnv(t *testing.T) {
@@ -183,6 +184,29 @@ func TestFirstRunGates(t *testing.T) {
 	}
 }
 
+// A secret pasted short (todo P.4) shows as invalid on the setup screen and
+// stops the login before any browser page opens.
+func TestMalformedSecretBlocksLogin(t *testing.T) {
+	f := newFixture(t, fakeapi.NewChannel())
+	env := strings.Replace(validEnv, "test-secret-not-a-real-one", "GOCS", 1)
+	if err := os.WriteFile(filepath.Join(f.dir, ".env"), []byte(env), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st := f.app.Settings.Status().Config
+	if st.OK || st.Fields[3].Name != config.EnvGoogleClientSecret || st.Fields[3].State != "invalid" {
+		t.Errorf("config view = %+v", st)
+	}
+	if len(st.Problems) != 1 || !strings.Contains(st.Problems[0], "incomplete") || strings.Contains(st.Problems[0], "GOCS") {
+		t.Errorf("problems = %q, want one that explains without echoing the secret", st.Problems)
+	}
+	if _, err := f.app.Accounts.ConnectSpotify(t.Context()); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Errorf("connect with a malformed secret: err = %v", err)
+	}
+	if n := f.host.count(EventLoginURL); n != 0 {
+		t.Errorf("%d login pages opened, want none", n)
+	}
+}
+
 func TestFullCopyFlow(t *testing.T) {
 	f := newFixture(t, fakeapi.NewChannel())
 	f.connect(t)
@@ -238,7 +262,8 @@ func TestFullCopyFlow(t *testing.T) {
 	if b, _ := os.ReadFile(path); !strings.Contains(string(b), "added") {
 		t.Errorf("report = %s", b)
 	}
-	if _, err := f.app.Copy.SaveReport("csv"); err == nil || !strings.Contains(err.Error(), "already exists") {
+	// The path reads as the user typed it: %q doubled Windows backslashes.
+	if _, err := f.app.Copy.SaveReport("csv"); err == nil || !strings.Contains(err.Error(), `"`+path+`" already exists`) {
 		t.Errorf("saving over a file: err = %v", err)
 	}
 }
@@ -289,6 +314,43 @@ func TestCreateWhenTheUserSaysNew(t *testing.T) {
 	}
 	if c := f.ch.Counts(); c.Inserts != 1 {
 		t.Errorf("playlists created = %d, want 1", c.Inserts)
+	}
+}
+
+// On real accounts the first video added to a playlist created a moment
+// earlier got "409 alreadyExists" and the copy stopped with YouTube's raw
+// text (todo I.14). A short refusal is retried; a lasting one is explained.
+func TestNewPlaylistNotReadyYet(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		refusals  int
+		wantAll   bool // every planned video added
+		wantError string
+	}{
+		{"ready after a moment", 1, true, ""},
+		{"still not ready", 100, false, "YouTube was still getting the new playlist ready."},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			ch := fakeapi.NewChannel()
+			ch.Playlists[1] = fakeapi.UnmarkedPlaylist("PLmine", "Covers", "", 0)
+			ch.NotReady = c.refusals
+			f := newFixture(t, ch)
+			f.connect(t)
+			if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.CoversID}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate, Adopt: map[string]string{fakeapi.CoversID: ""}}); err != nil {
+				t.Fatal(err)
+			}
+			run, err := f.app.Copy.Write(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := run.Playlists[0]
+			if (p.Add > 0 && p.Added == p.Add) != c.wantAll || !strings.HasPrefix(p.Error, c.wantError) || !p.Ready {
+				t.Errorf("added=%d of %d error=%q ready=%v, want all=%v and error %q", p.Added, p.Add, p.Error, p.Ready, c.wantAll, c.wantError)
+			}
+		})
 	}
 }
 
@@ -397,10 +459,35 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 
 func init() { apihttp.FirstWait = time.Millisecond }
 
+// A search that keeps failing leaves what was found writable, as in the CLI
+// and when the searches run out: searching again would spend the searches
+// that worked (todo R.24). The rest waits for the next search.
+func TestFailedSearchStillWritesWhatWasFound(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.FailSearch, ch.FailSearchStatus = 2, 500
+	f := newFixture(t, ch)
+	f.connect(t)
+	if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID}); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !plan.SearchStopped || plan.Error != "" || plan.Playlists[0].Waiting != 1 || plan.Playlists[0].Add != 1 {
+		t.Fatalf("plan = %+v, want the search stop noted, one to add and one waiting", plan)
+	}
+	if _, err := f.app.Copy.Write(t.Context()); err != nil {
+		t.Fatalf("writing what was found: %v", err)
+	}
+	if got := ch.Videos("PLway"); len(got) != 1 {
+		t.Errorf("videos = %v, want the one found", got)
+	}
+}
+
 func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 	ch := fakeapi.NewChannel()
-	ch.FailSearch = 2
-	ch.FailSearchStatus = 500
+	ch.FailItemsList = true // the playlist cannot be read: nothing is safe to write
 	f := newFixture(t, ch)
 	f.connect(t)
 	if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID, fakeapi.CoversID}); err != nil {
@@ -410,21 +497,33 @@ func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Error == "" {
-		t.Fatalf("expected plan error on 500 search failure, got %+v", plan)
+	// A server error reads as one, translated, not as YouTube's raw JSON.
+	if plan.Error != "YouTube had a problem on its side (error 500). Try again in a few minutes." {
+		t.Fatalf("plan error = %q", plan.Error)
 	}
 	if _, err := f.app.Copy.Write(t.Context()); !errors.Is(err, ErrPlanIncomplete) {
 		t.Fatalf("Write on incomplete plan: err = %v, want ErrPlanIncomplete", err)
 	}
 	// Phase must still allow planning again without forcing Resolve (R.3).
-	ch.FailSearch = 0
-	ch.FailSearchStatus = 0
+	ch.FailItemsList = false
 	plan, err = f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
 	if err != nil || plan.Error != "" {
 		t.Fatalf("re-plan after ErrPlanIncomplete: plan=%+v err=%v", plan, err)
 	}
 	if _, err := f.app.Copy.Write(t.Context()); err != nil {
 		t.Fatalf("Write after clean re-plan: %v", err)
+	}
+}
+
+// YouTube's documented refusals read as what to fix, not as API codes.
+func TestExplainYouTubeRefusals(t *testing.T) {
+	for err, want := range map[error]string{
+		&youtube.APIError{Status: 400, Reason: "invalidPlaylistSnippet"}: "names take 1 to 150 characters",
+		&youtube.APIError{Status: 503, Reason: "backendError"}:           "(error 503)",
+	} {
+		if got := explain(fmt.Errorf("%q: %w", "Covers", err)); !strings.Contains(got, want) {
+			t.Errorf("explain(%v) = %q, want %q in it", err, got, want)
+		}
 	}
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clipboard } from "@wailsio/runtime";
 import type { Flow } from "../flow";
 import { useT } from "../i18n";
@@ -9,16 +9,26 @@ import { Banner, ExternalLink, SpotifyAttribution } from "../components/ui";
  * way out when the browser does not come up. */
 export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | "youtube" }) {
   const { t } = useT();
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const resetTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
   const waiting = flow.busy === provider;
   const loginURL = flow.login?.provider === provider ? flow.login.url : null;
+  useEffect(() => setCopy("idle"), [loginURL]); // a new login gets a fresh button
   const isSpotify = provider === "spotify";
 
-  const copy = async () => {
+  const copyLink = async () => {
     if (!loginURL) return;
-    await Clipboard.SetText(loginURL);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    window.clearTimeout(resetTimer.current);
+    try {
+      await Clipboard.SetText(loginURL);
+      setCopy("copied");
+      resetTimer.current = window.setTimeout(() => setCopy("idle"), 2000);
+    } catch {
+      // Wails 3.1.0 does not report the OS clipboard's own failures, only
+      // its runtime's; the "open the login page" link next to it still works.
+      setCopy("failed");
+    }
   };
 
   return (
@@ -37,10 +47,14 @@ export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | 
             <div className="row-wrap small" style={{ justifyContent: "center" }}>
               <span className="muted">{t("browserDidNotOpen")}</span>
               <ExternalLink href={loginURL}>{t("openLoginPage")}</ExternalLink>
-              <button type="button" className="btn btn-ghost" onClick={() => void copy()}>
-                <Icon name={copied ? "check" : "copy"} />
-                {copied ? t("copied") : t("copyLink")}
-              </button>
+              {copy === "failed" ? (
+                <span role="alert">{t("copyFailed")}</span>
+              ) : (
+                <button type="button" className="btn btn-ghost" onClick={() => void copyLink()}>
+                  <Icon name={copy === "copied" ? "check" : "copy"} />
+                  {copy === "copied" ? t("copied") : t("copyLink")}
+                </button>
+              )}
             </div>
           )}
           <button type="button" className="btn btn-secondary" onClick={flow.cancel}>

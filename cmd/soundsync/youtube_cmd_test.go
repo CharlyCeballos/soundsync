@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
+	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
@@ -63,7 +64,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 		"exit",
 	}, "\n"))
 	var out, errOut bytes.Buffer
-	if err := runShell(a, in, &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, in, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
@@ -90,7 +91,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 		"Already on YouTube as",
 		"Nothing to create.",
 		"spotify:SoundsyncTestWay000001", // youtube playlists shows the marker
-		youtubeAttribution,
+		youtubeAttribution(),
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("stdout missing %q:\n%s", want, got)
@@ -109,7 +110,7 @@ func TestYouTubeCreateYesSkipsPromptAndHonoursPrivacy(t *testing.T) {
 	a := newTestApp(t, yt)
 	in := strings.NewReader("youtube create Way --yes --privacy unlisted\nexit\n")
 	var out, errOut bytes.Buffer
-	if err := runShell(a, in, &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, in, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	if yt.Inserts != 1 || strings.Contains(out.String(), "Go ahead?") {
@@ -132,7 +133,7 @@ func TestYouTubeCreateBadPrivacyNeedsNoLogin(t *testing.T) {
 	}
 	in := strings.NewReader("youtube create Way --privacy secret\nexit\n")
 	var out, errOut bytes.Buffer
-	runShell(a, in, &out, &errOut)
+	runShell(context.Background(), a, in, &out, &errOut)
 	if !strings.Contains(errOut.String(), `invalid --privacy "secret"`) {
 		t.Errorf("want privacy error:\n%s", errOut.String())
 	}
@@ -165,5 +166,17 @@ func TestConfirmAnswers(t *testing.T) {
 	}
 	if a.confirm(ctx, &out, "Go?") {
 		t.Error("cancelled context must mean no")
+	}
+}
+
+// The source attributions follow the language like every other line (found
+// by the integral test, round 3: they stayed in English).
+func TestAttributionsInSpanish(t *testing.T) {
+	t.Cleanup(func() { i18n.Set(i18n.EN) })
+	out, _ := runLines(t, newTestApp(t, fakeapi.NewChannel()),
+		"spotify playlists --lang es", "youtube playlists --lang es", "youtube create Covers -y --lang es", "exit")
+	mustContain(t, "stdout", out, "\nDatos de Spotify.\n", "Datos de YouTube. Quota usada en esta sesión")
+	if strings.Contains(out, "Data from") {
+		t.Errorf("an attribution stayed in English:\n%s", out)
 	}
 }
