@@ -269,6 +269,14 @@ Rondas completas con APIs falsas, sin cuentas ni quota (decisión del autor): ga
 | I.6 | Atribuciones en inglés con `--lang es` | done | Ronda 3: `spotify playlists`, `youtube playlists` y `youtube create` imprimían "Data from Spotify." / "Data from YouTube." sin traducir: eran constantes, y la prueba de cobertura de i18n solo ve literales dentro de `i18n.T`. Ahora son funciones que traducen; prueba en español |
 | I.7 | El foco caía a `<body>` en cada cambio de pantalla de la GUI | done | Ronda 4, recorrido completo solo con teclado (de conectar Spotify a descargar el CSV): funciona, pero tras cada paso el foco quedaba en `<body>`; el teclado volvía a empezar desde la barra superior (6 Tabs a la primera casilla) y un lector de pantalla no anunciaba el paso nuevo (WCAG 2.4.3). `Frame` mueve el foco al primer título de `<main>` cuando el control enfocado desaparece, como ya hacía el panel de Opciones. E2E nuevo en los tres proyectos |
 
+| Ronda | Resultado | Encontró |
+|---|---|---|
+| 1 | Bloqueada en Linux (I.3); Windows OK: E2E 33/33 con el kit, CLI caja negra 18/18, ventana real 7/7 (P.2 y P.6 cerrados) | I.1, I.2 |
+| 2 | Falló: el CLI salía con 1 y cortaba la revocación (I.4) | I.4, I.5, R.22 |
+| 3 | Falló: atribuciones en inglés (I.6); I.4 estable 10/10; E2E 66/66 con `--repeat-each=2` | I.6, R.29 |
+| 4 | Falló: foco perdido en cada paso (I.7); recorrido completo solo con teclado | I.7 |
+| 5 | **OK**: gates, E2E 72/72 (×2), CLI 56/56, teclado con foco en cada título, ventana real con reinicio (recuerda idioma y consentimiento), build de producción con versión estampada |  |
+
 ## Bloqueos
 
 - I.3: WSL Debian sin DNS (2026-12-21).
@@ -277,6 +285,7 @@ Rondas completas con APIs falsas, sin cuentas ni quota (decisión del autor): ga
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-21 | Cinco rondas de prueba integral con APIs falsas (I.1–I.7): la 5ª pasó completa. Corregido un bug de R.9: el CLI salía con 1 y podía cortar la revocación de Google (I.4). Nuevo build `e2e` del CLI; errores de uso, atribuciones y rutas de Windows al día; foco de teclado en cada paso de la GUI. Cerrados R.22, R.29, R.34, R.38 y los riesgos de P.2 y P.6. Linux sin probar: WSL Debian sin DNS (I.3). |
 | 2026-12-16 | Prueba real de la GUI compilada en Ubuntu, completa (T.15). Encontró que en Linux los datos web de la ventana viven fuera de `~/.config/soundsync`: corregidos `PRIVACY.md` y los README. La versión `2026-12-16` no sube porque ningún release la lleva todavía. |
 | 2026-12-16 | E2E de la GUI otra vez en verde (33/33) con playwright-cli; corregidos dos tests. |
 | 2026-12-16 | Revisados los términos de YouTube antes de D.3 (ToS, Developer Policies, RMF, Branding) y la EU User Consent Policy: Soundsync sigue permitido, sin cambios obligatorios. Nuevo P.7. |
