@@ -19,6 +19,7 @@ const (
 	WayID      = "SoundsyncTestWay000001"
 	CoversID   = "SoundsyncTestCov000002"
 	FollowedID = "SoundsyncTestFol000003"
+	CollabID   = "SoundsyncTestCol000004" // only in the collab world
 )
 
 // The fixture YouTube channel, served by channels.list.
@@ -43,6 +44,14 @@ func World(scenario string) (*Spotify, *YouTube) {
 		ch.RefuseVideo = map[string]bool{"topicV": true}
 	case "searchfail": // the second search keeps failing with a 500 (todo R.24)
 		ch.FailSearch, ch.FailSearchStatus = 2, http.StatusInternalServerError
+	case "collab": // todo T.7: a friend's playlist the user collaborates on
+		p := SpotifyPlaylist(CollabID, "Road Trip", "friend", 2)
+		p["collaborative"] = true
+		lib.Playlists = append(lib.Playlists, p)
+		lib.Entries[CollabID] = []map[string]any{
+			Track("r1", "Hallelujah", 413000, "Jeff Buckley"),
+			Track("r2", "Hurt", 218000, "Johnny Cash"),
+		}
 	case "repeats": // todo R.21: Covers already copied, Hallelujah twice
 		ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
 	case "many":

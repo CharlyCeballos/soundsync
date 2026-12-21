@@ -85,6 +85,26 @@ test.describe("failures that are not the quota (todo R.24)", () => {
   });
 });
 
+test.describe("a collaborative playlist (todo T.7)", () => {
+  test.use({ scenario: "collab" });
+
+  test("a friend's playlist the user edits is copied to the user's own channel", async ({ page, app }) => {
+    await english(page);
+    await page.getByRole("button", { name: "Connect Spotify" }).click();
+    await expect(page.getByText("Collaborative")).toBeVisible();
+    await page.getByRole("checkbox", { name: /Road Trip/ }).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Connect YouTube" }).click();
+    await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+    await expect(page.getByText("Create “Road Trip” (private)")).toBeVisible();
+    await page.getByRole("button", { name: "Write to YouTube" }).click();
+    await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+    const { counts } = await app.state();
+    expect(counts.Inserts).toBe(1);
+    expect(counts.ItemInserts).toBe(2);
+  });
+});
+
 test.describe("a large library", () => {
   test.use({ scenario: "many" });
 
