@@ -5,8 +5,8 @@ go 1.26.12
 require (
 	github.com/CharlyCeballos/soundsync v0.0.0
 	github.com/wailsapp/wails/v3 v3.1.0
-	golang.org/x/oauth2 v0.37.0
-	golang.org/x/sys v0.48.0
+	golang.org/x/oauth2 v0.38.0
+	golang.org/x/sys v0.51.0
 )
 
 require (
