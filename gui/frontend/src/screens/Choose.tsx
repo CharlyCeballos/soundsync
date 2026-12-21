@@ -14,9 +14,11 @@ export function Choose({ flow }: { flow: Flow }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
 
+  // The fields it reads, not the whole flow object (a new one every render, todo R.28).
+  const { playlists, busy, error, loadPlaylists } = flow;
   useEffect(() => {
-    if (account && flow.playlists === null && flow.busy === null && !flow.error) void flow.loadPlaylists(false);
-  }, [account, flow]);
+    if (account && playlists === null && busy === null && !error) void loadPlaylists(false);
+  }, [account, playlists, busy, error, loadPlaylists]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
