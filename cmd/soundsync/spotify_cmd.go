@@ -16,7 +16,7 @@ import (
 )
 
 // attribution is required wherever Spotify data is shown (Developer Policy II.4.1).
-const attribution = "Data from Spotify."
+func attribution() string { return i18n.T("Data from Spotify.") }
 
 func newSpotifyCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
@@ -128,7 +128,7 @@ func printPlaylists(out io.Writer, playlists []spotify.Playlist, userID string) 
 	if followed > 0 {
 		fmt.Fprintf(out, i18n.T("\n%d followed playlist(s) belong to other users: Spotify's policy does not let Soundsync copy them, so they will be skipped.\n"), followed)
 	}
-	fmt.Fprintln(out, "\n"+attribution)
+	fmt.Fprintln(out, "\n"+attribution())
 }
 
 func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
@@ -166,7 +166,7 @@ func printEntries(out io.Writer, p spotify.Playlist, entries []spotify.Entry) {
 	tw.Flush()
 	fmt.Fprintf(out, i18n.T("\nTracks: %d (local files: %d, without ISRC: %d). Skipped: %d episode(s), %d unavailable.\n"),
 		tracks, local, noISRC, episodes, unavailable)
-	fmt.Fprintln(out, attribution)
+	fmt.Fprintln(out, attribution())
 }
 
 // parsePlaylistRef accepts a bare ID, an open.spotify.com link (with or

@@ -69,6 +69,7 @@ export const es: Messages = {
   openLoginPage: "Abrir la página para iniciar sesión",
   copyLink: "Copiar enlace",
   copied: "Copiado",
+  copyFailed: "No se pudo copiar; abre la página para iniciar sesión",
   cancel: "Cancelar",
   connectedAs: "Conectado como {name}",
   disconnect: "Desconectar",

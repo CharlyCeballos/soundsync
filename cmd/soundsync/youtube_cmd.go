@@ -14,7 +14,7 @@ import (
 )
 
 // youtubeAttribution makes YouTube's role as the source clear (Policies III.F.2).
-const youtubeAttribution = "Data from YouTube."
+func youtubeAttribution() string { return i18n.T("Data from YouTube.") }
 
 func newYouTubeCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
@@ -49,7 +49,7 @@ func runYouTubePlaylists(ctx context.Context, out io.Writer, a *app, _ []string)
 		fmt.Fprintf(tw, i18n.T("  %d\t%s\t%d\t%s\t%s\t%s\n"), i+1, p.Title, p.ItemCount, p.Privacy, source, p.URL())
 	}
 	tw.Flush()
-	fmt.Fprintf(out, i18n.T("\n%s Quota used this session: %d units.\n"), youtubeAttribution, yt.Client.UnitsUsed())
+	fmt.Fprintf(out, i18n.T("\n%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
 	return nil
 }
 
@@ -119,7 +119,7 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 
 	if len(todo) == 0 {
 		fmt.Fprintln(out, i18n.T("\nNothing to create."))
-		fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution, yt.Client.UnitsUsed())
+		fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
 		return nil
 	}
 
@@ -143,6 +143,6 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 			fmt.Fprintf(out, i18n.T("\n%q now carries the Soundsync line; Soundsync will keep it in sync.\n  %s\n"), d.Target.Title, d.Target.MusicURL())
 		}
 	}
-	fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution, yt.Client.UnitsUsed())
+	fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
 	return nil
 }

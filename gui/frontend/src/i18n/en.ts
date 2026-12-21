@@ -69,6 +69,7 @@ export const en = {
   openLoginPage: "Open the login page",
   copyLink: "Copy link",
   copied: "Copied",
+  copyFailed: "Could not copy; open the login page instead",
   cancel: "Cancel",
   connectedAs: "Connected as {name}",
   disconnect: "Disconnect",

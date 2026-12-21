@@ -42,7 +42,8 @@ function Writing({ flow }: { flow: Flow }) {
   const playlists = (flow.plan?.playlists ?? []).filter((p) => p.hasWrites);
   return (
     <>
-      <section className="panel panel-pad stack" aria-live="polite">
+      {/* No aria-live here: it would read every song aloud. The bars are labelled instead. */}
+      <section className="panel panel-pad stack">
         <div className="row"><Spinner /><h1>{t("writingTitle")}</h1></div>
         <ul className="stack">
           {playlists.map((p) => {
@@ -55,7 +56,7 @@ function Writing({ flow }: { flow: Flow }) {
                   <span className="spacer" />
                   {writing && <span className="muted num">{ev.done}/{ev.total}</span>}
                 </div>
-                <progress max={writing ? ev.total || 1 : 1} value={writing ? ev.done : undefined} />
+                <progress aria-label={p.target.title} max={writing ? ev.total || 1 : 1} value={writing ? ev.done : undefined} />
                 {ev?.title && <span className="small muted clip" title={ev.title}>{ev.title}</span>}
               </li>
             );

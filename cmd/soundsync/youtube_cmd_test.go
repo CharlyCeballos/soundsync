@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
+	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
@@ -90,7 +91,7 @@ func TestYouTubeCreateFlow(t *testing.T) {
 		"Already on YouTube as",
 		"Nothing to create.",
 		"spotify:SoundsyncTestWay000001", // youtube playlists shows the marker
-		youtubeAttribution,
+		youtubeAttribution(),
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("stdout missing %q:\n%s", want, got)
@@ -165,5 +166,17 @@ func TestConfirmAnswers(t *testing.T) {
 	}
 	if a.confirm(ctx, &out, "Go?") {
 		t.Error("cancelled context must mean no")
+	}
+}
+
+// The source attributions follow the language like every other line (found
+// by the integral test, round 3: they stayed in English).
+func TestAttributionsInSpanish(t *testing.T) {
+	t.Cleanup(func() { i18n.Set(i18n.EN) })
+	out, _ := runLines(t, newTestApp(t, fakeapi.NewChannel()),
+		"spotify playlists --lang es", "youtube playlists --lang es", "youtube create Covers -y --lang es", "exit")
+	mustContain(t, "stdout", out, "\nDatos de Spotify.\n", "Datos de YouTube. Quota usada en esta sesión")
+	if strings.Contains(out, "Data from") {
+		t.Errorf("an attribution stayed in English:\n%s", out)
 	}
 }

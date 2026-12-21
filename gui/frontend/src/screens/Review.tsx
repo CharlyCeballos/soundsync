@@ -147,7 +147,8 @@ function Searching({ flow }: { flow: Flow }) {
   const { t } = useT();
   return (
     <>
-      <section className="panel panel-pad stack" aria-live="polite">
+      {/* No aria-live here: it would read every song aloud. The bars are labelled instead. */}
+      <section className="panel panel-pad stack">
         <div className="row"><Spinner /><h2>{t("searching")}</h2></div>
         <ul className="stack">
           {(flow.dests ?? []).map((d) => {
@@ -160,7 +161,7 @@ function Searching({ flow }: { flow: Flow }) {
                   <span className="spacer" />
                   {searching && <span className="muted num">{t("progressSongs", { done: p.done, total: p.total })}</span>}
                 </div>
-                <progress max={searching ? p.total || 1 : 1} value={searching ? p.done : undefined} />
+                <progress aria-label={d.target?.title ?? d.sourceName} max={searching ? p.total || 1 : 1} value={searching ? p.done : undefined} />
               </li>
             );
           })}
