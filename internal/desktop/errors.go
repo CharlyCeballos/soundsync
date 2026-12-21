@@ -41,7 +41,7 @@ func errChoose(name string) error {
 }
 
 func errReportExists(path string) error {
-	return fmt.Errorf(i18n.T("%q already exists; choose another name (Soundsync never overwrites files)"), path)
+	return fmt.Errorf(i18n.T("\"%s\" already exists; choose another name (Soundsync never overwrites files)"), path)
 }
 
 // explain rewords engine errors for the GUI: the CLI's quota hint talks

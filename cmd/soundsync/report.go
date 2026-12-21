@@ -15,10 +15,10 @@ import (
 // checkReportPath rejects a bad report path before any login or quota.
 func checkReportPath(path string) error {
 	if _, err := report.FormatOf(path); err != nil {
-		return fmt.Errorf(i18n.T("--report %q: use a .csv or .json file name"), path)
+		return fmt.Errorf(i18n.T("--report \"%s\": use a .csv or .json file name"), path)
 	}
 	if _, err := os.Stat(path); err == nil {
-		return fmt.Errorf(i18n.T("--report %q already exists; choose another file name (Soundsync never overwrites files)"), path)
+		return fmt.Errorf(i18n.T("--report \"%s\" already exists; choose another file name (Soundsync never overwrites files)"), path)
 	}
 	return nil
 }
@@ -29,7 +29,7 @@ func saveReport(out io.Writer, path string, jobs []*copier.Job) error {
 	err := report.Save(path, rows)
 	switch {
 	case errors.Is(err, fs.ErrExist):
-		return fmt.Errorf(i18n.T("report not saved: %q already exists"), path)
+		return fmt.Errorf(i18n.T("report not saved: \"%s\" already exists"), path)
 	case err != nil:
 		return fmt.Errorf(i18n.T("report not saved: %w"), err)
 	}

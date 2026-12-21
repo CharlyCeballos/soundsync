@@ -83,7 +83,7 @@ var es = map[string]string{
 	"choose CSV or JSON for the report":                                                                                           "elige CSV o JSON para el reporte",
 	"playlist %s is not in your Spotify library; refresh the list and choose again":                                               "la playlist %s no está en tu biblioteca de Spotify; actualiza la lista y vuelve a elegir",
 	"%q: choose whether to use your existing playlist or create a new one":                                                        "%q: elige si usas tu playlist existente o creas una nueva",
-	"%q already exists; choose another name (Soundsync never overwrites files)":                                                   "%q ya existe; elige otro nombre (Soundsync nunca sobrescribe archivos)",
+	"\"%s\" already exists; choose another name (Soundsync never overwrites files)":                                               "\"%s\" ya existe; elige otro nombre (Soundsync nunca sobrescribe archivos)",
 	"YouTube's daily quota is used up; it resets at midnight Pacific time. Copy again then: Soundsync only adds what is missing.": "Se agotó la quota diaria de YouTube; se reinicia a medianoche, hora del Pacífico. Copia otra vez entonces: Soundsync solo agrega lo que falta.",
 	"Save the Soundsync report":                                                                                                   "Guardar el reporte de Soundsync",
 	"%w\nrevoke it by hand at https://myaccount.google.com/permissions":                                                           "%w\nrevócalo a mano en https://myaccount.google.com/permissions",
@@ -133,11 +133,11 @@ quieras en https://myaccount.google.com/permissions.
 `,
 
 	// report.go
-	"--report %q: use a .csv or .json file name":                                              "--report %q: usa un nombre de archivo .csv o .json",
-	"--report %q already exists; choose another file name (Soundsync never overwrites files)": "--report %q ya existe; elige otro nombre (Soundsync nunca sobreescribe archivos)",
-	"report not saved: %q already exists":                                                     "reporte no guardado: %q ya existe",
-	"report not saved: %w":                                                                    "reporte no guardado: %w",
-	"Report saved to %s (%d rows).\n":                                                         "Reporte guardado en %s (%d filas).\n",
+	"--report \"%s\": use a .csv or .json file name":                                              "--report \"%s\": usa un nombre de archivo .csv o .json",
+	"--report \"%s\" already exists; choose another file name (Soundsync never overwrites files)": "--report \"%s\" ya existe; elige otro nombre (Soundsync nunca sobrescribe archivos)",
+	"report not saved: \"%s\" already exists":                                                     "reporte no guardado: \"%s\" ya existe",
+	"report not saved: %w":            "reporte no guardado: %w",
+	"Report saved to %s (%d rows).\n": "Reporte guardado en %s (%d filas).\n",
 
 	// usage.go, i18n.go
 	"%q takes no arguments (got %q)":             "%q no lleva argumentos (llegó %q)",

@@ -238,7 +238,8 @@ func TestFullCopyFlow(t *testing.T) {
 	if b, _ := os.ReadFile(path); !strings.Contains(string(b), "added") {
 		t.Errorf("report = %s", b)
 	}
-	if _, err := f.app.Copy.SaveReport("csv"); err == nil || !strings.Contains(err.Error(), "already exists") {
+	// The path reads as the user typed it: %q doubled Windows backslashes.
+	if _, err := f.app.Copy.SaveReport("csv"); err == nil || !strings.Contains(err.Error(), `"`+path+`" already exists`) {
 		t.Errorf("saving over a file: err = %v", err)
 	}
 }

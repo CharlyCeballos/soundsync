@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/signal"
 
@@ -12,30 +13,47 @@ import (
 // version is set at build time: -ldflags "-X main.version=v0.1.0".
 var version = "dev"
 
+// notifySignals is signal.Notify; tests replace it to send a signal.
+var notifySignals = signal.Notify
+
 func main() {
 	_ = i18n.Set(i18n.Default()) // cannot fail: Default only returns es or en
 	applyLangFlag(os.Args[1:])
-	a := newApp()
+	os.Exit(run(newApp(), os.Args[1:], os.Stdout, os.Exit))
+}
 
-	// Revoke Google access even if terminated by SIGTERM/SIGHUP (todo R.9).
-	termCtx, stopTerm := signal.NotifyContext(context.Background(), termSignals()...)
-	defer stopTerm()
-	termDone := make(chan struct{})
-	defer close(termDone)
+// run executes one command line, then revokes Google access however it
+// ended (Policies III.D.2), and returns the exit code. A termination signal
+// (SIGTERM/SIGHUP) cancels the command, revokes and calls exit at once (todo
+// R.9). The watcher reads a signal channel, not a signal.NotifyContext: that
+// context is also cancelled by its own stop, which passed for a signal.
+func run(a *app, args []string, out io.Writer, exit func(int)) int {
+	sigs := make(chan os.Signal, 1)
+	notifySignals(sigs, termSignals()...)
+	defer signal.Stop(sigs)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	finished := make(chan struct{})
+	watcherDone := make(chan struct{})
 	go func() {
+		defer close(watcherDone)
 		select {
-		case <-termCtx.Done():
-			a.close(os.Stdout)
-			os.Exit(1)
-		case <-termDone:
+		case <-sigs:
+			cancel()
+			a.close(out)
+			exit(1)
+		case <-finished:
 		}
 	}()
 
-	err := newRootCmd(a).ExecuteContext(termCtx)
-	stopTerm()
-	// Revoke Google access however the command ended (Policies III.D.2).
-	a.close(os.Stdout)
+	root := newRootCmd(a)
+	root.SetArgs(args)
+	err := root.ExecuteContext(ctx)
+	close(finished)
+	<-watcherDone // a signal caught meanwhile finishes its own revoke and exit
+	a.close(out)
 	if err != nil {
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"net/http/httptest"
 	"os"
@@ -173,5 +174,28 @@ func TestSaveNeverOverwrites(t *testing.T) {
 	}
 	if err := Save(filepath.Join(dir, "run.txt"), nil); !errors.Is(err, ErrFormat) {
 		t.Errorf("txt: err = %v, want ErrFormat", err)
+	}
+}
+
+// A failed write leaves no partial report behind: it would look complete and
+// block a retry with the same name (todo R.22).
+func TestSaveFailureLeavesNoFile(t *testing.T) {
+	diskFull := errors.New("no space left on device")
+	writeRows = func(w io.Writer, _ Format, _ []Row) error {
+		io.WriteString(w, "playlist,posi") // half a header, then the disk fills up
+		return diskFull
+	}
+	t.Cleanup(func() { writeRows = Write })
+
+	path := filepath.Join(t.TempDir(), "run.csv")
+	if err := Save(path, nil); !errors.Is(err, diskFull) {
+		t.Fatalf("err = %v, want the write error", err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a partial report was left at %s (stat err = %v)", path, err)
+	}
+	writeRows = Write
+	if err := Save(path, nil); err != nil {
+		t.Errorf("retry with the same name: %v", err)
 	}
 }

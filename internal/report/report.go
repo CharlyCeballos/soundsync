@@ -224,9 +224,19 @@ func Save(path string, rows []Row) error {
 	if err != nil {
 		return err
 	}
-	err = Write(f, format, rows)
+	err = writeRows(f, format, rows)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
+	if err != nil {
+		// O_EXCL made the file ours: a partial report would look complete
+		// and block a retry with the same name (todo R.22).
+		if rerr := os.Remove(path); rerr != nil {
+			err = errors.Join(err, rerr)
+		}
+	}
 	return err
 }
+
+// writeRows is Write; a test replaces it to make the disk fail mid-file.
+var writeRows = Write
