@@ -9,7 +9,6 @@ import (
 	"context"
 	"encoding/json"
 	"flag"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -83,20 +82,7 @@ func setup() {
 			must(consent.Remember(dir))
 		}
 
-		lib, ch := fakeapi.NewLibrary(), fakeapi.NewChannel()
-		switch *scenario {
-		case "samename":
-			ch.Playlists[1] = fakeapi.UnmarkedPlaylist("PLmine", "Covers", "my covers", 1)
-			ch.Seed("PLmine", "otherV", "Some Other Song")
-		case "quota":
-			ch.FailItemAt = 2
-		case "many":
-			for i := 1; i <= 22; i++ {
-				id := fmt.Sprintf("Mix%02dxxxxxxxxxxxxxxx", i)
-				lib.Playlists = append(lib.Playlists, fakeapi.SpotifyPlaylist(id, fmt.Sprintf("Mix %02d", i), fakeapi.UserID, 1))
-				lib.Entries[id] = []map[string]any{fakeapi.Track("t"+id, "Song "+id, 200000, "Artist")}
-			}
-		}
+		lib, ch := fakeapi.World(*scenario)
 		rv := &fakeapi.Revoker{}
 		spSrv, ytSrv, rvSrv := httptest.NewServer(lib), httptest.NewServer(ch), httptest.NewServer(rv)
 		youtube.RevokeURL = rvSrv.URL
@@ -117,7 +103,7 @@ func setup() {
 				}
 				return &session.YouTube{
 					Client:  youtube.NewClient(ytSrv.Client()).WithBaseURL(ytSrv.URL),
-					Channel: youtube.Channel{ID: "UCe2e", Title: "Carlos Ceballos"},
+					Channel: youtube.Channel{ID: fakeapi.ChannelID, Title: fakeapi.ChannelTitle},
 					Token:   &oauth2.Token{AccessToken: "a", RefreshToken: "e2e-refresh"},
 				}, nil
 			},

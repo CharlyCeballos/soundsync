@@ -32,7 +32,7 @@ func newYouTubeAddCmd(a *app) *cobra.Command {
 	opts := &addOptions{}
 	cmd := command(a, "add <spotify playlist>...", nil,
 		"Copy Spotify playlists to YouTube: create or reuse each one, add what is missing, remove what is gone; several run in parallel",
-		cobra.MinimumNArgs(1),
+		needPlaylist,
 		func(ctx context.Context, out io.Writer, a *app, args []string) error {
 			return runYouTubeAdd(ctx, out, a, args, opts)
 		})

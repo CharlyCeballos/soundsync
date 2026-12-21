@@ -25,7 +25,7 @@ func newShellCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "shell",
 		Short: i18n.T("Run several commands with one login per service (tokens kept in memory until exit)"),
-		Args:  cobra.NoArgs,
+		Args:  noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runShell(a, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr())
 		},
@@ -75,7 +75,8 @@ func runShell(a *app, in io.Reader, out, errOut io.Writer) error {
 	defer lr.close()
 	prevReadLine := a.readLineCtxFn
 	a.readLineCtxFn = lr.next
-	defer func() { a.readLineCtxFn = prevReadLine }()
+	a.inShell = true
+	defer func() { a.readLineCtxFn = prevReadLine; a.inShell = false }()
 
 	for {
 		fmt.Fprint(safeOut, shellPrompt)

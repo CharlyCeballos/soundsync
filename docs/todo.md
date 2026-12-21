@@ -3,7 +3,7 @@
 Único archivo de tracking. Los `planV<x>.md` no se mueven.
 
 Estado: `todo` | `doing` | `done` | `blocked`  
-Última actualización: 2026-12-16.
+Última actualización: 2026-12-21.
 
 ## Ahora
 
@@ -23,8 +23,8 @@ Fase 1 cerrada (GO 2026-10-30, `planV2.md` escrito 2026-11-01). **Fase 2 cerrada
 
 - Smart App Control: en un Windows 11 instalado de cero que lo tenga encendido, un exe sin firma probablemente se bloquea sin opción de ejecutarlo de todos modos. No se puede probar aquí (está apagado). Considerar una línea en el README.
 - T.7: playlist colaborativa de Spotify (no hay ninguna en la cuenta del autor).
-- E2E de la GUI: corridos el 2026-12-16 con un sustituto del kit fuera del repo (33/33, ver T.12). Con el kit `~/.e2e` (`@gometrix/e2e-kit`) siguen sin correr desde la migración a pnpm (P.6): solo está en la otra máquina del autor; él lo subirá a su GitHub (decisión 2026-11-14).
-- Panel de opciones (P.2) en Windows: la ventana WebView2 y el Bloc de notas para el `.env` siguen sin probar (en Ubuntu, WebKitGTK verificado por el autor).
+- E2E de la GUI: 33/33 con el kit `~/.e2e` (`@gometrix/e2e-kit`) en esta máquina el 2026-12-21 (prueba integral). Siguen sin correr en CI (R.24).
+- Panel de opciones (P.2) en Windows: verificado el 2026-12-21 en la ventana WebView2 real (prueba integral): crear el `.env` lo abre en el Bloc de notas y volver a la ventana avanza solo.
 - Release con pnpm (P.6): `pnpm/action-setup` montado en el contenedor de Debian 13 se confirma con el próximo tag (D.3).
 - Attestation de los binarios (R.17): `actions/attest` corre por primera vez con el próximo tag (D.3). Comprobar con `gh attestation verify`.
 
@@ -222,7 +222,7 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 | ID | Item | Estado | Notas |
 |---|---|---|---|
 | R.33 | `docs/setup.md` desactualizado | done | 2026-12-16: junto con S.3 (la app abre el archivo; sin referencias a ítems de este archivo) |
-| R.34 | `.env.example` dice que Google "may still require" el secret | todo | **Verificado:** el código y el resto de los documentos dicen que es obligatorio (1.3). El mismo texto está en `internal/config/example.go` y un test exige que sean iguales: cambiar los dos |
+| R.34 | `.env.example` dice que Google "may still require" el secret | done | 2026-12-21 (prueba integral, ronda 1): los dos dicen que Google lo exige aun con PKCE. **Verificado:** el código y el resto de los documentos dicen que es obligatorio (1.3). El mismo texto está en `internal/config/example.go` y un test exige que sean iguales: cambiar los dos |
 | R.35 | `docs/compliance.md`: notas viejas y pendientes sin dueño | todo | 2026-12-16: corregidas las dos notas viejas (auto-update y secret de Google) y la fila repetida. Términos de YouTube revisados para D.3: un solo cambio desde el 2026-11-02 (altura mínima del logo, ya se cumple). EU User Consent Policy revisada: obliga por el ToS §9.2 y no pide cambios. Queda la pregunta a Spotify sobre la vista de matches (autor) |
 | R.36 | `PRODUCT.md`: líneas *(inferred)* sin confirmar | todo | **Verificado:** tres líneas (audiencia, voz, accesibilidad) siguen esperando la confirmación del autor que el propio documento pide |
 | R.37 | `PRIVACY.md`: lo que se lee, incompleto | done | 2026-12-16: junto con S.4. `PRIVACY.md` menciona nombre visible, ISRC, dueño de las playlists ajenas y los datos de las playlists de YouTube. P.3 volverá a subir la versión |
@@ -231,7 +231,7 @@ Verificaciones de hoy, todas en verde: `gofmt -l`, `go vet` y `go test ./...` en
 
 | ID | Item | Estado | Notas |
 |---|---|---|---|
-| R.38 | Ícono `folder` sin uso | todo | **Verificado** con búsqueda: quedó en `components/Icon.tsx` cuando P.5 quitó "Abrir su carpeta" |
+| R.38 | Ícono `folder` sin uso | done | 2026-12-21: quitado (prueba integral, ronda 1). **Verificado** con búsqueda: quedó en `components/Icon.tsx` cuando P.5 quitó "Abrir su carpeta" |
 | R.39 | Artefactos locales viejos (ignorados por git) | todo | **Verificado** en la máquina de la revisión: `gui/bin/soundsync-gui.exe` del 2026-11-02 (anterior al panel de opciones, engaña si se abre para probar), `gui/bin/unused.icns`, 48 archivos en `.playwright-mcp/` y `gui/frontend/e2e/test-results`. No están en el repo; es limpieza local |
 
 ## Términos nuevos de Spotify (2026-12-12)
@@ -255,9 +255,19 @@ Fuente: correo "Spotify for Developers — new tiers, and updated Terms" (2026-1
 | D.3 | Release GUI msi + deb | todo | Listo para el próximo tag: `release.yml` ya agrega el `.msi` y el `.deb` de la GUI al borrador. Tag y publicación con OK del autor |
 | D.4 | Privacy policy URL (`PRIVACY.md` en repo público) | done | 2026-11-01: `PRIVACY.md` escrito (usa YouTube API Services, qué lee/escribe/guarda, revocar, contacto) y enlazado desde README y el aviso de primer uso. El link solo funciona para terceros cuando el repo sea público (D.1). Repo público desde D.1: link funcional |
 
+## Pruebas integrales (2026-12-21)
+
+Rondas completas con APIs falsas, sin cuentas ni quota (decisión del autor): gates de Go y del frontend, E2E de la GUI (kit `~/.e2e`), el binario del CLI como caja negra, la ventana real WebView2 por CDP con `APPDATA` aislado, y el build de producción de Windows. Linux y el `.msi`/`.deb` quedan fuera (I.3). Cada ronda aplica las mejoras de la anterior.
+
+| ID | Item | Estado | Notas |
+|---|---|---|---|
+| I.1 | Errores de uso del CLI siempre en inglés | done | Ronda 1: con `--lang es`, `youtube add` sin playlist decía `requires at least 1 arg(s)`, `--limit abc` mostraba `strconv.ParseInt: ...` y un comando mal escrito en el shell decía `Run 'soundsync --help'`. Ahora `usage.go`: validadores propios, `SetFlagErrorFunc` y comando desconocido con sugerencia; dentro del shell, la pista es `help` |
+| I.2 | El CLI no se podía probar de punta a punta sin cuentas | done | Ronda 1: solo la GUI tenía build `e2e`. Ahora `cmd/soundsync/e2e.go` (`-tags e2e`, nunca se publica) cambia los logins por fakes; `SOUNDSYNC_E2E_SCENARIO` elige el mundo de `fakeapi.World`, compartido con la GUI. El fake de YouTube sirve `channels.list`. CI vetea el build |
+| I.3 | WSL Debian sin DNS | blocked | Ronda 1: `/etc/resolv.conf` apunta a `/mnt/wsl/resolv.conf`, que no existe (red `mirrored`). Sin red no baja Go 1.26.12 ni pnpm: no corren `-race`, el `.deb` ni el `.msi` (se arma con `wixl`). El autor decidió omitir Linux en estas pruebas |
+
 ## Bloqueos
 
-_Ninguno registrado._
+- I.3: WSL Debian sin DNS (2026-12-21).
 
 ## Log
 

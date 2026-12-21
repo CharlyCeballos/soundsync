@@ -22,7 +22,7 @@ func newYouTubeCmd(a *app) *cobra.Command {
 		Short: i18n.T("Read and create playlists on your YouTube channel (token revoked on exit)"),
 	}
 	cmd.AddCommand(
-		command(a, "playlists", nil, "List the playlists on your YouTube channel", cobra.NoArgs, runYouTubePlaylists),
+		command(a, "playlists", nil, "List the playlists on your YouTube channel", noArgs, runYouTubePlaylists),
 		newYouTubeCreateCmd(a),
 		newYouTubeAddCmd(a),
 	)
@@ -62,7 +62,7 @@ func newYouTubeCreateCmd(a *app) *cobra.Command {
 	opts := &createOptions{}
 	cmd := command(a, "create <spotify playlist>...", nil,
 		"Create empty YouTube playlists for Spotify playlists (reuses those Soundsync already created)",
-		cobra.MinimumNArgs(1),
+		needPlaylist,
 		func(ctx context.Context, out io.Writer, a *app, args []string) error {
 			return runYouTubeCreate(ctx, out, a, args, opts)
 		})

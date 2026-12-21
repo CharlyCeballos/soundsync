@@ -24,8 +24,8 @@ func newSpotifyCmd(a *app) *cobra.Command {
 		Short: i18n.T("Read your Spotify playlists (token kept in memory only)"),
 	}
 	cmd.AddCommand(
-		command(a, "playlists", nil, "List the playlists in your Spotify library", cobra.NoArgs, runSpotifyPlaylists),
-		command(a, "tracks <playlist>", nil, "List the tracks of one playlist: name, ID, open.spotify.com link or spotify: URI", cobra.MinimumNArgs(1), runSpotifyTracks),
+		command(a, "playlists", nil, "List the playlists in your Spotify library", noArgs, runSpotifyPlaylists),
+		command(a, "tracks <playlist>", nil, "List the tracks of one playlist: name, ID, open.spotify.com link or spotify: URI", needPlaylist, runSpotifyTracks),
 	)
 	return cmd
 }

@@ -94,6 +94,10 @@ func (f *YouTube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/channels":
+		json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
+			{"id": ChannelID, "snippet": map[string]string{"title": ChannelTitle}},
+		}})
 	case r.Method == http.MethodGet && r.URL.Path == "/search":
 		f.Searches++
 		if f.FailSearch > 0 && f.Searches >= f.FailSearch {

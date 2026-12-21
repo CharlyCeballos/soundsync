@@ -26,6 +26,8 @@ jobs:
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
+      # The CLI's e2e build (fake APIs, never shipped) must keep compiling.
+      - run: go vet -tags e2e ./cmd/soundsync
       # The race detector needs cgo; the Linux runner has gcc ready.
       - name: test (race)
         if: runner.os == 'Linux'

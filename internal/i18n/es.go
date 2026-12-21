@@ -139,6 +139,18 @@ quieras en https://myaccount.google.com/permissions.
 	"report not saved: %w":                                                                    "reporte no guardado: %w",
 	"Report saved to %s (%d rows).\n":                                                         "Reporte guardado en %s (%d filas).\n",
 
+	// usage.go, i18n.go
+	"%q takes no arguments (got %q)":             "%q no lleva argumentos (llegó %q)",
+	"name at least one playlist: %s":             "indica al menos una playlist: %s",
+	"invalid value %q for --%s":                  "valor inválido %q para --%s",
+	"--%s needs a value":                         "--%s necesita un valor",
+	"unknown option %s":                          "opción desconocida %s",
+	"run 'soundsync --help' to see the commands": "corre 'soundsync --help' para ver los comandos",
+	"type 'help' to see the commands":            "escribe 'help' para ver los comandos",
+	"unknown command %q; %s":                     "comando desconocido %q; %s",
+	"%w (did you mean %q?)":                      "%w (¿quisiste decir %q?)",
+	"unsupported language %q (want es or en)":    "idioma no soportado %q (usa es o en)",
+
 	// root.go, shell.go, sources.go, version.go
 	"Copy Spotify playlists to YouTube": "Copiar playlists de Spotify a YouTube",
 	"Soundsync copies your Spotify playlists to YouTube playlists (visible in YouTube Music).\nTokens stay in memory and are never written to disk.": "Soundsync copia tus playlists de Spotify a playlists de YouTube (visibles en YouTube Music).\nLos tokens se quedan en memoria y nunca se escriben a disco.",

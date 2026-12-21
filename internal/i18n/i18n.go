@@ -24,7 +24,7 @@ func Set(lang string) error {
 		current.Store(lang)
 		return nil
 	}
-	return fmt.Errorf("unsupported language %q (want es or en)", lang)
+	return fmt.Errorf(T("unsupported language %q (want es or en)"), lang)
 }
 
 // Current returns the language messages are translated to.

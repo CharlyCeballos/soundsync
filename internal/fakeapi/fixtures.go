@@ -4,7 +4,11 @@
 // httptest.NewServer (or any loopback server) and point the clients at it.
 package fakeapi
 
-import "github.com/CharlyCeballos/soundsync/internal/transfer"
+import (
+	"fmt"
+
+	"github.com/CharlyCeballos/soundsync/internal/transfer"
+)
 
 // IDs of the fixture library: two playlists the user owns and one followed.
 // Invented, like every fixture: real Spotify responses never enter the repo
@@ -15,6 +19,34 @@ const (
 	CoversID   = "SoundsyncTestCov000002"
 	FollowedID = "SoundsyncTestFol000003"
 )
+
+// The fixture YouTube channel, served by channels.list.
+const (
+	ChannelID    = "UCe2e"
+	ChannelTitle = "Carlos Ceballos"
+)
+
+// World is the fixture library and channel of one e2e scenario, shared by
+// the GUI's and the CLI's e2e builds: "samename" (the channel has its own
+// "Covers"), "quota" (the second video insert hits the daily quota), "many"
+// (22 more playlists) or anything else for the plain fixtures.
+func World(scenario string) (*Spotify, *YouTube) {
+	lib, ch := NewLibrary(), NewChannel()
+	switch scenario {
+	case "samename":
+		ch.Playlists[1] = UnmarkedPlaylist("PLmine", "Covers", "my covers", 1)
+		ch.Seed("PLmine", "otherV", "Some Other Song")
+	case "quota":
+		ch.FailItemAt = 2
+	case "many":
+		for i := 1; i <= 22; i++ {
+			id := fmt.Sprintf("Mix%02dxxxxxxxxxxxxxxx", i)
+			lib.Playlists = append(lib.Playlists, SpotifyPlaylist(id, fmt.Sprintf("Mix %02d", i), UserID, 1))
+			lib.Entries[id] = []map[string]any{Track("t"+id, "Song "+id, 200000, "Artist")}
+		}
+	}
+	return lib, ch
+}
 
 // NewLibrary is the fixture Spotify library: "The Way to My Favorite Part"
 // (two tracks and an episode), "Covers" (two tracks) and a playlist that

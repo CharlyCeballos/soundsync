@@ -189,7 +189,8 @@ func TestApplyLangFlagTranslatesHelp(t *testing.T) {
 	}{
 		{i18n.EN, []string{"--lang", "es", "--help"}, "copia tus playlists de Spotify"},
 		{i18n.ES, []string{"--lang=en", "--help"}, "copies your Spotify playlists"},
-		{i18n.EN, []string{"--", "--lang", "es", "--help"}, "copies your Spotify playlists"},
+		// After "--" nothing is a flag: --lang stays unapplied (English) and is an unknown command.
+		{i18n.EN, []string{"--", "--lang", "es", "--help"}, `unknown command "--lang"`},
 	} {
 		_ = i18n.Set(tc.start)
 		applyLangFlag(tc.args)
