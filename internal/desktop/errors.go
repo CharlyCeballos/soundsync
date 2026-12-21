@@ -6,6 +6,7 @@ import (
 
 	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
+	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
 
 // Errors the frontend shows as they are, in the language chosen.
@@ -47,6 +48,7 @@ func errReportExists(path string) error {
 // explain rewords engine errors for the GUI: the CLI's quota hint talks
 // about running a command again.
 func explain(err error) string {
+	var api *youtube.APIError
 	switch {
 	case err == nil:
 		return ""
@@ -54,6 +56,8 @@ func explain(err error) string {
 		return i18n.T("YouTube's daily quota is used up; it resets at midnight Pacific time. Copy again then: Soundsync only adds what is missing.")
 	case errors.Is(err, copier.ErrSiblingQuota):
 		return copier.ErrSiblingQuota.Error()
+	case errors.As(err, &api) && api.Status >= 500:
+		return fmt.Sprintf(i18n.T("YouTube had a problem on its side (error %d). Try again in a few minutes."), api.Status)
 	}
 	return err.Error()
 }

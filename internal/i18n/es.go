@@ -88,6 +88,7 @@ var es = map[string]string{
 	"%q: choose whether to use your existing playlist or create a new one":                                                        "%q: elige si usas tu playlist existente o creas una nueva",
 	"\"%s\" already exists; choose another name (Soundsync never overwrites files)":                                               "\"%s\" ya existe; elige otro nombre (Soundsync nunca sobrescribe archivos)",
 	"YouTube's daily quota is used up; it resets at midnight Pacific time. Copy again then: Soundsync only adds what is missing.": "Se agotó la quota diaria de YouTube; se reinicia a medianoche, hora del Pacífico. Copia otra vez entonces: Soundsync solo agrega lo que falta.",
+	"YouTube had a problem on its side (error %d). Try again in a few minutes.":                                                   "YouTube tuvo un problema de su lado (error %d). Intenta de nuevo en unos minutos.",
 	"Save the Soundsync report":                                                                                                   "Guardar el reporte de Soundsync",
 	"%w\nrevoke it by hand at https://myaccount.google.com/permissions":                                                           "%w\nrevócalo a mano en https://myaccount.google.com/permissions",
 

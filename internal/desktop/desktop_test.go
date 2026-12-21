@@ -459,8 +459,9 @@ func TestIncompletePlanErrorKeepsPhaseForRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Error == "" {
-		t.Fatalf("expected plan error when the playlist cannot be read, got %+v", plan)
+	// A server error reads as one, translated, not as YouTube's raw JSON.
+	if plan.Error != "YouTube had a problem on its side (error 500). Try again in a few minutes." {
+		t.Fatalf("plan error = %q", plan.Error)
 	}
 	if _, err := f.app.Copy.Write(t.Context()); !errors.Is(err, ErrPlanIncomplete) {
 		t.Fatalf("Write on incomplete plan: err = %v, want ErrPlanIncomplete", err)
