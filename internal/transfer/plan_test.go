@@ -99,6 +99,49 @@ func TestBuildPlanExtraOnlyWhenComplete(t *testing.T) {
 	}
 }
 
+// A video that stays but sits in the playlist more than once keeps its first
+// copy; the later ones are removed (todo R.21). Repeats are judged by the
+// playlist alone, so a partial run removes them too.
+func TestBuildPlanRemovesRepeatedCopies(t *testing.T) {
+	existing := in("A", "B", "A", "A")
+	p := BuildPlan([]Matched{m(1, "A"), m(2, "B")}, existing, true)
+	if len(p.Duplicates) != 2 || p.Duplicates[0].ID != existing[2].ID || p.Duplicates[1].ID != existing[3].ID {
+		t.Errorf("Duplicates = %+v, want the 2nd and 3rd copies of A", p.Duplicates)
+	}
+	if len(p.Extra) != 0 || len(p.ToAdd) != 0 || p.InSync() {
+		t.Errorf("plan = %+v, InSync = %v", p, p.InSync())
+	}
+	if got := p.ToRemove(); len(got) != 2 || got[0].ID != existing[2].ID {
+		t.Errorf("ToRemove = %+v", got)
+	}
+
+	partial := BuildPlan([]Matched{m(1, "A")}, existing, false)
+	if len(partial.Duplicates) != 2 || partial.Extra != nil {
+		t.Errorf("partial run: Duplicates = %+v, Extra = %+v", partial.Duplicates, partial.Extra)
+	}
+
+	// Removing every copy of an extra video is enough: none is also a repeat.
+	extra := BuildPlan([]Matched{m(1, "A")}, in("A", "X", "X"), true)
+	if len(extra.Duplicates) != 0 || len(extra.ToRemove()) != 2 {
+		t.Errorf("extra copies: Duplicates = %+v, ToRemove = %+v", extra.Duplicates, extra.ToRemove())
+	}
+}
+
+// The user's replacement (2.17) kept twice also keeps one copy only.
+func TestBuildPlanRemovesRepeatedReplacement(t *testing.T) {
+	existing := []youtube.Item{
+		{ID: "i1", VideoID: "topic", Title: "Mentiras"},
+		{ID: "i2", VideoID: "topic", Title: "Mentiras"},
+	}
+	p := BuildPlan([]Matched{named(1, "clip", "Mentiras")}, existing, true)
+	if len(p.Replaced) != 1 || p.Replaced[0].Item.ID != "i1" || len(p.ToAdd) != 0 || len(p.Extra) != 0 {
+		t.Errorf("plan = %+v", p)
+	}
+	if len(p.Duplicates) != 1 || p.Duplicates[0].ID != "i2" {
+		t.Errorf("Duplicates = %+v, want the second copy", p.Duplicates)
+	}
+}
+
 // The author swapped the clip matched for "Mentiras" for its Topic upload by
 // hand (todo 2.17): keep the Topic, do not add the clip back, remove nothing.
 func TestBuildPlanKeepsManualReplacement(t *testing.T) {

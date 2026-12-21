@@ -44,7 +44,8 @@ type Item struct{ ID, VideoID, Title, Channel string }
 // Counts is a consistent snapshot of the call counters.
 type Counts struct{ Inserts, Updates, Searches, ItemInserts, Deletes int }
 
-// Seed puts videos (id, title pairs) in a playlist before the run.
+// Seed puts videos (id, title pairs) in a playlist before the run. A video
+// may repeat: each copy is its own playlist item, as on YouTube.
 func (f *YouTube) Seed(playlistID string, idTitle ...string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -52,7 +53,8 @@ func (f *YouTube) Seed(playlistID string, idTitle ...string) {
 		f.Items = map[string][]Item{}
 	}
 	for i := 0; i+1 < len(idTitle); i += 2 {
-		f.Items[playlistID] = append(f.Items[playlistID], Item{ID: "seed-" + idTitle[i], VideoID: idTitle[i], Title: idTitle[i+1]})
+		id := fmt.Sprintf("seed-%d-%s", len(f.Items[playlistID]), idTitle[i])
+		f.Items[playlistID] = append(f.Items[playlistID], Item{ID: id, VideoID: idTitle[i], Title: idTitle[i+1]})
 	}
 }
 

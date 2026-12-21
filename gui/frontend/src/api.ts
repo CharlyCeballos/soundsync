@@ -53,6 +53,8 @@ export const statusKey: Record<Exclude<RowStatus, RowStatus.$zero>, Key> = {
   [RowStatus.Unavailable]: "status_not searchable: unavailable",
   [RowStatus.Removed]: "status_removed",
   [RowStatus.ToRemove]: "status_to remove (not done)",
+  [RowStatus.DuplicateRemoved]: "status_duplicate removed",
+  [RowStatus.DuplicateToRemove]: "status_duplicate to remove (not done)",
 };
 
 const whyKeys: Record<string, Key> = {

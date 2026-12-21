@@ -35,6 +35,22 @@ test.describe("same-title playlist (todo 4.4)", () => {
   });
 });
 
+test.describe("a video twice in the playlist (todo R.21)", () => {
+  test.use({ scenario: "repeats" });
+
+  test("shows the repeat apart and removes it after the user confirms", async ({ page, app }) => {
+    await english(page);
+    await chooseAndReview(page, ["Covers"]);
+    await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+    await expect(page.getByText("Repeated copy: will be removed")).toBeVisible();
+    await expect(page.getByText("Remove 1 video")).toBeVisible();
+    expect((await app.state()).counts.Deletes).toBe(0); // nothing goes before the yes
+    await page.getByRole("button", { name: "Write to YouTube" }).click();
+    await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+    expect((await app.state()).counts.Deletes).toBe(1);
+  });
+});
+
 test.describe("a large library", () => {
   test.use({ scenario: "many" });
 

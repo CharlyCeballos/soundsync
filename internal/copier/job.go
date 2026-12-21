@@ -55,12 +55,12 @@ type Job struct {
 
 // HasWrites reports whether the job changes anything on YouTube.
 func (j *Job) HasWrites() bool {
-	return j.Kind != Existing || len(j.Plan.ToAdd) > 0 || len(j.Plan.Extra) > 0
+	return j.Kind != Existing || len(j.Plan.ToAdd) > 0 || len(j.Plan.ToRemove()) > 0
 }
 
 // Cost is the quota the job's writes need.
 func (j *Job) Cost() int {
-	return j.Destination.Cost() + youtube.WriteUnits*(len(j.Plan.ToAdd)+len(j.Plan.Extra))
+	return j.Destination.Cost() + youtube.WriteUnits*(len(j.Plan.ToAdd)+len(j.Plan.ToRemove()))
 }
 
 // Title names the destination: the YouTube title once known, else the
@@ -73,10 +73,10 @@ func (j *Job) Title() string {
 }
 
 // InSync reports whether, after writing, everything in Spotify is in the
-// YouTube playlist and the playlist has nothing extra.
+// YouTube playlist and the playlist has nothing extra or repeated.
 func (j *Job) InSync() bool {
 	p := j.Plan
-	return j.Err == nil && j.Ready && j.Added == len(p.ToAdd) && len(j.Failed) == 0 && p.ExtraKnown && j.Removed == len(p.Extra)
+	return j.Err == nil && j.Ready && j.Added == len(p.ToAdd) && len(j.Failed) == 0 && p.ExtraKnown && j.Removed == len(p.ToRemove())
 }
 
 // Prepare reads each source's tracks from Spotify, before any search.

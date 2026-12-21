@@ -93,7 +93,7 @@ func runView(ctx context.Context, yt *session.YouTube, jobs []*copier.Job, budge
 
 // remainingUnits is the quota the job's writes still need.
 func remainingUnits(j *copier.Job) int {
-	units := youtube.WriteUnits * (len(j.Plan.ToAdd) - j.Added - len(j.Failed) + len(j.Plan.Extra) - j.Removed)
+	units := youtube.WriteUnits * (len(j.Plan.ToAdd) - j.Added - len(j.Failed) + len(j.Plan.ToRemove()) - j.Removed)
 	if !j.Ready {
 		units += j.Destination.Cost()
 	}
@@ -110,7 +110,7 @@ func playlistRun(j *copier.Job) PlaylistRun {
 		Target:     refOf(j.Target),
 		Rows:       report.Rows([]*copier.Job{j}),
 		Add:        len(p.ToAdd),
-		Remove:     len(p.Extra),
+		Remove:     len(p.ToRemove()), // repeats included: each is one removal
 		Added:      j.Added,
 		FailedAdd:  len(j.Failed),
 		Removed:    j.Removed,

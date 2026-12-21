@@ -44,6 +44,8 @@ const (
 	Unavailable       Status = "not searchable: " + Status(spotify.SkipUnavailable)
 	Removed           Status = "removed"
 	ToRemove          Status = "to remove (not done)"
+	DuplicateRemoved  Status = "duplicate removed"
+	DuplicateToRemove Status = "duplicate to remove (not done)"
 )
 
 // Row is one Spotify track and what happened to it, or one YouTube video
@@ -95,10 +97,13 @@ func Rows(jobs []*copier.Job) []Row {
 			}
 			rows = append(rows, row)
 		}
-		for i, it := range j.Plan.Extra {
-			st := Removed
+		for i, it := range j.Plan.ToRemove() {
+			st, pending := Removed, ToRemove
+			if i >= len(j.Plan.Extra) {
+				st, pending = DuplicateRemoved, DuplicateToRemove
+			}
 			if i >= j.Removed {
-				st = ToRemove
+				st = pending
 			}
 			rows = append(rows, Row{Playlist: j.Source.Name, Status: st, YouTubeTitle: it.Title, YouTubeChannel: it.Channel, YouTubeURL: it.URL()})
 		}

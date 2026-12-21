@@ -21,11 +21,11 @@ import (
 )
 
 // plannedRun plans "The Way to My Favorite Part" against a channel whose
-// playlist holds one unrelated video, so the plan adds two and removes one.
-func plannedRun(t *testing.T) (*session.YouTube, []*copier.Job) {
+// playlist holds the seeded videos (id, title pairs).
+func plannedRun(t *testing.T, seed ...string) (*session.YouTube, []*copier.Job) {
 	t.Helper()
 	ch := fakeapi.NewChannel()
-	ch.Seed("PLway", "junkV", "Totally Unrelated Song")
+	ch.Seed("PLway", seed...)
 	spSrv, ytSrv := httptest.NewServer(fakeapi.NewLibrary()), httptest.NewServer(ch)
 	t.Cleanup(spSrv.Close)
 	t.Cleanup(ytSrv.Close)
@@ -56,7 +56,7 @@ func statuses(rows []Row) []Status {
 }
 
 func TestRowsBeforeAndAfterWriting(t *testing.T) {
-	yt, jobs := plannedRun(t)
+	yt, jobs := plannedRun(t, "junkV", "Totally Unrelated Song") // adds two, removes one
 	before := Rows(jobs)
 	want := []Status{ToAdd, Episode, ToAdd, ToRemove}
 	if got := statuses(before); !equal(got, want) {
@@ -72,6 +72,18 @@ func TestRowsBeforeAndAfterWriting(t *testing.T) {
 	copier.Write(t.Context(), yt, jobs, youtube.PrivacyPrivate, nil)
 	if got := statuses(Rows(jobs)); !equal(got, []Status{Added, Episode, Added, Removed}) {
 		t.Errorf("after writing: %v", got)
+	}
+}
+
+// A repeated copy has its own status, apart from a video Spotify lacks (R.21).
+func TestRowsNameRepeatedCopies(t *testing.T) {
+	yt, jobs := plannedRun(t, "junkV", "Totally Unrelated Song", "topicV", "The Way", "topicV", "The Way")
+	if got, want := statuses(Rows(jobs)), []Status{AlreadyThere, Episode, ToAdd, ToRemove, DuplicateToRemove}; !equal(got, want) {
+		t.Fatalf("before writing: %v, want %v", got, want)
+	}
+	copier.Write(t.Context(), yt, jobs, youtube.PrivacyPrivate, nil)
+	if got, want := statuses(Rows(jobs)), []Status{AlreadyThere, Episode, Added, Removed, DuplicateRemoved}; !equal(got, want) {
+		t.Errorf("after writing: %v, want %v", got, want)
 	}
 }
 

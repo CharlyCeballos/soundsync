@@ -318,6 +318,8 @@ const tone: Partial<Record<RowStatus, string>> = {
   [RowStatus.KeptYours]: "badge-ok",
   [RowStatus.Removed]: "badge-warn",
   [RowStatus.ToRemove]: "badge-warn",
+  [RowStatus.DuplicateRemoved]: "badge-warn",
+  [RowStatus.DuplicateToRemove]: "badge-warn",
   [RowStatus.NoMatch]: "badge-danger",
   [RowStatus.LeftOut]: "badge-danger",
   [RowStatus.Waiting]: "badge-warn",

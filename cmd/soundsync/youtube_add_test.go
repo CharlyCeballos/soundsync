@@ -207,6 +207,27 @@ func TestYouTubeAddRemovesExtras(t *testing.T) {
 	}
 }
 
+// todo R.21: a video in the playlist twice keeps its first copy. The plan
+// lists the repeat apart from the videos Spotify lacks; it goes after a yes.
+func TestYouTubeAddRemovesRepeatedCopies(t *testing.T) {
+	yt := fakeapi.NewChannel()
+	yt.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
+	a := newTestApp(t, yt)
+	out, _ := runLines(t, a, "youtube add Covers", "y", "exit")
+	if got := yt.Videos("PLcov"); len(got) != 2 || got[0] != "hallV" || got[1] != "hurtV" {
+		t.Errorf("videos = %v, want the second Hallelujah removed", got)
+	}
+	mustContain(t, "stdout", out,
+		`Repeated in "Covers" (the first copy stays):`,
+		"- Hallelujah https://www.youtube.com/watch?v=hallV",
+		`"Covers": remove 1 repeated copy(ies)`,
+		`"Covers" (in sync): added 0, already there 2, removed 1`,
+	)
+	if strings.Contains(out, "To remove from") {
+		t.Errorf("a repeat is not a video Spotify lacks:\n%s", out)
+	}
+}
+
 // todo 2.17: the author swapped a match for another upload by hand. The
 // swap stays, the match is not added back, nothing is removed.
 func TestYouTubeAddKeepsManualReplacement(t *testing.T) {

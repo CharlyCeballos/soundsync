@@ -38,6 +38,8 @@ func World(scenario string) (*Spotify, *YouTube) {
 		ch.Seed("PLmine", "otherV", "Some Other Song")
 	case "quota":
 		ch.FailItemAt = 2
+	case "repeats": // todo R.21: Covers already copied, Hallelujah twice
+		ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
 	case "many":
 		for i := 1; i <= 22; i++ {
 			id := fmt.Sprintf("Mix%02dxxxxxxxxxxxxxxx", i)

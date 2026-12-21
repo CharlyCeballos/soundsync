@@ -189,6 +189,8 @@ export const en = {
   "status_not searchable: unavailable": "Unavailable on Spotify",
   status_removed: "Removed",
   "status_to remove (not done)": "Will be removed",
+  "status_duplicate removed": "Repeated copy removed",
+  "status_duplicate to remove (not done)": "Repeated copy: will be removed",
 
   writingTitle: "Writing to YouTube…",
   doneTitle: "Your playlists are on YouTube",

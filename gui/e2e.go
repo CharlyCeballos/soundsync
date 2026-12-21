@@ -28,7 +28,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-var scenario = flag.String("scenario", "ready", "noconfig, nopolicy, ready, samename, quota or many")
+var scenario = flag.String("scenario", "ready", "noconfig, nopolicy, ready, samename, quota, many or repeats")
 
 // loginDelay lets the tests see the "waiting for the browser" state.
 const loginDelay = 400 * time.Millisecond

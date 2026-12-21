@@ -315,6 +315,49 @@ func TestKeepFoundWritesWhatWasMatchedBeforeTheFailure(t *testing.T) {
 	}
 }
 
+// A video that sits twice in a Soundsync playlist loses its later copy, at
+// one write each, and the playlist ends in sync (todo R.21).
+func TestWriteRemovesRepeatedCopies(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	w := newWorld(t, ch)
+	ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	j := jobs[0]
+	if len(j.Plan.Duplicates) != 1 || len(j.Plan.ToAdd) != 0 || !j.HasWrites() || j.Cost() != youtube.WriteUnits {
+		t.Fatalf("plan = %+v cost = %d, want one repeat to remove", j.Plan, j.Cost())
+	}
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if got := ch.Videos("PLcov"); !slices.Equal(got, []string{"hallV", "hurtV"}) || j.Removed != 1 || !j.InSync() {
+		t.Errorf("videos=%v removed=%d in sync=%v, want the first copy kept", got, j.Removed, j.InSync())
+	}
+}
+
+// Adopting combines (planV1 §5): the user's own playlist keeps its repeats
+// this time, like its other videos.
+func TestAdoptKeepsTheUsersRepeats(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.Playlists = []map[string]any{fakeapi.UnmarkedPlaylist("PLmine", "Covers", "my covers", 2)}
+	ch.Seed("PLmine", "hallV", "Hallelujah", "hallV", "Hallelujah")
+	w := newWorld(t, ch)
+	pls, err := w.yt.Client.MyPlaylists(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dests := Resolve(pls, w.sources(t, fakeapi.CoversID))
+	if err := dests[0].Adopt("PLmine"); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := Prepare(t.Context(), w.sp, dests, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	LookUp(t.Context(), w.yt, jobs, nil)
+	Match(t.Context(), w.yt, jobs, NewBudget(100, 0), nil)
+	if p := jobs[0].Plan; len(p.Duplicates) != 0 || len(p.ToRemove()) != 0 {
+		t.Errorf("adopting must not remove anything: %+v", p)
+	}
+}
+
 func TestKeepFoundLeavesOtherStopsAlone(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	w := newWorld(t, fakeapi.NewChannel())

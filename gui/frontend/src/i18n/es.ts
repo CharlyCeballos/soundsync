@@ -189,6 +189,8 @@ export const es: Messages = {
   "status_not searchable: unavailable": "No disponible en Spotify",
   status_removed: "Quitado",
   "status_to remove (not done)": "Se quitará",
+  "status_duplicate removed": "Copia repetida quitada",
+  "status_duplicate to remove (not done)": "Copia repetida: se quitará",
 
   writingTitle: "Escribiendo en YouTube…",
   doneTitle: "Tus playlists ya están en YouTube",
