@@ -32,7 +32,7 @@ func newYouTubeAddCmd(a *app) *cobra.Command {
 	opts := &addOptions{}
 	cmd := command(a, "add <spotify playlist>...", nil,
 		"Copy Spotify playlists to YouTube: create or reuse each one, add what is missing, remove what is gone; several run in parallel",
-		cobra.MinimumNArgs(1),
+		needPlaylist,
 		func(ctx context.Context, out io.Writer, a *app, args []string) error {
 			return runYouTubeAdd(ctx, out, a, args, opts)
 		})
@@ -70,6 +70,9 @@ func actions(j *copier.Job, privacy string) string {
 	}
 	if n := len(j.Plan.Extra); n > 0 {
 		parts = append(parts, fmt.Sprintf(i18n.T("remove %d video(s)"), n))
+	}
+	if n := len(j.Plan.Duplicates); n > 0 {
+		parts = append(parts, fmt.Sprintf(i18n.T("remove %d repeated copy(ies)"), n))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -276,6 +279,12 @@ func printPlan(out io.Writer, j *copier.Job) {
 	if len(plan.Extra) > 0 {
 		fmt.Fprintf(out, i18n.T("  To remove from %q (no Spotify track matches them):\n"), j.Title())
 		for _, it := range plan.Extra {
+			fmt.Fprintf(out, i18n.T("    - %s %s\n"), it.Title, it.URL())
+		}
+	}
+	if len(plan.Duplicates) > 0 {
+		fmt.Fprintf(out, i18n.T("  Repeated in %q (the first copy stays):\n"), j.Title())
+		for _, it := range plan.Duplicates {
 			fmt.Fprintf(out, i18n.T("    - %s %s\n"), it.Title, it.URL())
 		}
 	}

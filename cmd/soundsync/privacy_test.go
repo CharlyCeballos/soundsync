@@ -94,7 +94,7 @@ func writeEnv(t *testing.T) string {
 	env := "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\n" +
 		"SPOTIFY_REDIRECT_URI=http://127.0.0.1:8888/callback\n" +
 		"GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\n" +
-		"GOOGLE_CLIENT_SECRET=GOCSPX-test\n" +
+		"GOOGLE_CLIENT_SECRET=test-secret-not-a-real-one\n" +
 		"GOOGLE_REDIRECT_URI=http://127.0.0.1:8889/callback\n"
 	if err := os.WriteFile(path, []byte(env), 0o600); err != nil {
 		t.Fatal(err)

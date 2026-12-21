@@ -40,10 +40,13 @@ func chooseDestinations(ctx context.Context, out io.Writer, a *app, playlists []
 		if err != nil {
 			return nil, err
 		}
-		if ok {
-			if err := d.Adopt(p.ID); err != nil {
-				return nil, err
-			}
+		if !ok {
+			continue
+		}
+		// A refusal (no room for the marker) falls back to a new playlist,
+		// like any other answer: the confirmation shows it before writing.
+		if err := d.Adopt(p.ID); err != nil {
+			fmt.Fprintf(out, i18n.T("%v\nSoundsync will create a new playlist instead.\n"), err)
 		}
 	}
 	return dests, nil

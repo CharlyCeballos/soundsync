@@ -16,11 +16,13 @@ func newConfigCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
 		Short: i18n.T("Inspect local configuration"),
+		Args:  cobra.ArbitraryArgs,
+		RunE:  listCommands(a),
 	}
 	cmd.AddCommand(&cobra.Command{
 		Use:   "check",
 		Short: i18n.T("Validate the .env file without showing secret values"),
-		Args:  cobra.NoArgs,
+		Args:  noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runConfigCheck(cmd.OutOrStdout(), a.envFile)
 		},
@@ -47,11 +49,11 @@ func runConfigCheck(out io.Writer, envFile string) error {
 	cfg, cfgErr := config.FromEnv(f.Getenv)
 
 	tw := newTable(out, 3)
-	// Client IDs and secrets are shown only as set/missing: never echo them.
-	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvSpotifyClientID, presence(cfg.SpotifyClientID))
+	// Client IDs and secrets are shown only as set/missing/invalid: never echo them.
+	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvSpotifyClientID, i18n.T(config.Status(cfgErr, config.EnvSpotifyClientID)))
 	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvSpotifyRedirectURI, uriOrInvalid(cfg.SpotifyRedirectURI))
-	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvGoogleClientID, presence(cfg.GoogleClientID))
-	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvGoogleClientSecret, presence(cfg.GoogleClientSecret))
+	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvGoogleClientID, i18n.T(config.Status(cfgErr, config.EnvGoogleClientID)))
+	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvGoogleClientSecret, i18n.T(config.Status(cfgErr, config.EnvGoogleClientSecret)))
 	fmt.Fprintf(tw, i18n.T("  %s\t%s\n"), config.EnvGoogleRedirectURI, uriOrInvalid(cfg.GoogleRedirectURI))
 	tw.Flush()
 	fmt.Fprintln(out)
@@ -65,13 +67,6 @@ func runConfigCheck(out io.Writer, envFile string) error {
 	}
 	fmt.Fprintln(out, i18n.T("OK"))
 	return nil
-}
-
-func presence(v string) string {
-	if v == "" {
-		return i18n.T("missing")
-	}
-	return i18n.T("set")
 }
 
 // uriOrInvalid shows a redirect URI; nil means validation failed and the

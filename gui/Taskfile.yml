@@ -21,6 +21,14 @@ tasks:
     cmds:
       - wails3 generate bindings -clean=true -ts -i -f '-tags production'
 
+  # The bindings are generated and ignored by git: stale ones fail tsc with
+  # names that do exist in Go (todo R.27), so regenerate them first.
+  typecheck:
+    deps: [frontend:deps, bindings]
+    dir: frontend
+    cmds:
+      - pnpm run typecheck
+
   frontend:build:
     deps: [frontend:deps, bindings]
     dir: frontend

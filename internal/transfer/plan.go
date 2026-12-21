@@ -1,6 +1,7 @@
 package transfer
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/CharlyCeballos/soundsync/internal/match"
@@ -34,11 +35,18 @@ type Plan struct {
 	Unmatched  []Matched      // no search result: skip and report
 	Extra      []youtube.Item // in Y, not in S and not a replacement: to remove (todo 2.5)
 	ExtraKnown bool           // false when only part of the playlist was matched
+	Duplicates []youtube.Item // later copies of a video that stays: to remove (todo R.21)
 }
 
 // InSync reports whether S equals Y as sets, so nothing needs writing.
 // Order is ignored on purpose (planV1 §4: never reorder an equal set).
-func (p Plan) InSync() bool { return len(p.ToAdd) == 0 && p.ExtraKnown && len(p.Extra) == 0 }
+func (p Plan) InSync() bool {
+	return len(p.ToAdd) == 0 && p.ExtraKnown && len(p.Extra) == 0 && len(p.Duplicates) == 0
+}
+
+// ToRemove is every playlist item to delete, in the order they are deleted:
+// the extra videos, then the repeated copies.
+func (p Plan) ToRemove() []youtube.Item { return slices.Concat(p.Extra, p.Duplicates) }
 
 // BuildPlan computes the diff. complete says whether matched covers the
 // whole Spotify playlist; if not, Y's extra videos cannot be judged.
@@ -94,7 +102,29 @@ func BuildPlan(matched []Matched, existing []youtube.Item, complete bool) Plan {
 			}
 		}
 	}
+	p.Duplicates = repeats(existing, p.Extra)
 	return p
+}
+
+// repeats lists the copies after the first of each video in the playlist,
+// leaving out the items already removed as extra.
+func repeats(existing, extra []youtube.Item) []youtube.Item {
+	removed := make(map[string]bool, len(extra))
+	for _, it := range extra {
+		removed[it.ID] = true
+	}
+	var out []youtube.Item
+	seen := map[string]bool{}
+	for _, it := range existing {
+		switch {
+		case removed[it.ID]:
+		case seen[it.VideoID]:
+			out = append(out, it)
+		default:
+			seen[it.VideoID] = true
+		}
+	}
+	return out
 }
 
 // replacementFor finds a loose item whose title contains the core of the

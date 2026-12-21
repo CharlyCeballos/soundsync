@@ -49,7 +49,7 @@ func TestPrintPlaylists(t *testing.T) {
 	for _, want := range []string{
 		"Rolas pa'l camino", "Top 50 México", "owned", "followed", "?",
 		"https://open.spotify.com/playlist/p1",
-		"1 followed playlist(s)", attribution,
+		"1 followed playlist(s)", attribution(),
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("output missing %q:\n%s", want, got)
@@ -71,7 +71,7 @@ func TestPrintEntries(t *testing.T) {
 		"Maná — Oye Mi Amor", "XXTST2600002", "https://open.spotify.com/track/t1",
 		"(skipped: podcast episode)", "(local file)", "(skipped: unavailable)",
 		"Tracks: 2 (local files: 1, without ISRC: 1). Skipped: 1 episode(s), 1 unavailable.",
-		attribution,
+		attribution(),
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("output missing %q:\n%s", want, got)

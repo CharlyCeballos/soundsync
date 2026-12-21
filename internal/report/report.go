@@ -44,6 +44,8 @@ const (
 	Unavailable       Status = "not searchable: " + Status(spotify.SkipUnavailable)
 	Removed           Status = "removed"
 	ToRemove          Status = "to remove (not done)"
+	DuplicateRemoved  Status = "duplicate removed"
+	DuplicateToRemove Status = "duplicate to remove (not done)"
 )
 
 // Row is one Spotify track and what happened to it, or one YouTube video
@@ -95,10 +97,13 @@ func Rows(jobs []*copier.Job) []Row {
 			}
 			rows = append(rows, row)
 		}
-		for i, it := range j.Plan.Extra {
-			st := Removed
+		for i, it := range j.Plan.ToRemove() {
+			st, pending := Removed, ToRemove
+			if i >= len(j.Plan.Extra) {
+				st, pending = DuplicateRemoved, DuplicateToRemove
+			}
 			if i >= j.Removed {
-				st = ToRemove
+				st = pending
 			}
 			rows = append(rows, Row{Playlist: j.Source.Name, Status: st, YouTubeTitle: it.Title, YouTubeChannel: it.Channel, YouTubeURL: it.URL()})
 		}
@@ -224,9 +229,19 @@ func Save(path string, rows []Row) error {
 	if err != nil {
 		return err
 	}
-	err = Write(f, format, rows)
+	err = writeRows(f, format, rows)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
+	if err != nil {
+		// O_EXCL made the file ours: a partial report would look complete
+		// and block a retry with the same name (todo R.22).
+		if rerr := os.Remove(path); rerr != nil {
+			err = errors.Join(err, rerr)
+		}
+	}
 	return err
 }
+
+// writeRows is Write; a test replaces it to make the disk fail mid-file.
+var writeRows = Write

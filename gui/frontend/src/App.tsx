@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useFlow, type Flow, type Step } from "./flow";
 import { I18nProvider, useT } from "./i18n";
 import type { Key } from "./i18n/en";
@@ -31,6 +31,28 @@ const steps: { step: Step; key: Key }[] = [
 
 function Frame({ flow }: { flow: Flow }) {
   const { t } = useT();
+  const main = useRef<HTMLElement>(null);
+  const lastFocused = useRef<Element | null>(null);
+  useEffect(() => {
+    const remember = (e: FocusEvent) => { lastFocused.current = e.target as Element; };
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, []);
+  // When a new screen replaces the focused control, focus falls to <body>:
+  // keyboard users would start over from the top bar and screen readers
+  // would announce nothing. Move it to the heading of what is now on screen
+  // (the open options panel, else the screen), as the panel does on opening.
+  // Only then: a click on empty space also leaves focus on <body>, but its
+  // control is still there, and the page must not jump.
+  useEffect(() => {
+    const lost = lastFocused.current;
+    if (document.activeElement !== document.body || !lost || lost.isConnected) return;
+    const scope = document.querySelector<HTMLElement>(":popover-open") ?? main.current;
+    const heading = scope?.querySelector<HTMLElement>("h1, h2");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  });
   return (
     <div className="app">
       <header className="topbar">
@@ -52,7 +74,7 @@ function Frame({ flow }: { flow: Flow }) {
         </div>
       ) : <div />}
 
-      <main>
+      <main ref={main}>
         <Body flow={flow} />
       </main>
 

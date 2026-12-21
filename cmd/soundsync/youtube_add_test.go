@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,12 +14,13 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
+	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
 
 func runLines(t *testing.T, a *app, lines ...string) (string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	if err := runShell(a, strings.NewReader(strings.Join(lines, "\n")), &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, strings.NewReader(strings.Join(lines, "\n")), &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	return out.String(), errOut.String()
@@ -206,6 +208,27 @@ func TestYouTubeAddRemovesExtras(t *testing.T) {
 	}
 }
 
+// todo R.21: a video in the playlist twice keeps its first copy. The plan
+// lists the repeat apart from the videos Spotify lacks; it goes after a yes.
+func TestYouTubeAddRemovesRepeatedCopies(t *testing.T) {
+	yt := fakeapi.NewChannel()
+	yt.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
+	a := newTestApp(t, yt)
+	out, _ := runLines(t, a, "youtube add Covers", "y", "exit")
+	if got := yt.Videos("PLcov"); len(got) != 2 || got[0] != "hallV" || got[1] != "hurtV" {
+		t.Errorf("videos = %v, want the second Hallelujah removed", got)
+	}
+	mustContain(t, "stdout", out,
+		`Repeated in "Covers" (the first copy stays):`,
+		"- Hallelujah https://www.youtube.com/watch?v=hallV",
+		`"Covers": remove 1 repeated copy(ies)`,
+		`"Covers" (in sync): added 0, already there 2, removed 1`,
+	)
+	if strings.Contains(out, "To remove from") {
+		t.Errorf("a repeat is not a video Spotify lacks:\n%s", out)
+	}
+}
+
 // todo 2.17: the author swapped a match for another upload by hand. The
 // swap stays, the match is not added back, nothing is removed.
 func TestYouTubeAddKeepsManualReplacement(t *testing.T) {
@@ -228,6 +251,27 @@ func TestYouTubeAddKeepsManualReplacement(t *testing.T) {
 
 // todo 2.1: an unmarked playlist with the same title is adopted only if
 // the user picks it; its videos stay that run and go on later runs.
+// todo R.19: a same-title playlist whose description has no room for the
+// marker cannot be adopted. The run goes on as "create a new one", which the
+// confirmation shows; nothing is written without a yes.
+func TestYouTubeAddLongDescriptionFallsBackToCreate(t *testing.T) {
+	yt := fakeapi.NewChannel()
+	yt.Playlists[1] = fakeapi.UnmarkedPlaylist("PLmine", "Covers", strings.Repeat("x", youtube.MaxDescriptionLength-20), 0)
+	a := newTestApp(t, yt)
+	out, errOut := runLines(t, a, "youtube add Covers", "1", "n", "exit")
+	mustContain(t, "stdout", out,
+		"its description leaves no room for Soundsync's line",
+		"Soundsync will create a new playlist instead",
+		`"Covers": create it (private), add 2 video(s)`,
+	)
+	if yt.Inserts != 0 || yt.Updates != 0 {
+		t.Errorf("created=%d updated=%d, want nothing written after the no", yt.Inserts, yt.Updates)
+	}
+	if errOut != "" {
+		t.Errorf("unexpected stderr: %s", errOut)
+	}
+}
+
 func TestYouTubeAddAdoptsSameTitle(t *testing.T) {
 	yt := fakeapi.NewChannel()
 	yt.Playlists[1] = map[string]any{

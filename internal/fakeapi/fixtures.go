@@ -4,7 +4,12 @@
 // httptest.NewServer (or any loopback server) and point the clients at it.
 package fakeapi
 
-import "github.com/CharlyCeballos/soundsync/internal/transfer"
+import (
+	"fmt"
+	"net/http"
+
+	"github.com/CharlyCeballos/soundsync/internal/transfer"
+)
 
 // IDs of the fixture library: two playlists the user owns and one followed.
 // Invented, like every fixture: real Spotify responses never enter the repo
@@ -14,7 +19,50 @@ const (
 	WayID      = "SoundsyncTestWay000001"
 	CoversID   = "SoundsyncTestCov000002"
 	FollowedID = "SoundsyncTestFol000003"
+	CollabID   = "SoundsyncTestCol000004" // only in the collab world
 )
+
+// The fixture YouTube channel, served by channels.list.
+const (
+	ChannelID    = "UCe2e"
+	ChannelTitle = "Carlos Ceballos"
+)
+
+// World is the fixture library and channel of one e2e scenario, shared by
+// the GUI's and the CLI's e2e builds: "samename" (the channel has its own
+// "Covers"), "quota" (the second video insert hits the daily quota), "many"
+// (22 more playlists) or anything else for the plain fixtures.
+func World(scenario string) (*Spotify, *YouTube) {
+	lib, ch := NewLibrary(), NewChannel()
+	switch scenario {
+	case "samename":
+		ch.Playlists[1] = UnmarkedPlaylist("PLmine", "Covers", "my covers", 1)
+		ch.Seed("PLmine", "otherV", "Some Other Song")
+	case "quota":
+		ch.FailItemAt = 2
+	case "refused": // YouTube refuses one video (videoNotFound on insert)
+		ch.RefuseVideo = map[string]bool{"topicV": true}
+	case "searchfail": // the second search keeps failing with a 500 (todo R.24)
+		ch.FailSearch, ch.FailSearchStatus = 2, http.StatusInternalServerError
+	case "collab": // todo T.7: a friend's playlist the user collaborates on
+		p := SpotifyPlaylist(CollabID, "Road Trip", "friend", 2)
+		p["collaborative"] = true
+		lib.Playlists = append(lib.Playlists, p)
+		lib.Entries[CollabID] = []map[string]any{
+			Track("r1", "Hallelujah", 413000, "Jeff Buckley"),
+			Track("r2", "Hurt", 218000, "Johnny Cash"),
+		}
+	case "repeats": // todo R.21: Covers already copied, Hallelujah twice
+		ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "hallV", "Hallelujah")
+	case "many":
+		for i := 1; i <= 22; i++ {
+			id := fmt.Sprintf("Mix%02dxxxxxxxxxxxxxxx", i)
+			lib.Playlists = append(lib.Playlists, SpotifyPlaylist(id, fmt.Sprintf("Mix %02d", i), UserID, 1))
+			lib.Entries[id] = []map[string]any{Track("t"+id, "Song "+id, 200000, "Artist")}
+		}
+	}
+	return lib, ch
+}
 
 // NewLibrary is the fixture Spotify library: "The Way to My Favorite Part"
 // (two tracks and an episode), "Covers" (two tracks) and a playlist that

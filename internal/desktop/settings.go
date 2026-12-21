@@ -108,33 +108,15 @@ func (st *state) configView() ConfigView {
 		return v
 	}
 	v.Found = f.Loaded
-	cfg, err := config.FromEnv(f.Getenv)
+	_, err = config.FromEnv(f.Getenv)
 	v.OK = err == nil
-	v.Fields = []ConfigField{
-		{config.EnvSpotifyClientID, presence(cfg.SpotifyClientID)},
-		{config.EnvSpotifyRedirectURI, validity(cfg.SpotifyRedirectURI)},
-		{config.EnvGoogleClientID, presence(cfg.GoogleClientID)},
-		{config.EnvGoogleClientSecret, presence(cfg.GoogleClientSecret)},
-		{config.EnvGoogleRedirectURI, validity(cfg.GoogleRedirectURI)},
+	for _, key := range []string{config.EnvSpotifyClientID, config.EnvSpotifyRedirectURI, config.EnvGoogleClientID, config.EnvGoogleClientSecret, config.EnvGoogleRedirectURI} {
+		v.Fields = append(v.Fields, ConfigField{key, config.Status(err, key)})
 	}
 	for _, e := range unwrapAll(err) {
 		v.Problems = append(v.Problems, e.Error())
 	}
 	return v
-}
-
-func presence(v string) string {
-	if v == "" {
-		return "missing"
-	}
-	return "set"
-}
-
-func validity(u *url.URL) string {
-	if u == nil {
-		return "invalid"
-	}
-	return "set"
 }
 
 func unwrapAll(err error) []error {

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/session"
@@ -94,7 +95,7 @@ func TestShellLogsInOncePerService(t *testing.T) {
 		"spotify playlists", // never reached
 	}, "\n"))
 	var out, errOut bytes.Buffer
-	if err := runShell(a, in, &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, in, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 
@@ -163,7 +164,7 @@ func TestCloseRevokesGoogleOnce(t *testing.T) {
 func TestShellKeepsCustomEnvFile(t *testing.T) {
 	dir := t.TempDir()
 	custom := filepath.Join(dir, "custom.env")
-	if err := os.WriteFile(custom, []byte("SPOTIFY_CLIENT_ID=x\nGOOGLE_CLIENT_ID=y\nGOOGLE_CLIENT_SECRET=z\n"), 0o600); err != nil {
+	if err := os.WriteFile(custom, []byte("SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\nGOOGLE_CLIENT_ID=1-x.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=test-secret-not-a-real-one\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	clearConfigEnv(t)
@@ -172,7 +173,7 @@ func TestShellKeepsCustomEnvFile(t *testing.T) {
 	a.envFile = custom
 	in := strings.NewReader("config check\nconfig check\nexit\n")
 	var out, errOut bytes.Buffer
-	if err := runShell(a, in, &out, &errOut); err != nil {
+	if err := runShell(context.Background(), a, in, &out, &errOut); err != nil {
 		t.Fatal(err)
 	}
 	if n := strings.Count(out.String(), custom+" (loaded)"); n != 2 {
@@ -189,7 +190,8 @@ func TestApplyLangFlagTranslatesHelp(t *testing.T) {
 	}{
 		{i18n.EN, []string{"--lang", "es", "--help"}, "copia tus playlists de Spotify"},
 		{i18n.ES, []string{"--lang=en", "--help"}, "copies your Spotify playlists"},
-		{i18n.EN, []string{"--", "--lang", "es", "--help"}, "copies your Spotify playlists"},
+		// After "--" nothing is a flag: --lang stays unapplied (English) and is an unknown command.
+		{i18n.EN, []string{"--", "--lang", "es", "--help"}, `unknown command "--lang"`},
 	} {
 		_ = i18n.Set(tc.start)
 		applyLangFlag(tc.args)
@@ -202,5 +204,22 @@ func TestApplyLangFlagTranslatesHelp(t *testing.T) {
 		if !strings.Contains(out.String(), tc.want) {
 			t.Errorf("start=%s args=%v missing %q:\n%s", tc.start, tc.args, tc.want, out.String())
 		}
+	}
+}
+
+// A termination signal cancels the shell's context; the shell must end even
+// while it waits at the prompt, so the process can revoke and exit.
+func TestShellEndsWhenCancelled(t *testing.T) {
+	in, w := io.Pipe() // the user types nothing
+	t.Cleanup(func() { w.Close() })
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- runShell(ctx, newApp(), in, io.Discard, io.Discard) }()
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the shell kept waiting at the prompt after its context was cancelled")
 	}
 }

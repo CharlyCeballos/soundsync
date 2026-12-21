@@ -191,11 +191,15 @@ func (c *Copy) Plan(ctx context.Context, req PlanRequest) (*RunView, error) {
 	copier.LookUp(ctx, yt, jobs, observe)
 	budget := copier.NewBudget(youtube.SearchCallsPerDay, yt.Client.SearchesUsed())
 	copier.Match(ctx, yt, jobs, budget, observe)
+	// Like the CLI: searching again would spend the searches that worked.
+	searchErr := copier.KeepFound(jobs)
 
 	st.mu.Lock()
 	st.phase, st.jobs, st.privacy, st.budget = phasePlanned, jobs, req.Privacy, budget
 	st.mu.Unlock()
-	return runView(ctx, yt, jobs, budget, "planned"), nil
+	v := runView(ctx, yt, jobs, budget, "planned")
+	v.SearchStopped = searchErr != nil
+	return v, nil
 }
 
 // answer applies the user's choice for one destination.

@@ -3,9 +3,11 @@ package desktop
 import (
 	"errors"
 	"fmt"
+	"net/http"
 
 	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
+	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
 
 // Errors the frontend shows as they are, in the language chosen.
@@ -41,12 +43,13 @@ func errChoose(name string) error {
 }
 
 func errReportExists(path string) error {
-	return fmt.Errorf(i18n.T("%q already exists; choose another name (Soundsync never overwrites files)"), path)
+	return fmt.Errorf(i18n.T("\"%s\" already exists; choose another name (Soundsync never overwrites files)"), path)
 }
 
 // explain rewords engine errors for the GUI: the CLI's quota hint talks
 // about running a command again.
 func explain(err error) string {
+	var api *youtube.APIError
 	switch {
 	case err == nil:
 		return ""
@@ -54,6 +57,14 @@ func explain(err error) string {
 		return i18n.T("YouTube's daily quota is used up; it resets at midnight Pacific time. Copy again then: Soundsync only adds what is missing.")
 	case errors.Is(err, copier.ErrSiblingQuota):
 		return copier.ErrSiblingQuota.Error()
+	case errors.As(err, &api) && api.Reason == "invalidPlaylistSnippet":
+		// The limits come from YouTube's playlists resource (todo R.19).
+		return i18n.T("YouTube refused the playlist's name or description: names take 1 to 150 characters, descriptions up to 5,000, and neither can contain HTML tags.")
+	case errors.As(err, &api) && api.Status == http.StatusConflict && api.Reason != "videoAlreadyInPlaylist":
+		// Seen on real accounts right after creating a playlist (todo I.14).
+		return i18n.T("YouTube was still getting the new playlist ready. Copy again in a minute: Soundsync only adds what is missing.")
+	case errors.As(err, &api) && api.Status >= 500:
+		return fmt.Sprintf(i18n.T("YouTube had a problem on its side (error %d). Try again in a few minutes."), api.Status)
 	}
 	return err.Error()
 }

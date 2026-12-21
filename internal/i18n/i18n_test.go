@@ -113,6 +113,31 @@ func TestFromLocale(t *testing.T) {
 	}
 }
 
+// The system's language wins when it is Spanish or English, the POSIX
+// variables first; anything else gets Spanish (planV1 §13).
+func TestDefaultFollowsTheSystem(t *testing.T) {
+	for _, tc := range []struct{ lcAll, lang, want string }{
+		{"en_US.UTF-8", "es_MX.UTF-8", EN}, // LC_ALL beats LANG
+		{"", "es_MX.UTF-8", ES},
+		{"", "en_GB", EN},
+		{"fr_FR.UTF-8", "", ES},
+	} {
+		t.Setenv("LC_ALL", tc.lcAll)
+		t.Setenv("LC_MESSAGES", "")
+		t.Setenv("LANG", tc.lang)
+		if got := Default(); got != tc.want {
+			t.Errorf("LC_ALL=%q LANG=%q: Default() = %q, want %q", tc.lcAll, tc.lang, got, tc.want)
+		}
+	}
+	// With no variable the OS is asked; whatever it says, the result is supported.
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		os.Unsetenv(k)
+	}
+	if got := Default(); got != ES && got != EN {
+		t.Errorf("Default() = %q from the OS, want es or en", got)
+	}
+}
+
 func TestSetAndTranslatedErrors(t *testing.T) {
 	t.Cleanup(func() { Set(EN) })
 	if err := Set("fr"); err == nil {

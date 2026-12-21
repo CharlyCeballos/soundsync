@@ -30,6 +30,12 @@ type YouTube struct {
 	// RefuseVideo makes playlistItems.insert answer 404 videoNotFound for
 	// these video IDs.
 	RefuseVideo map[string]bool
+	// FailItemsList makes playlistItems.list answer 500 backendError.
+	FailItemsList bool
+	// NotReady makes this many playlistItems.insert calls into a playlist
+	// created by this fake answer 409 alreadyExists and add nothing, as
+	// YouTube did on real accounts right after creating a playlist.
+	NotReady int
 
 	Inserts     int // playlists.insert calls
 	Updates     int // playlists.update calls
@@ -44,7 +50,8 @@ type Item struct{ ID, VideoID, Title, Channel string }
 // Counts is a consistent snapshot of the call counters.
 type Counts struct{ Inserts, Updates, Searches, ItemInserts, Deletes int }
 
-// Seed puts videos (id, title pairs) in a playlist before the run.
+// Seed puts videos (id, title pairs) in a playlist before the run. A video
+// may repeat: each copy is its own playlist item, as on YouTube.
 func (f *YouTube) Seed(playlistID string, idTitle ...string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -52,7 +59,8 @@ func (f *YouTube) Seed(playlistID string, idTitle ...string) {
 		f.Items = map[string][]Item{}
 	}
 	for i := 0; i+1 < len(idTitle); i += 2 {
-		f.Items[playlistID] = append(f.Items[playlistID], Item{ID: "seed-" + idTitle[i], VideoID: idTitle[i], Title: idTitle[i+1]})
+		id := fmt.Sprintf("seed-%d-%s", len(f.Items[playlistID]), idTitle[i])
+		f.Items[playlistID] = append(f.Items[playlistID], Item{ID: id, VideoID: idTitle[i], Title: idTitle[i+1]})
 	}
 }
 
@@ -94,6 +102,10 @@ func (f *YouTube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/channels":
+		json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
+			{"id": ChannelID, "snippet": map[string]string{"title": ChannelTitle}},
+		}})
 	case r.Method == http.MethodGet && r.URL.Path == "/search":
 		f.Searches++
 		if f.FailSearch > 0 && f.Searches >= f.FailSearch {
@@ -108,6 +120,11 @@ func (f *YouTube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		json.NewEncoder(w).Encode(map[string]any{"items": f.Search[r.URL.Query().Get("q")]})
 	case r.Method == http.MethodGet && r.URL.Path == "/playlistItems":
+		if f.FailItemsList {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Write([]byte(`{"error":{"code":500,"message":"backend error","errors":[{"reason":"backendError"}]}}`))
+			return
+		}
 		var items []map[string]any
 		for _, it := range f.Items[r.URL.Query().Get("playlistId")] {
 			items = append(items, map[string]any{
@@ -190,8 +207,14 @@ func (f *YouTube) insertItem(w http.ResponseWriter, r *http.Request) {
 	if f.Items == nil {
 		f.Items = map[string][]Item{}
 	}
-	title, channel := f.snippetOf(vid)
 	pl := body.Snippet.PlaylistID
+	if f.NotReady > 0 && strings.HasPrefix(pl, "PLfake") {
+		f.NotReady--
+		w.WriteHeader(http.StatusConflict)
+		w.Write([]byte(`{"error":{"code":409,"message":"Requested entity already exists","errors":[{"reason":"alreadyExists"}]}}`))
+		return
+	}
+	title, channel := f.snippetOf(vid)
 	f.Items[pl] = append(f.Items[pl], Item{ID: fmt.Sprintf("item%d", f.ItemInserts), VideoID: vid, Title: title, Channel: channel})
 	w.Write([]byte(`{"id":"item"}`))
 }

@@ -100,7 +100,8 @@ func TestYouTubeAddReportPathCheckedBeforeLogin(t *testing.T) {
 		"youtube add Covers --report "+existing,
 		"youtube add Covers --report "+filepath.Join(dir, "run.txt"),
 		"exit")
-	mustContain(t, "stderr", errOut, "already exists; choose another file name", "use a .csv or .json file name")
+	// Paths read as typed: %q doubled Windows backslashes.
+	mustContain(t, "stderr", errOut, `"`+existing+`" already exists; choose another file name`, "use a .csv or .json file name")
 	if searches, _ := counts(yt); searches != 0 {
 		t.Errorf("searches = %d, want 0", searches)
 	}

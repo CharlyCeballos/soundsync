@@ -32,6 +32,7 @@ export const es: Messages = {
   setupCreate: "Crear el archivo de configuración",
   setupOpenFile: "Abrir el archivo",
   setupCreated: "El archivo está listo. Llena los valores vacíos y guárdalo.",
+  setupFixInvalid: "Algunos valores no se ven bien: corrígelos como se explica en “Lo que encontró Soundsync” y guarda el archivo.",
   setupStep3: "Guarda el archivo y regresa",
   setupStep3Help: "Soundsync revisa de nuevo cuando regresas a esta ventana.",
   setupRecheck: "Revisar de nuevo",
@@ -69,6 +70,7 @@ export const es: Messages = {
   openLoginPage: "Abrir la página para iniciar sesión",
   copyLink: "Copiar enlace",
   copied: "Copiado",
+  copyFailed: "No se pudo copiar; abre la página para iniciar sesión",
   cancel: "Cancelar",
   connectedAs: "Conectado como {name}",
   disconnect: "Desconectar",
@@ -128,6 +130,7 @@ export const es: Messages = {
     "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. Las que ya se copiaron no usan ninguna.",
   answerFirst: "Responde la pregunta de arriba para continuar.",
   searching: "Buscando las canciones en YouTube…",
+  searchDone: "Búsqueda terminada: revisa los cambios abajo.",
   progressSongs: "{done} de {total} canciones",
   stop: "Detener",
   stoppedNothingWritten: "Detenido. No se escribió nada en YouTube.",
@@ -166,6 +169,8 @@ export const es: Messages = {
   },
   exhaustedNote:
     "YouTube dice que se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico. Lo que se encontró sí se puede escribir.",
+  searchStoppedNote:
+    "Una búsqueda siguió fallando del lado de YouTube y la búsqueda se detuvo. Lo que se encontró sí se puede escribir; las demás canciones esperan a la siguiente búsqueda.",
 
   why_topic: "Audio oficial del artista",
   why_vevo: "Video musical oficial",
@@ -187,6 +192,8 @@ export const es: Messages = {
   "status_not searchable: unavailable": "No disponible en Spotify",
   status_removed: "Quitado",
   "status_to remove (not done)": "Se quitará",
+  "status_duplicate removed": "Copia repetida quitada",
+  "status_duplicate to remove (not done)": "Copia repetida: se quitará",
 
   writingTitle: "Escribiendo en YouTube…",
   doneTitle: "Tus playlists ya están en YouTube",
