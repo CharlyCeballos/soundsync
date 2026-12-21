@@ -378,6 +378,36 @@ func TestAdoptKeepsTheUsersRepeats(t *testing.T) {
 	}
 }
 
+// A video removed by hand between the plan and the write answers 404 on
+// delete: same outcome, so the run goes on and ends in sync.
+func TestWriteTreatsAnItemAlreadyGoneAsRemoved(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	w := newWorld(t, ch)
+	ch.Seed("PLcov", "hallV", "Hallelujah", "hurtV", "Hurt", "junkV", "Not in Spotify")
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	ch.Items["PLcov"] = ch.Items["PLcov"][:2] // the user deletes junkV on YouTube meanwhile
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if j := jobs[0]; j.Err != nil || j.Removed != 1 || !j.InSync() {
+		t.Errorf("err=%v removed=%d in sync=%v, want the 404 taken as removed", j.Err, j.Removed, j.InSync())
+	}
+}
+
+// A playlist that cannot be read stops its job before any search or write:
+// without its contents, nothing is known to be missing or extra.
+func TestLookUpFailureStopsTheJob(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.FailItemsList = true
+	w := newWorld(t, ch)
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	if jobs[0].Err == nil || ch.Counts().Searches != 0 {
+		t.Fatalf("err=%v searches=%d, want a stop before searching", jobs[0].Err, ch.Counts().Searches)
+	}
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyPrivate, nil)
+	if c := ch.Counts(); c.ItemInserts != 0 || c.Deletes != 0 {
+		t.Errorf("counts = %+v, want no writes", c)
+	}
+}
+
 func TestKeepFoundLeavesOtherStopsAlone(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	w := newWorld(t, fakeapi.NewChannel())
