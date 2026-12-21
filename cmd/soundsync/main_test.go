@@ -127,6 +127,46 @@ func TestRunSignalWaitsForATokenInFlight(t *testing.T) {
 	}
 }
 
+// Windows ends the process about 5 s after a console close (SIGTERM): a
+// session that already exists is revoked at once, not after waiting for a
+// command that may not end in time (review of the second block).
+func TestRunSignalRevokesAnOpenSessionAtOnce(t *testing.T) {
+	revoked := slowRevoker(t)
+	var caught chan<- os.Signal
+	notifySignals = func(c chan<- os.Signal, _ ...os.Signal) { caught = c }
+	t.Cleanup(func() { notifySignals = signal.Notify })
+
+	a := newApp()
+	a.yt = &session.YouTube{Token: &oauth2.Token{AccessToken: "a", RefreshToken: "open"}}
+	release := make(chan struct{})
+	revokedWhileStuck := make(chan []string, 1)
+	a.newSpotify = func(context.Context, io.Writer, *app) (*session.Spotify, error) {
+		caught <- syscall.SIGTERM
+		deadline := time.Now().Add(time.Second) // well under shutdownGrace
+		for len(revoked()) == 0 && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		revokedWhileStuck <- revoked()
+		<-release // a command that ignores the cancel, like a token refresh on baseCtx
+		return nil, context.Canceled
+	}
+	exits := make(chan int, 1)
+	go run(a, []string{"spotify", "playlists"}, io.Discard, func(c int) { exits <- c })
+
+	select {
+	case got := <-revokedWhileStuck:
+		if len(got) != 1 || got[0] != "open" {
+			t.Errorf("revoked while the command was still running: %v, want [open]", got)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("the command never saw the signal")
+	}
+	close(release)
+	if c := <-exits; c != 1 {
+		t.Errorf("signal exit code %d, want 1", c)
+	}
+}
+
 func TestRunFailedCommandExitsOne(t *testing.T) {
 	var out bytes.Buffer
 	if code := run(newApp(), []string{"youtube", "add"}, &out, func(int) {}); code != 1 {

@@ -157,8 +157,8 @@ func (j *Job) match(ctx context.Context, yt *session.YouTube, budget *Budget, ob
 		j.Plan.Duplicates = nil // and its own repeats too, this time
 	}
 
-	// shortcut: extras count as already removed, but Write inserts before
-	// it deletes; at exactly the cap YouTube refuses the insert and the run
+	// shortcut: removals (extras and repeats) count as already done, but
+	// Write inserts before it deletes; at exactly the cap YouTube refuses the insert and the run
 	// stops cleanly. Delete first if anyone gets that close.
 	room := max(j.maxVideos()-(len(j.Existing)-len(j.Plan.ToRemove())), 0)
 	if len(j.Plan.ToAdd) > room {
@@ -231,7 +231,8 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 
 // KeepFound lets the jobs whose search failed write what they found before
 // it, as when the searches run out: the other tracks wait for the next run
-// and nothing is removed. Jobs stopped by anything else (the quota, the
+// and no video Spotify lacks is removed (repeated copies still are: a repeat
+// does not depend on Spotify). Jobs stopped by anything else (the quota, the
 // user, videos that could not be read) stay stopped. It returns the first of
 // those failed searches, or nil.
 func KeepFound(jobs []*Job) error {

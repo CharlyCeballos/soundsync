@@ -65,6 +65,7 @@ var es = map[string]string{
 	// internal/copier
 	"that playlist is not one of the playlists offered for this Spotify playlist":                                                                   "esa playlist no es una de las que se ofrecieron para esta playlist de Spotify",
 	"%q: its description leaves no room for Soundsync's line (YouTube takes %d characters at most); shorten it on YouTube or create a new playlist": "%q: su descripción no deja espacio para la línea de Soundsync (YouTube acepta %d caracteres como máximo); acórtala en YouTube o crea una playlist nueva",
+	"%v\nSoundsync will create a new playlist instead.\n":                                                                                           "%v\nSoundsync creará una playlist nueva en su lugar.\n",
 
 	// gui (Windows without WebView2)
 	"Soundsync needs the Microsoft Edge WebView2 Runtime, which is not installed on this computer.\n\nOpen Microsoft's download page now? After installing it, open Soundsync again.": "Soundsync necesita Microsoft Edge WebView2 Runtime, que no está instalado en esta computadora.\n\n¿Abrir ahora la página de descarga de Microsoft? Después de instalarlo, abre Soundsync de nuevo.",

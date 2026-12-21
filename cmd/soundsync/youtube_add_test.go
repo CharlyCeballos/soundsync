@@ -14,6 +14,7 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
+	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
 
 func runLines(t *testing.T, a *app, lines ...string) (string, string) {
@@ -250,6 +251,27 @@ func TestYouTubeAddKeepsManualReplacement(t *testing.T) {
 
 // todo 2.1: an unmarked playlist with the same title is adopted only if
 // the user picks it; its videos stay that run and go on later runs.
+// todo R.19: a same-title playlist whose description has no room for the
+// marker cannot be adopted. The run goes on as "create a new one", which the
+// confirmation shows; nothing is written without a yes.
+func TestYouTubeAddLongDescriptionFallsBackToCreate(t *testing.T) {
+	yt := fakeapi.NewChannel()
+	yt.Playlists[1] = fakeapi.UnmarkedPlaylist("PLmine", "Covers", strings.Repeat("x", youtube.MaxDescriptionLength-20), 0)
+	a := newTestApp(t, yt)
+	out, errOut := runLines(t, a, "youtube add Covers", "1", "n", "exit")
+	mustContain(t, "stdout", out,
+		"its description leaves no room for Soundsync's line",
+		"Soundsync will create a new playlist instead",
+		`"Covers": create it (private), add 2 video(s)`,
+	)
+	if yt.Inserts != 0 || yt.Updates != 0 {
+		t.Errorf("created=%d updated=%d, want nothing written after the no", yt.Inserts, yt.Updates)
+	}
+	if errOut != "" {
+		t.Errorf("unexpected stderr: %s", errOut)
+	}
+}
+
 func TestYouTubeAddAdoptsSameTitle(t *testing.T) {
 	yt := fakeapi.NewChannel()
 	yt.Playlists[1] = map[string]any{

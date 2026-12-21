@@ -18,9 +18,9 @@ var version = "dev"
 var notifySignals = signal.Notify
 
 // shutdownGrace bounds how long a signal waits for the cancelled command, so
-// a token that was already being issued is stored and revoked, without
-// letting a stuck command keep the process alive.
-const shutdownGrace = 5 * time.Second
+// a token that was already being issued is stored and revoked too. It stays
+// well under the ~5 s Windows allows after a console close (SIGTERM).
+const shutdownGrace = 2 * time.Second
 
 func main() {
 	_ = i18n.Set(i18n.Default()) // cannot fail: Default only returns es or en
@@ -30,8 +30,9 @@ func main() {
 
 // run executes one command line, then revokes Google access however it
 // ended (Policies III.D.2), and returns the exit code. A termination signal
-// (SIGTERM/SIGHUP) cancels the command, waits up to shutdownGrace for it to
-// end, revokes and calls exit (todo R.9). The watcher reads a signal channel, not a signal.NotifyContext: that
+// (SIGTERM/SIGHUP) cancels the command and revokes at once, then waits up to
+// shutdownGrace for the command to end, revokes a token issued meanwhile and
+// calls exit (todo R.9). The watcher reads a signal channel, not a signal.NotifyContext: that
 // context is also cancelled by its own stop, which passed for a signal.
 func run(a *app, args []string, out io.Writer, exit func(int)) int {
 	sigs := make(chan os.Signal, 1)
@@ -46,11 +47,12 @@ func run(a *app, args []string, out io.Writer, exit func(int)) int {
 		select {
 		case <-sigs:
 			cancel()
+			a.close(out) // first: Windows may end the process before the command does
 			select {
 			case <-finished:
 			case <-time.After(shutdownGrace):
 			}
-			a.close(out)
+			a.close(out) // a token the cancelled command still stored
 			exit(1)
 		case <-finished:
 		}
