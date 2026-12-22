@@ -109,6 +109,29 @@ test.describe("Google's file", () => {
   });
 });
 
+test.describe("a settings file that cannot be read", () => {
+  test.use({ scenario: "noconfig", ignoreErrors: [/status of 422/] });
+
+  test("is explained without quoting it, and never overwritten", async ({ page, app }) => {
+    const file = path.join((await app.state()).dir, ".env");
+    const broken = `GOOGLE_CLIENT_SECRET='${googleSecret}\n`; // the closing quote is missing
+    fs.writeFileSync(file, broken);
+    await english(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+    // It opens by itself: the form cannot fix this one (todo I.17).
+    await expect(page.getByText("has a line Soundsync cannot read")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open the file" })).toBeVisible();
+
+    await page.getByLabel("Spotify Client ID").fill(spotifyID);
+    await page.getByRole("button", { name: /^Save/ }).click();
+    await expect(page.getByRole("alert")).toContainText("has a line Soundsync cannot read");
+    await expect(page.getByLabel("Spotify Client ID")).toHaveValue(spotifyID); // still there to try again
+    await expect(page.getByText(googleSecret)).toHaveCount(0);
+    expect(fs.readFileSync(file, "utf8")).toBe(broken);
+  });
+});
+
 test.describe("before consent", () => {
   test.use({ scenario: "nopolicy" });
 
