@@ -275,6 +275,26 @@ func TestLoginProviderError(t *testing.T) {
 	}
 }
 
+func TestLoginCallbackWithoutACode(t *testing.T) {
+	p := newFakeProvider(t)
+	open := hitCallback(t, func(q url.Values, state string) { q.Set("state", state) })
+	_, err := testFlow(p).Login(ctxTimeout(t, 5*time.Second), open)
+	if err == nil || !strings.Contains(err.Error(), "without authorization code") {
+		t.Fatalf("err = %v, want the login to end at once", err)
+	}
+}
+
+func TestProviderErrorText(t *testing.T) {
+	for want, err := range map[string]*ProviderError{
+		"provider returned server_error":            {Code: "server_error"},
+		"provider returned server_error: try later": {Code: "server_error", Description: "try later"},
+	} {
+		if err.Error() != want {
+			t.Errorf("got %q, want %q", err, want)
+		}
+	}
+}
+
 func TestLoginTimeout(t *testing.T) {
 	p := newFakeProvider(t)
 	noop := func(string) error { return nil }
