@@ -128,6 +128,10 @@ The desktop app lives in `gui/` (Wails v3 + React; Node 20.19+ and `wails3` too)
 
 Releases are built by GitHub Actions from a `vX.Y.Z` tag (`.github/workflows/release.yml`). Platform rules that shape the app: [docs/compliance.md](docs/compliance.md). Progress and open items: [docs/todo.md](docs/todo.md).
 
+## Contributing
+
+Bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private: [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE)

@@ -128,6 +128,10 @@ La app de escritorio vive en `gui/` (Wails v3 + React; también Node 20.19+ y `w
 
 Los releases los arma GitHub Actions a partir de un tag `vX.Y.Z` (`.github/workflows/release.yml`). Reglas de las plataformas que dan forma a la app: [docs/compliance.md](docs/compliance.md). Avance y pendientes: [docs/todo.md](docs/todo.md).
 
+## Contribuir
+
+Los reportes de errores y los pull requests son bienvenidos, en español o inglés: [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés). Las vulnerabilidades se reportan en privado: [SECURITY.md](SECURITY.md).
+
 ## Licencia
 
 [MIT](LICENSE)
