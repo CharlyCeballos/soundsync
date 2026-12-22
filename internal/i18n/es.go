@@ -236,6 +236,7 @@ quieras en https://myaccount.google.com/permissions.
 	"already in playlist":                "ya está en la playlist",
 	"same video as an earlier track":     "mismo video que un track anterior",
 	"first":                              "primero",
+	"album":                              "álbum",
 	"playlist":                           "en playlist",
 	"  #\tSPOTIFY\tYOUTUBE\tWHY\tACTION": "  #\tSPOTIFY\tYOUTUBE\tPOR QUÉ\tACCIÓN",
 	"  %d\t%s\t%s %s\tyours\tkeep your video (Soundsync found %s)\n":               "  %d\t%s\t%s %s\ttuyo\tse queda tu video (Soundsync encontró %s)\n",

@@ -72,7 +72,7 @@ func OwnTopics(t spotify.Track, results []youtube.Video) []youtube.Video {
 	if !ok || len(t.Artists) == 0 {
 		return nil
 	}
-	channel := Squash(t.Artists[0] + " - Topic")
+	channel := Squash(t.Artists[0] + topicSuffix)
 	trackIsLive := liveRE.MatchString(strings.ToLower(t.Name))
 	var out []youtube.Video
 	for _, r := range results {

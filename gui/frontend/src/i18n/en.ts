@@ -173,6 +173,7 @@ export const en = {
     "A search kept failing on YouTube's side, so the search stopped. What was found can still be written; the other songs wait for the next search.",
 
   why_topic: "Artist's official audio",
+  why_album: "Official album audio",
   why_vevo: "Official music video",
   why_first: "Top search result",
   why_playlist: "Already in your playlist",

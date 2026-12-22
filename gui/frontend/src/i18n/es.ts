@@ -173,6 +173,7 @@ export const es: Messages = {
     "Una búsqueda siguió fallando del lado de YouTube y la búsqueda se detuvo. Lo que se encontró sí se puede escribir; las demás canciones esperan a la siguiente búsqueda.",
 
   why_topic: "Audio oficial del artista",
+  why_album: "Audio oficial del álbum",
   why_vevo: "Video musical oficial",
   why_first: "Primer resultado",
   why_playlist: "Ya estaba en tu playlist",
