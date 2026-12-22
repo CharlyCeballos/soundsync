@@ -14,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"time"
 
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/consent"
@@ -28,10 +27,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-var scenario = flag.String("scenario", "ready", "noconfig, nopolicy, ready, samename, quota, many, refused, searchfail, repeats or collab")
-
-// loginDelay lets the tests see the "waiting for the browser" state.
-const loginDelay = 400 * time.Millisecond
+var scenario = flag.String("scenario", "ready", "noconfig, nopolicy, ready, samename, quota, many, refused, searchfail, repeats, collab or waiting")
 
 const e2eEnv = "SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef\n" +
 	"GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\n" +
@@ -55,6 +51,11 @@ func (h *e2eHost) OpenExternal(target string) error {
 // SaveFile answers like a user who accepts the suggested name.
 func (h *e2eHost) SaveFile(_, defaultName string) (string, error) {
 	return filepath.Join(h.dir, defaultName), nil
+}
+
+// OpenFile picks the file the test left in the config folder.
+func (h *e2eHost) OpenFile(_, ext string) (string, error) {
+	return filepath.Join(h.dir, "chosen."+ext), nil
 }
 
 func (h *e2eHost) Focus() {}
@@ -111,16 +112,14 @@ func setup() {
 	})
 }
 
+// waitLogin logs in at once, except in the "waiting" scenario: there nobody
+// finishes the login in the browser, so it lasts until it is cancelled.
 func waitLogin(ctx context.Context, ui session.UI, url string) error {
-	if err := ui.Open(url); err != nil {
+	if err := ui.Open(url); err != nil || *scenario != "waiting" {
 		return err
 	}
-	select {
-	case <-time.After(loginDelay):
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	<-ctx.Done()
+	return ctx.Err()
 }
 
 func must(err error) {

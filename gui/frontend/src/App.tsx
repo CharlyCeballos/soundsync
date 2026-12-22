@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { useFlow, type Flow, type Step } from "./flow";
+import { useFlow, type Flow } from "./flow";
+import type { Step } from "./flowState";
 import { I18nProvider, useT } from "./i18n";
 import type { Key } from "./i18n/en";
 import { AppMark, Icon, Spinner } from "./components/Icon";

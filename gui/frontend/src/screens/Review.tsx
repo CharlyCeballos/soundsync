@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { brandOnScreen, livePlan, type Flow } from "../flow";
+import type { Flow } from "../flow";
+import { brandOnScreen, livePlan } from "../flowState";
 import { useT, type Translate } from "../i18n";
 import { Icon, Spinner } from "../components/Icon";
 import { Banner, ExternalLink, Pager, SpotifyAttribution, YouTubeAttribution, pageOf } from "../components/ui";
@@ -282,7 +283,7 @@ export function VideoTable({ playlist }: { playlist: Models.PlaylistRun }) {
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th className="w-pos">{t("colNumber")}</th><th className="w-main">{t("colVideo")}</th><th className="w-status">{t("colStatus")}</th><th className="w-why">{t("colWhy")}</th><th /></tr>
+                <tr><th className="w-pos">{t("colNumber")}</th><th className="w-main">{t("colVideo")}</th><th className="w-status">{t("colStatus")}</th><th className="w-why">{t("colWhy")}</th><th><span className="visually-hidden">{t("watchOnYouTube")}</span></th></tr>
               </thead>
               <tbody>
                 {pageOf(rows, page).map((r, i) => (
@@ -364,7 +365,7 @@ function SongTable({ playlist }: { playlist: Models.PlaylistRun }) {
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th className="w-pos">{t("colNumber")}</th><th className="w-main">{t("colSong")}</th><th className="w-status">{t("colStatus")}</th><th /></tr></thead>
+          <thead><tr><th className="w-pos">{t("colNumber")}</th><th className="w-main">{t("colSong")}</th><th className="w-status">{t("colStatus")}</th><th><span className="visually-hidden">{t("openSpotify")}</span></th></tr></thead>
           <tbody>
             {pageOf(rows, page).map((r) => (
               <tr key={r.position}>

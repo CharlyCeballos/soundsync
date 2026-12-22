@@ -13,7 +13,7 @@ import (
 
 // Version matches the version line of TERMS.md and PRIVACY.md. Changing it
 // makes everyone accept both again.
-const Version = "2026-12-16"
+const Version = "2026-12-21"
 
 // Links every consent notice shows (Policies III.A.1–A.2).
 const (

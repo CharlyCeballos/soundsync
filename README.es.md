@@ -55,7 +55,7 @@ Soundsync busca `.env` primero en la carpeta actual y luego en:
 - Windows: `%APPDATA%\soundsync\.env`
 - Linux: `~/.config/soundsync/.env`
 
-`--env-file <ruta>` usa cualquier otro archivo. La app de escritorio solo lee el archivo de esa carpeta: su primera pantalla muestra qué valores faltan (nunca los valores) y puede crearte el archivo, listo para llenar. Revísalo desde la línea de comandos con:
+`--env-file <ruta>` usa cualquier otro archivo. La app de escritorio solo lee el archivo de esa carpeta: su primera pantalla lo escribe por ti con los ID que pegues, o con el archivo JSON que te da Google Cloud, y muestra qué valores faltan (nunca los valores). Revísalo desde la línea de comandos con:
 
 ```bash
 soundsync config check   # dice qué archivo leyó; nunca muestra los valores
@@ -127,6 +127,10 @@ go run ./cmd/soundsync shell
 La app de escritorio vive en `gui/` (Wails v3 + React; también Node 20.19+ y `wails3`): ver [gui/README.md](gui/README.md) (en inglés).
 
 Los releases los arma GitHub Actions a partir de un tag `vX.Y.Z` (`.github/workflows/release.yml`). Reglas de las plataformas que dan forma a la app: [docs/compliance.md](docs/compliance.md). Avance y pendientes: [docs/todo.md](docs/todo.md).
+
+## Contribuir
+
+Los reportes de errores y los pull requests son bienvenidos, en español o inglés: [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés). Las vulnerabilidades se reportan en privado: [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

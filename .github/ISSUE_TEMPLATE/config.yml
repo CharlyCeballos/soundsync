@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/CharlyCeballos/soundsync/security/policy
+    about: Please do it in private, not in an issue.
+  - name: Set up the Spotify and Google credentials
+    url: https://github.com/CharlyCeballos/soundsync/blob/main/docs/setup.md
+    about: Step-by-step guide, with the common login errors.

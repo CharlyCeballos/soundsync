@@ -55,7 +55,7 @@ Soundsync looks for `.env` in the current folder first, then in:
 - Windows: `%APPDATA%\soundsync\.env`
 - Linux: `~/.config/soundsync/.env`
 
-`--env-file <path>` uses any other file. The desktop app reads only the file in that folder: its first screen shows which values are missing (never the values themselves) and can create the file for you, ready to fill in. Check it from the command line with:
+`--env-file <path>` uses any other file. The desktop app reads only the file in that folder: its first screen writes it for you from the IDs you paste, or from the JSON file Google Cloud gives you, and shows which values are missing (never the values themselves). Check it from the command line with:
 
 ```bash
 soundsync config check   # says which file it read; never prints the values
@@ -127,6 +127,10 @@ go run ./cmd/soundsync shell
 The desktop app lives in `gui/` (Wails v3 + React; Node 20.19+ and `wails3` too): see [gui/README.md](gui/README.md).
 
 Releases are built by GitHub Actions from a `vX.Y.Z` tag (`.github/workflows/release.yml`). Platform rules that shape the app: [docs/compliance.md](docs/compliance.md). Progress and open items: [docs/todo.md](docs/todo.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private: [SECURITY.md](SECURITY.md).
 
 ## License
 

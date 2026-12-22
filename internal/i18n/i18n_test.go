@@ -68,7 +68,7 @@ func sourceMessages(t *testing.T) []string {
 		}
 	}
 	// match.Reason labels shown in the WHY column, and spotify.SkipReason labels.
-	return append(msgs, "first", "playlist", "podcast episode", "unavailable")
+	return append(msgs, "first", "album", "playlist", "podcast episode", "unavailable")
 }
 
 var verbRE = regexp.MustCompile(`%(?:\[\d+\])?[-+# 0]*\d*(?:\.\d+)?[a-zA-Z%]`)

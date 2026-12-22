@@ -426,3 +426,72 @@ func TestKeepFoundLeavesOtherStopsAlone(t *testing.T) {
 		t.Errorf("KeepFound = %v, job err = %v, want the user's stop kept", err, jobs[0].Err)
 	}
 }
+
+// A playlist Soundsync has to create, and one of the user's it adopts: both
+// end up with the marker, and only the new one takes the chosen privacy.
+func TestWriteGetsTheDestinationReady(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	ch.Playlists = []map[string]any{fakeapi.UnmarkedPlaylist("PLmine", "Covers", "my covers", 0)}
+	w := newWorld(t, ch)
+	pls, err := w.yt.Client.MyPlaylists(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dests := Resolve(pls, w.sources(t, fakeapi.WayID, fakeapi.CoversID))
+	if err := dests[1].Adopt("PLmine"); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := Prepare(t.Context(), w.sp, dests, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := &recorder{}
+	LookUp(t.Context(), w.yt, jobs, nil)
+	Match(t.Context(), w.yt, jobs, NewBudget(100, 0), nil)
+	if title := jobs[0].Title(); title != jobs[0].Source.Name {
+		t.Errorf("title before creating it = %q, want the Spotify name", title)
+	}
+	Write(t.Context(), w.yt, jobs, youtube.PrivacyUnlisted, rec.observe)
+	if err := FirstErr(jobs); err != nil {
+		t.Fatal(err)
+	}
+	if created, marked := rec.of(fakeapi.WayID)[0].Step, rec.of(fakeapi.CoversID)[0].Step; created != StepCreate || marked != StepMark {
+		t.Errorf("first steps = %s and %s, want create and mark", created, marked)
+	}
+
+	pls, err = w.yt.Client.MyPlaylists(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, d := range Resolve(pls, w.sources(t, fakeapi.WayID, fakeapi.CoversID)) {
+		if d.Kind != Existing || d.Target.ID != jobs[i].Target.ID {
+			t.Errorf("%s: the next run does not find its playlist: %+v", d.Source.Name, d)
+		}
+		if n := len(ch.Videos(d.Target.ID)); n != 2 {
+			t.Errorf("%s: %d videos, want 2", d.Source.Name, n)
+		}
+	}
+	if desc := jobs[1].Target.Description; !strings.HasPrefix(desc, "my covers") {
+		t.Errorf("adopting changed the user's description: %q", desc)
+	}
+}
+
+// Todo 2.16: what was found in this session is not searched again, even if
+// nothing was written.
+func TestASecondRunInTheSessionSearchesNothing(t *testing.T) {
+	w := newWorld(t, fakeapi.NewChannel())
+	w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	before := w.ch.Counts().Searches
+
+	jobs := w.plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	if known, searches, running := Searches(jobs); known != 2 || searches != 0 || running != 1 {
+		t.Errorf("known=%d searches=%d running=%d, want 2, 0, 1", known, searches, running)
+	}
+	if n := w.ch.Counts().Searches - before; n != 0 || len(jobs[0].Plan.ToAdd) != 2 {
+		t.Errorf("%d searches again, %d to add", n, len(jobs[0].Plan.ToAdd))
+	}
+	jobs[0].Err = errors.New("stopped")
+	if _, _, running := Searches(jobs); running != 0 {
+		t.Error("a stopped job does not count as running")
+	}
+}

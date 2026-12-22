@@ -269,7 +269,7 @@ func pickBest(ctx context.Context, yc *youtube.Client, t spotify.Track, results 
 			}
 		}
 	}
-	v, reason, ok := match.Pick(results[:min(match.TopResults, len(results))])
+	v, reason, ok := match.Pick(t, results[:min(match.TopResults, len(results))])
 	return v, reason, ok, nil
 }
 

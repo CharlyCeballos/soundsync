@@ -33,6 +33,7 @@ type host struct {
 	opened   []string
 	focused  int
 	savePath string // what the save dialog answers
+	openPath string // what the open dialog answers
 }
 
 func (h *host) Emit(event string, data any) {
@@ -50,6 +51,8 @@ func (h *host) OpenExternal(target string) error {
 }
 
 func (h *host) SaveFile(string, string) (string, error) { return h.savePath, nil }
+
+func (h *host) OpenFile(string, string) (string, error) { return h.openPath, nil }
 
 func (h *host) Focus() {
 	h.mu.Lock()
@@ -204,6 +207,23 @@ func TestMalformedSecretBlocksLogin(t *testing.T) {
 	}
 	if n := f.host.count(EventLoginURL); n != 0 {
 		t.Errorf("%d login pages opened, want none", n)
+	}
+}
+
+// A file that does not parse is still there: the app must offer to open it,
+// not to create it, and never show what is inside (todo I.17).
+func TestUnreadableConfigFileCanBeOpened(t *testing.T) {
+	f := newFixture(t, fakeapi.NewChannel())
+	path := filepath.Join(f.dir, ".env")
+	if err := os.WriteFile(path, []byte("GOOGLE_CLIENT_SECRET=\"GOCSPX-unclosed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st := f.app.Settings.Status().Config
+	if !st.Found || st.OK || len(st.Problems) != 1 || strings.Contains(st.Problems[0], "GOCSPX") {
+		t.Errorf("config view = %+v", st)
+	}
+	if err := f.app.Settings.OpenConfigFile(); err != nil {
+		t.Errorf("open: %v", err)
 	}
 }
 
@@ -534,6 +554,8 @@ func TestOpenURLAllowlist(t *testing.T) {
 		"https://accounts.google.com/o/oauth2/auth?client_id=x":            true,
 		"https://music.youtube.com/playlist?list=PL1":                      true,
 		"https://github.com/CharlyCeballos/soundsync/blob/main/PRIVACY.md": true,
+		"https://developer.spotify.com/dashboard":                          true,
+		"https://console.cloud.google.com/auth/clients":                    true,
 		"http://open.spotify.com/playlist/x":                               false,
 		"https://open.spotify.com.evil.example/":                           false,
 		"https://open.spotify.com@evil.example/":                           false,

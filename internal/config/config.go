@@ -1,8 +1,8 @@
 // Package config loads Soundsync's local OAuth client configuration.
 //
 // Values come from process environment variables and a .env file; real
-// environment variables always win over the file.
-// Nothing here is ever written to disk or logged.
+// environment variables always win over the file. The values are never
+// logged, and only Save writes them, to that same file.
 package config
 
 import (
@@ -131,10 +131,16 @@ func ReadFile(path string) (File, error) {
 	}
 	vars, err := godotenv.Read(path)
 	if err != nil {
-		return f, fmt.Errorf("parse %s: %w", path, err)
+		// The parser's own error quotes the file from the bad line on, client
+		// secret included (todo I.17).
+		return f, syntaxError(path)
 	}
 	f.Loaded, f.vars = true, vars
 	return f, nil
+}
+
+func syntaxError(path string) error {
+	return fmt.Errorf(i18n.T("%s has a line Soundsync cannot read: every setting goes on its own line, as NAME=value, and an opening quote needs its closing one"), path)
 }
 
 // Getenv returns key from the process environment when it is set there,
@@ -154,14 +160,14 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	var errs []error
 
 	cfg.SpotifyClientID = strings.TrimSpace(getenv(EnvSpotifyClientID))
-	errs = append(errs, required(EnvSpotifyClientID, cfg.SpotifyClientID, i18n.T("%s is required"), spotifyIDShape))
+	errs = append(errs, required(EnvSpotifyClientID, cfg.SpotifyClientID, i18n.T("%s is required")))
 
 	cfg.GoogleClientID = strings.TrimSpace(getenv(EnvGoogleClientID))
-	errs = append(errs, required(EnvGoogleClientID, cfg.GoogleClientID, i18n.T("%s is required"), googleIDShape))
+	errs = append(errs, required(EnvGoogleClientID, cfg.GoogleClientID, i18n.T("%s is required")))
 
 	cfg.GoogleClientSecret = strings.TrimSpace(getenv(EnvGoogleClientSecret))
 	errs = append(errs, required(EnvGoogleClientSecret, cfg.GoogleClientSecret,
-		i18n.T("%s is required (Google Desktop clients need it even with PKCE)"), secretShape))
+		i18n.T("%s is required (Google Desktop clients need it even with PKCE)")))
 
 	var err error
 	if cfg.SpotifyRedirectURI, err = redirectURI(getenv, EnvSpotifyRedirectURI, DefaultSpotifyRedirectURI); err != nil {
@@ -176,12 +182,26 @@ func FromEnv(getenv func(string) string) (Config, error) {
 
 // required checks a setting without a default: present, and shaped like the
 // real value. Messages name the key but never echo the value.
-func required(key, value, missingFormat string, shape func(key, value string) error) error {
+func required(key, value, missingFormat string) error {
 	if value == "" {
 		return &fieldError{key: key, missing: true, err: fmt.Errorf(missingFormat, key)}
 	}
-	if err := shape(key, value); err != nil {
+	if err := CheckValue(key, value); err != nil {
 		return &fieldError{key: key, err: err}
+	}
+	return nil
+}
+
+// CheckValue says what is wrong with the shape of a client credential; nil
+// when it looks like the real thing.
+func CheckValue(key, value string) error {
+	switch key {
+	case EnvSpotifyClientID:
+		return spotifyIDShape(key, value)
+	case EnvGoogleClientID:
+		return googleIDShape(key, value)
+	case EnvGoogleClientSecret:
+		return secretShape(key, value)
 	}
 	return nil
 }

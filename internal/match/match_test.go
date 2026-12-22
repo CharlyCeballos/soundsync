@@ -28,6 +28,7 @@ func TestPick(t *testing.T) {
 	vevo := youtube.Video{ID: "vevo", ChannelTitle: "ArianaGrandeVevo"}
 	topic := youtube.Video{ID: "topic", ChannelTitle: "Ariana Grande - Topic"}
 	cover := youtube.Video{ID: "cover", ChannelTitle: "Some Cover Band"}
+	otherTopic := youtube.Video{ID: "other", ChannelTitle: "Berliner Philharmoniker - Topic"}
 	fakeTopic := youtube.Video{ID: "fake", ChannelTitle: "Topic Talks"}
 
 	cases := []struct {
@@ -40,12 +41,15 @@ func TestPick(t *testing.T) {
 		{"official later in ranking still wins", []youtube.Video{lyric, cover, vevo}, "vevo", ReasonVEVO, true},
 		{"topic beats vevo ranked above it", []youtube.Video{vevo, lyric, topic}, "topic", ReasonTopic, true},
 		{"topic beats vevo ranked below it", []youtube.Video{lyric, topic, vevo}, "topic", ReasonTopic, true},
+		{"topic of a featured artist", []youtube.Video{{ID: "feat", ChannelTitle: "Béyonce - Topic"}}, "feat", ReasonTopic, true},
+		{"topic of another performer", []youtube.Video{vevo, otherTopic}, "other", ReasonAlbum, true},
 		{"no official: first result", []youtube.Video{cover, lyric}, "cover", ReasonFirst, true},
 		{"'Topic' must be the suffix", []youtube.Video{fakeTopic}, "fake", ReasonFirst, true},
 		{"no results", nil, "", "", false},
 	}
+	track := spotify.Track{Name: "Song", Artists: []string{"Ariana Grande", "Beyonce"}}
 	for _, c := range cases {
-		v, reason, ok := Pick(c.results)
+		v, reason, ok := Pick(track, c.results)
 		if v.ID != c.wantID || reason != c.reason || ok != c.ok {
 			t.Errorf("%s: got (%s, %s, %v), want (%s, %s, %v)", c.name, v.ID, reason, ok, c.wantID, c.reason, c.ok)
 		}

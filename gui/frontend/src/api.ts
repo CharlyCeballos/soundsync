@@ -59,6 +59,7 @@ export const statusKey: Record<Exclude<RowStatus, RowStatus.$zero>, Key> = {
 
 const whyKeys: Record<string, Key> = {
   topic: "why_topic",
+  album: "why_album",
   vevo: "why_vevo",
   first: "why_first",
   playlist: "why_playlist",
