@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { brandOnScreen, type Brand, type Flow } from "../flow";
+import type { Flow } from "../flow";
+import { brandOnScreen, type Brand } from "../flowState";
 import { useT, type Lang } from "../i18n";
 import { Icon, Spinner } from "./Icon";
 import { SpotifyAttribution, YouTubeAttribution } from "./ui";

@@ -9,12 +9,12 @@ import { Banner, ExternalLink, SpotifyAttribution } from "../components/ui";
  * way out when the browser does not come up. */
 export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | "youtube" }) {
   const { t } = useT();
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const [lastCopy, setLastCopy] = useState<{ url: string; ok: boolean } | null>(null);
   const resetTimer = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
   const waiting = flow.busy === provider;
   const loginURL = flow.login?.provider === provider ? flow.login.url : null;
-  useEffect(() => setCopy("idle"), [loginURL]); // a new login gets a fresh button
+  const copy = lastCopy?.url === loginURL ? lastCopy : null; // a new login gets a fresh button
   const isSpotify = provider === "spotify";
 
   const copyLink = async () => {
@@ -22,12 +22,12 @@ export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | 
     window.clearTimeout(resetTimer.current);
     try {
       await Clipboard.SetText(loginURL);
-      setCopy("copied");
-      resetTimer.current = window.setTimeout(() => setCopy("idle"), 2000);
+      setLastCopy({ url: loginURL, ok: true });
+      resetTimer.current = window.setTimeout(() => setLastCopy(null), 2000);
     } catch {
       // Wails 3.1.0 does not report the OS clipboard's own failures, only
       // its runtime's; the "open the login page" link next to it still works.
-      setCopy("failed");
+      setLastCopy({ url: loginURL, ok: false });
     }
   };
 
@@ -47,12 +47,12 @@ export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | 
             <div className="row-wrap small" style={{ justifyContent: "center" }}>
               <span className="muted">{t("browserDidNotOpen")}</span>
               <ExternalLink href={loginURL}>{t("openLoginPage")}</ExternalLink>
-              {copy === "failed" ? (
+              {copy && !copy.ok ? (
                 <span role="alert">{t("copyFailed")}</span>
               ) : (
                 <button type="button" className="btn btn-ghost" onClick={() => void copyLink()}>
-                  <Icon name={copy === "copied" ? "check" : "copy"} />
-                  {copy === "copied" ? t("copied") : t("copyLink")}
+                  <Icon name={copy ? "check" : "copy"} />
+                  {copy ? t("copied") : t("copyLink")}
                 </button>
               )}
             </div>

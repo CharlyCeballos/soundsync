@@ -14,18 +14,21 @@ export function Choose({ flow }: { flow: Flow }) {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
 
-  // The fields it reads, not the whole flow object (a new one every render, todo R.28).
   const { playlists, busy, error, loadPlaylists } = flow;
   useEffect(() => {
     if (account && playlists === null && busy === null && !error) void loadPlaylists(false);
   }, [account, playlists, busy, error, loadPlaylists]);
+
+  const filterBy = (text: string) => {
+    setQuery(text);
+    setPage(0);
+  };
 
   const visible = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     const all = flow.playlists ?? [];
     return q ? all.filter((p) => p.name.toLocaleLowerCase().includes(q)) : all;
   }, [flow.playlists, query]);
-  useEffect(() => setPage(0), [query]);
 
   if (!account) return <div className="page"><Connect flow={flow} provider="spotify" /></div>;
 
@@ -50,7 +53,7 @@ export function Choose({ flow }: { flow: Flow }) {
         <div className="search">
           <Icon name="search" />
           <label className="visually-hidden" htmlFor="filter">{t("filterLabel")}</label>
-          <input id="filter" className="input input-search" type="search" placeholder={t("filterPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input id="filter" className="input input-search" type="search" placeholder={t("filterPlaceholder")} value={query} onChange={(e) => filterBy(e.target.value)} />
         </div>
         <span className="spacer" />
         <button type="button" className="btn btn-secondary" onClick={() => void flow.loadPlaylists(true)} disabled={flow.busy !== null}>
@@ -73,7 +76,7 @@ export function Choose({ flow }: { flow: Flow }) {
         ) : visible.length === 0 ? (
           <div className="panel-pad row-wrap">
             <p className="muted">{t("noFilterMatch", { query })}</p>
-            <button type="button" className="btn btn-ghost" onClick={() => setQuery("")}>{t("clearFilter")}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => filterBy("")}>{t("clearFilter")}</button>
           </div>
         ) : (
           <>
