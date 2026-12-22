@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Clipboard } from "@wailsio/runtime";
 import { Icon, type IconName } from "./Icon";
 import { useT } from "../i18n";
 import spotifyBlack from "../assets/brands/spotify-full-black.svg";
@@ -27,6 +28,37 @@ export function ExternalLink({ href, children, className, label }: { href: strin
     <a href={href} className={className} aria-label={label} rel="noreferrer" target="_blank">
       {children}
     </a>
+  );
+}
+
+/** CopyButton copies text and says so for a moment; when it cannot, the
+ * failed text takes its place. */
+export function CopyButton({ text, label, failed }: { text: string; label: string; failed: string }) {
+  const { t } = useT();
+  const [last, setLast] = useState<{ text: string; ok: boolean } | null>(null);
+  const reset = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(reset.current), []);
+  const copied = last?.text === text ? last : null; // a new text gets a fresh button
+
+  const copy = async () => {
+    window.clearTimeout(reset.current);
+    try {
+      await Clipboard.SetText(text);
+      setLast({ text, ok: true });
+      reset.current = window.setTimeout(() => setLast(null), 2000);
+    } catch {
+      // Wails 3.1.0 does not report the OS clipboard's own failures, only
+      // its runtime's.
+      setLast({ text, ok: false });
+    }
+  };
+
+  if (copied && !copied.ok) return <span role="alert">{failed}</span>;
+  return (
+    <button type="button" className="btn btn-ghost" onClick={() => void copy()}>
+      <Icon name={copied ? "check" : "copy"} />
+      {copied ? t("copied") : label}
+    </button>
   );
 }
 

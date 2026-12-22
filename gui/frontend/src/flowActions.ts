@@ -1,5 +1,5 @@
 import type { CancellablePromise } from "@wailsio/runtime";
-import { Accounts, Copy, Settings, isCancel, messageOf, onLoginURL, onProgress } from "./api";
+import { Accounts, Copy, Settings, isCancel, messageOf, onLoginURL, onProgress, type Models } from "./api";
 import {
   adopted, applyChange, initialState, noCopy, progressed, spotifyConnected, spotifyGone, toggled, wentBack,
   youtubeConnected, youtubeGone, type Busy, type Change, type FlowState, type Step,
@@ -62,6 +62,21 @@ export function createFlow() {
     }
   }
 
+  /** attempt is for the calls that only change the settings: any failure is
+   * shown, and the status is read again either way. */
+  const attempt = async (call: () => Promise<unknown>): Promise<boolean> => {
+    set({ error: null });
+    let ok = true;
+    try {
+      ok = (await call()) !== false;
+    } catch (err) {
+      fail(err);
+      ok = false;
+    }
+    await refreshStatus();
+    return ok;
+  };
+
   const refreshStatus = async () => {
     try {
       set({ status: await Settings.Status() });
@@ -106,14 +121,11 @@ export function createFlow() {
     },
     dismissUpdate: () => set({ update: null }),
 
-    async acceptPolicy() {
-      await Settings.AcceptPolicy().catch(fail);
-      await refreshStatus();
-    },
-    async createConfig() {
-      await Settings.CreateConfigFile().catch(fail);
-      await refreshStatus();
-    },
+    acceptPolicy: () => attempt(() => Settings.AcceptPolicy()),
+    createConfig: () => attempt(() => Settings.CreateConfigFile()),
+    saveCredentials: (credentials: Models.Credentials) => attempt(() => Settings.SaveCredentials(credentials)),
+    /** false also when the user closes the dialog without a file. */
+    importGoogleClient: () => attempt(() => Settings.ImportGoogleClient()),
     openConfigFile: () => Settings.OpenConfigFile().catch(fail),
 
     /** cancel abandons a login the user will not finish in the browser. */

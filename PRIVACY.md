@@ -1,6 +1,6 @@
 # Soundsync privacy policy
 
-Version 2026-12-16. Soundsync asks you to accept this policy again whenever this version changes.
+Version 2026-12-21. Soundsync asks you to accept this policy again whenever this version changes.
 
 Soundsync is a free, open source program that runs on your own computer, as a desktop app or a command-line tool, and copies your Spotify playlists to YouTube. There is no Soundsync server and no Soundsync account. The author never receives your data. The [terms of use](TERMS.md) are a separate document, accepted together with this one.
 
@@ -26,7 +26,7 @@ Only on your YouTube channel, and only after showing you a summary and getting y
 - **Nothing from Spotify or YouTube is saved on your computer.** Login tokens live in memory only and disappear when Soundsync exits. Matches found during a session are also kept in memory only.
 - One small file records that you accepted this policy, and which version: `%APPDATA%\soundsync\privacy-accepted` on Windows, `~/.config/soundsync/privacy-accepted` on Linux. It holds no personal data.
 - Reports are written to disk only when you ask for one, to the file you name.
-- Your `.env` file with your own Spotify and Google client IDs may live in that same folder. You create it (the desktop app can create an empty one for you to fill in); Soundsync only reads it.
+- Your `.env` file with your own Spotify and Google client IDs, and Google's client secret, may live in that same folder. You write it by hand, or the desktop app writes it with the values you type in its setup screen or import from the file Google Cloud gives you, and only when you press the button. Only your user can read the file the app writes. When you log in, the Spotify ID goes only to Spotify and the Google ones only to Google, to identify your own apps.
 - The desktop app also keeps its window's web data: the app's own page and the language you picked. On Windows it is in that same folder, under `webview`; on Linux it is in `~/.local/share/soundsync-gui` and `~/.cache/soundsync-gui`. It holds nothing from Spotify or YouTube.
 - Soundsync sets no cookies and lets no one else set any. The login pages open in your own browser, where Spotify and Google use their own cookies under their own policies; you manage those in your browser's settings.
 

@@ -175,7 +175,8 @@ a:hover, .link:hover { color: var(--accent-strong); text-decoration-thickness: 2
 button.step { cursor: pointer; }
 button.step:hover { background: var(--surface-2); color: var(--text); }
 
-main { overflow: auto; scroll-behavior: smooth; }
+/* The bottom padding keeps a focused control out from under the action bar. */
+main { overflow: auto; scroll-behavior: smooth; scroll-padding-block: var(--space-4) 128px; }
 .page { max-width: 1040px; margin: 0 auto; padding: var(--space-6) var(--space-6) var(--space-7); }
 .page-head { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); }
 .page-head p { color: var(--text-2); }
@@ -428,6 +429,37 @@ td .sub { display: block; color: var(--text-2); font-size: var(--fs-xs); }
   content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: var(--accent-weak); color: var(--accent-weak-text); font-weight: 650; font-size: var(--fs-sm);
 }
+
+/* Setup: each client to create, with what it is for beside its steps. */
+.client { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-5) var(--space-6); padding: var(--space-6) var(--space-5); }
+.client + .client { border-top: 1px solid var(--line); }
+.client-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.client .steps-list > li > .stack { gap: var(--space-3); min-width: 0; }
+.client .steps-list h3 { font-size: var(--fs-md); line-height: 28px; }
+.copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.copy-line .path { user-select: all; }
+
+.field-control { position: relative; display: flex; align-items: center; max-width: 560px; }
+.field-control .input { flex: 1; min-width: 0; padding-right: var(--space-6); }
+.field-control:has(.icon-btn) .input { padding-right: 64px; }
+.field-control .icon-btn { position: absolute; right: 2px; }
+.input-code { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.input-code::placeholder { font-family: var(--font); }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.field-ok { position: absolute; right: 10px; display: grid; color: var(--ok); pointer-events: none; }
+.field-control:has(.icon-btn) .field-ok { right: 40px; }
+.field-ok svg { width: 16px; height: 16px; stroke-width: 2.5; stroke-dasharray: 24; animation: draw 260ms var(--ease); }
+@keyframes draw { from { stroke-dashoffset: 24; } }
+.field-error { color: var(--danger); }
+
+.by-hand { margin-top: var(--space-4); }
+.by-hand > summary { width: fit-content; font-size: var(--fs-sm); }
+.by-hand > .panel { margin-top: var(--space-3); }
+.by-hand .list > li { min-height: 40px; padding-inline: 0; }
+.stack-tight { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.bar-error { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--danger); }
+.bar-error svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 
 .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2) var(--space-4); }
 .kv div { display: flex; flex-direction: column; }

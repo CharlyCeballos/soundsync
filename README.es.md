@@ -55,7 +55,7 @@ Soundsync busca `.env` primero en la carpeta actual y luego en:
 - Windows: `%APPDATA%\soundsync\.env`
 - Linux: `~/.config/soundsync/.env`
 
-`--env-file <ruta>` usa cualquier otro archivo. La app de escritorio solo lee el archivo de esa carpeta: su primera pantalla muestra qué valores faltan (nunca los valores) y puede crearte el archivo, listo para llenar. Revísalo desde la línea de comandos con:
+`--env-file <ruta>` usa cualquier otro archivo. La app de escritorio solo lee el archivo de esa carpeta: su primera pantalla lo escribe por ti con los ID que pegues, o con el archivo JSON que te da Google Cloud, y muestra qué valores faltan (nunca los valores). Revísalo desde la línea de comandos con:
 
 ```bash
 soundsync config check   # dice qué archivo leyó; nunca muestra los valores
