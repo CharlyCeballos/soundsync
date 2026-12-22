@@ -23,6 +23,8 @@ wails3 task dev                 # live-reloading window
 wails3 task build               # bin/soundsync-gui(.exe); VERSION=v1.2.3 stamps a version
 wails3 task build:e2e           # bin/soundsync-gui-e2e for the Playwright tests
 wails3 task typecheck           # tsc after regenerating the bindings (plain `pnpm run typecheck` uses whatever bindings are there)
+cd frontend && pnpm run lint    # Oxlint (.oxlintrc.json)
+cd frontend && pnpm test        # node --test on the page's logic, in frontend/test (needs Node 22.18+)
 go test ./...                   # shell tests (the backend's are in ../internal/desktop)
 ```
 
