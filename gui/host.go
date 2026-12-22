@@ -61,6 +61,15 @@ func (h *wailsHost) SaveFile(title, defaultName string) (string, error) {
 	}).PromptForSingleSelection()
 }
 
+func (h *wailsHost) OpenFile(title, ext string) (string, error) {
+	return h.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+		Title:          title,
+		CanChooseFiles: true,
+		Filters:        []application.FileFilter{{DisplayName: strings.ToUpper(ext), Pattern: "*." + ext}},
+		Window:         h.window,
+	}).PromptForSingleSelection()
+}
+
 func (h *wailsHost) Focus() {
 	if h.window == nil {
 		return

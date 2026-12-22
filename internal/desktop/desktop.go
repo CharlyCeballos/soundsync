@@ -28,6 +28,9 @@ type Host interface {
 	OpenExternal(target string) error
 	// SaveFile asks where to save a file; "" means the user cancelled.
 	SaveFile(title, defaultName string) (string, error)
+	// OpenFile asks for a file with the given extension; "" means the user
+	// cancelled.
+	OpenFile(title, ext string) (string, error)
 	// Focus brings the window to the front (after a browser login).
 	Focus()
 }

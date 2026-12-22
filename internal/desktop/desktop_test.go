@@ -33,6 +33,7 @@ type host struct {
 	opened   []string
 	focused  int
 	savePath string // what the save dialog answers
+	openPath string // what the open dialog answers
 }
 
 func (h *host) Emit(event string, data any) {
@@ -50,6 +51,8 @@ func (h *host) OpenExternal(target string) error {
 }
 
 func (h *host) SaveFile(string, string) (string, error) { return h.savePath, nil }
+
+func (h *host) OpenFile(string, string) (string, error) { return h.openPath, nil }
 
 func (h *host) Focus() {
 	h.mu.Lock()
@@ -551,6 +554,8 @@ func TestOpenURLAllowlist(t *testing.T) {
 		"https://accounts.google.com/o/oauth2/auth?client_id=x":            true,
 		"https://music.youtube.com/playlist?list=PL1":                      true,
 		"https://github.com/CharlyCeballos/soundsync/blob/main/PRIVACY.md": true,
+		"https://developer.spotify.com/dashboard":                          true,
+		"https://console.cloud.google.com/auth/clients":                    true,
 		"http://open.spotify.com/playlist/x":                               false,
 		"https://open.spotify.com.evil.example/":                           false,
 		"https://open.spotify.com@evil.example/":                           false,

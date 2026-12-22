@@ -57,6 +57,11 @@ func (h *e2eHost) SaveFile(_, defaultName string) (string, error) {
 	return filepath.Join(h.dir, defaultName), nil
 }
 
+// OpenFile picks the file the test left in the config folder.
+func (h *e2eHost) OpenFile(_, ext string) (string, error) {
+	return filepath.Join(h.dir, "chosen."+ext), nil
+}
+
 func (h *e2eHost) Focus() {}
 
 type world struct {

@@ -41,6 +41,10 @@ var es = map[string]string{
 	"invalid":                  "inválido",
 
 	"%s has a line Soundsync cannot read: every setting goes on its own line, as NAME=value, and an opening quote needs its closing one": "%s tiene una línea que Soundsync no puede leer: cada ajuste va en su propia línea, como NOMBRE=valor, y toda comilla que se abre se cierra",
+	"Soundsync could not change the settings file safely, so it left it as it was; open the file and edit it by hand":                    "Soundsync no pudo cambiar el archivo de configuración sin riesgo, así que lo dejó como estaba; ábrelo y edítalo a mano",
+	"that is not the file Google Cloud gives for an OAuth client; it is named client_secret_….json":                                      "ese no es el archivo que Google Cloud da para un cliente de OAuth; se llama client_secret_….json",
+	"that file is from a client of type Web application; create one of type Desktop app and download its file":                           "ese archivo es de un cliente de tipo Aplicación web; crea uno de tipo App de escritorio y descarga su archivo",
+	"Choose the file downloaded from Google Cloud":                                                                                       "Elige el archivo descargado de Google Cloud",
 	"%s is required":                                    "%s es obligatorio",
 	"invalid URI %q: %w":                                "URI inválida %q: %w",
 	"%q must use http (loopback), got scheme %q":        "%q debe usar http (loopback); se recibió el esquema %q",

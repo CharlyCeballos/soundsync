@@ -38,6 +38,8 @@ type ConfigView struct {
 	OK       bool          `json:"ok"`
 	Fields   []ConfigField `json:"fields"`
 	Problems []string      `json:"problems"`
+	// SpotifyRedirect is what the user registers in Spotify's dashboard.
+	SpotifyRedirect string `json:"spotifyRedirect"`
 }
 
 // ConfigField is one setting: "set", "missing" or "invalid".
@@ -97,7 +99,7 @@ func (s *Settings) Status() Status {
 }
 
 func (st *state) configView() ConfigView {
-	v := ConfigView{Folder: st.opts.ConfigDir, File: st.envFile()}
+	v := ConfigView{Folder: st.opts.ConfigDir, File: st.envFile(), SpotifyRedirect: config.DefaultSpotifyRedirectURI}
 	if v.File == "" {
 		v.Problems = []string{ErrNoConfigDir.Error()}
 		return v
@@ -109,8 +111,11 @@ func (st *state) configView() ConfigView {
 		return v
 	}
 	v.Found = f.Loaded
-	_, err = config.FromEnv(f.Getenv)
+	cfg, err := config.FromEnv(f.Getenv)
 	v.OK = err == nil
+	if cfg.SpotifyRedirectURI != nil {
+		v.SpotifyRedirect = cfg.SpotifyRedirectURI.String()
+	}
 	for _, key := range []string{config.EnvSpotifyClientID, config.EnvSpotifyRedirectURI, config.EnvGoogleClientID, config.EnvGoogleClientSecret, config.EnvGoogleRedirectURI} {
 		v.Fields = append(v.Fields, ConfigField{key, config.Status(err, key)})
 	}
@@ -181,6 +186,8 @@ var allowedLinks = []string{
 	"https://security.google.com/",
 	"https://policies.google.com/",
 	"https://github.com/CharlyCeballos/soundsync/",
+	"https://developer.spotify.com/", // where the user creates the two clients
+	"https://console.cloud.google.com/",
 }
 
 // OpenURL opens a link in the user's browser.
