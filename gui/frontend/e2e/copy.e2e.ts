@@ -8,8 +8,6 @@ test("copies two playlists, keeping each brand in its own view", async ({ page, 
   await english(page);
 
   await page.getByRole("button", { name: "Connect Spotify" }).click();
-  await expect(page.getByText("Waiting for you to log in in your browser")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open the login page" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose the playlists to copy" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /Someone Else's Mix/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();

@@ -152,3 +152,45 @@ test.describe("focus on the setup screen", () => {
     await expect(page.getByRole("heading", { name: "Set up your Spotify and Google apps" })).not.toBeFocused();
   });
 });
+
+test.describe("a login nobody finishes", () => {
+  // The browser logs the refused calls, and Wails reports the backend's answer
+  // to a cancelled one as an unhandled rejection, by design (cancellable.js).
+  // One pattern: Playwright reads an array of two as [value, options].
+  test.use({ scenario: "waiting", ignoreErrors: [/status of (422|500)|Unhandled rejection in cancelled promise.*context canceled/] });
+
+  test("offers the page and its link, and can be cancelled", async ({ page, app }) => {
+    // The clipboard belongs to whoever runs the tests: answer for it.
+    let clipboardWorks = false;
+    const copied: string[] = [];
+    await page.route("**/wails/runtime", async (route) => {
+      const call = route.request().postDataJSON() as { object: number; args?: { text?: string } };
+      if (call.object !== 1) return route.fallback(); // 1: Wails' clipboard
+      copied.push(call.args?.text ?? "");
+      return clipboardWorks ? route.fulfill({ json: true }) : route.fulfill({ status: 500, body: "no clipboard" });
+    });
+    await english(page);
+
+    const connect = page.getByRole("button", { name: "Connect Spotify" });
+    await connect.click();
+    await expect(page.getByText("Waiting for you to log in in your browser")).toBeVisible();
+    await page.getByRole("link", { name: "Open the login page" }).click();
+    const { opened } = await app.state();
+    expect(opened).toHaveLength(2); // by itself, and by hand
+    expect(opened![1]).toBe(opened![0]);
+
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(connect).toBeEnabled();
+    await expect(page.getByRole("alert")).toHaveCount(0); // cancelling is not an error
+
+    clipboardWorks = true;
+    await connect.click();
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+    expect(copied).toEqual([opened![0], opened![0]]);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(connect).toBeEnabled();
+  });
+});
