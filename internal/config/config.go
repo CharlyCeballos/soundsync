@@ -131,7 +131,9 @@ func ReadFile(path string) (File, error) {
 	}
 	vars, err := godotenv.Read(path)
 	if err != nil {
-		return f, fmt.Errorf("parse %s: %w", path, err)
+		// The parser's own error quotes the file from the bad line on, client
+		// secret included (todo I.17).
+		return f, fmt.Errorf(i18n.T("%s has a line Soundsync cannot read: every setting goes on its own line, as NAME=value, and an opening quote needs its closing one"), path)
 	}
 	f.Loaded, f.vars = true, vars
 	return f, nil

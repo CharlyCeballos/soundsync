@@ -207,6 +207,23 @@ func TestMalformedSecretBlocksLogin(t *testing.T) {
 	}
 }
 
+// A file that does not parse is still there: the app must offer to open it,
+// not to create it, and never show what is inside (todo I.17).
+func TestUnreadableConfigFileCanBeOpened(t *testing.T) {
+	f := newFixture(t, fakeapi.NewChannel())
+	path := filepath.Join(f.dir, ".env")
+	if err := os.WriteFile(path, []byte("GOOGLE_CLIENT_SECRET=\"GOCSPX-unclosed\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st := f.app.Settings.Status().Config
+	if !st.Found || st.OK || len(st.Problems) != 1 || strings.Contains(st.Problems[0], "GOCSPX") {
+		t.Errorf("config view = %+v", st)
+	}
+	if err := f.app.Settings.OpenConfigFile(); err != nil {
+		t.Errorf("open: %v", err)
+	}
+}
+
 func TestFullCopyFlow(t *testing.T) {
 	f := newFixture(t, fakeapi.NewChannel())
 	f.connect(t)

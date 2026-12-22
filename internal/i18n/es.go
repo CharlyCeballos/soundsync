@@ -40,6 +40,7 @@ var es = map[string]string{
 	"set":                      "definido",
 	"invalid":                  "inválido",
 
+	"%s has a line Soundsync cannot read: every setting goes on its own line, as NAME=value, and an opening quote needs its closing one": "%s tiene una línea que Soundsync no puede leer: cada ajuste va en su propia línea, como NOMBRE=valor, y toda comilla que se abre se cierra",
 	"%s is required":                                    "%s es obligatorio",
 	"invalid URI %q: %w":                                "URI inválida %q: %w",
 	"%q must use http (loopback), got scheme %q":        "%q debe usar http (loopback); se recibió el esquema %q",

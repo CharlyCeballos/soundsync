@@ -104,6 +104,7 @@ func (st *state) configView() ConfigView {
 	}
 	f, err := config.ReadFile(v.File)
 	if err != nil {
+		v.Found = true // it is there, but it cannot be read: opening it is the way out
 		v.Problems = []string{err.Error()}
 		return v
 	}

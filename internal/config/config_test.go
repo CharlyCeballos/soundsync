@@ -188,10 +188,16 @@ func TestReadFileMissing(t *testing.T) {
 
 func TestReadFileBadSyntax(t *testing.T) {
 	path := filepath.Join(t.TempDir(), ".env")
-	if err := os.WriteFile(path, []byte("A='unclosed\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ReadFile(path); err == nil {
-		t.Error("a file that does not parse must fail")
+	for _, text := range []string{"GOOGLE_CLIENT_SECRET='GOCSPX-unclosed\n", "bad name!\nGOOGLE_CLIENT_SECRET=GOCSPX-later\n"} {
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := ReadFile(path)
+		if err == nil {
+			t.Fatalf("%q does not parse and must fail", text)
+		}
+		if !strings.Contains(err.Error(), path) || strings.Contains(err.Error(), "GOCSPX") {
+			t.Errorf("error = %q, want the path and never the contents", err)
+		}
 	}
 }
