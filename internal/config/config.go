@@ -102,7 +102,8 @@ const FileName = ".env"
 
 // Dir is Soundsync's folder under the OS config directory (%APPDATA% on
 // Windows, ~/.config on Linux), or "" when the OS has none. It holds the
-// .env of an installed copy and the privacy-policy acceptance.
+// .env of an installed copy, the privacy-policy acceptance and today's
+// YouTube quota count.
 func Dir() string {
 	dir, err := os.UserConfigDir()
 	if err != nil {

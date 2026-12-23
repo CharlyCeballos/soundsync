@@ -57,7 +57,7 @@ type Budget struct {
 	googleSaidNo atomic.Bool // YouTube answered quotaExceeded to a search
 }
 
-// NewBudget allows maxSearches searches per session, used of them spent.
+// NewBudget allows maxSearches searches a day, used of them spent already.
 func NewBudget(maxSearches int, used int64) *Budget {
 	b := &Budget{}
 	b.left.Store(int64(maxSearches) - used)
@@ -193,8 +193,8 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 			continue
 		}
 		// shortcut: a search sent again after a failure is not reserved here, so
-		// a bad network can spend a few more than --max-searches. SearchesUsed
-		// counts them and the next run in the session gets that many fewer.
+		// a bad day at YouTube can spend a few more than --max-searches.
+		// SearchesUsed counts them and the day's next run gets that many fewer.
 		if !budget.take() {
 			waiting++
 			progress(i + 1)

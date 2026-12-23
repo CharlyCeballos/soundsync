@@ -1,6 +1,6 @@
 # Soundsync terms of use
 
-Version 2026-12-21. Soundsync asks you to accept these terms again whenever this version changes.
+Version 2026-12-23. Soundsync asks you to accept these terms again whenever this version changes.
 
 These terms are an agreement between you and the author of Soundsync ("the author"). You accept them in Soundsync before your first login; if you do not agree, do not connect your accounts. How Soundsync handles your data is in the [privacy policy](PRIVACY.md).
 

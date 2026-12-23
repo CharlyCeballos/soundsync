@@ -97,11 +97,11 @@ Los mensajes siguen el idioma de tu sistema cuando es español o inglés (si no,
 
 **Matching.** Soundsync prefiere el canal `- Topic` del artista (audio del álbum), luego VEVO, luego el primer resultado de búsqueda. Una canción cuyo video ya está en la playlist (mismo título, artista y duración) no necesita búsqueda, así que una playlist larga sigue avanzando día con día. Si cambiaste un video a mano, Soundsync respeta el tuyo: lo reconoce por el nombre de la canción en el título, más uno de sus artistas en el título o el canal, o la misma duración (±5 segundos). Un video sin ninguna de las dos aparece entre los que se quitarán, y nada se quita antes de que confirmes (`-y` confirma de antemano).
 
-**Quota de YouTube.** Tu proyecto de Google Cloud tiene 100 búsquedas y 10,000 unidades por día; cada escritura (crear, agregar, quitar) cuesta 50 unidades. Eso da unas 100 canciones nuevas al día. Cuando se acaban las búsquedas, lo encontrado sí se escribe y lo demás espera a la siguiente corrida (`--max-searches` fija un presupuesto menor).
+**Quota de YouTube.** Tu proyecto de Google Cloud tiene 100 búsquedas y 10,000 unidades por día; cada escritura (crear, agregar, quitar) cuesta 50 unidades. Eso da unas 100 canciones nuevas al día. Soundsync recuerda lo que usó hoy, en la app y en la línea de comandos, y parte de lo que queda; no puede ver lo que gaste con el mismo proyecto otro programa, o Soundsync en otra computadora. Cuando se acaban las búsquedas, lo encontrado sí se escribe y lo demás espera a la siguiente corrida. La cuenta empieza de nuevo a medianoche, hora del Pacífico. `--max-searches` fija un límite menor para el día.
 
 ## Privacidad
 
-Soundsync te pide aceptar sus [términos de uso](TERMS.md) y su [política de privacidad](PRIVACY.md) (en inglés) antes del primer login, y de nuevo solo si cambian. Los tokens de login viven solo en memoria y el acceso a Google se revoca cuando Soundsync termina. No se guarda nada de Spotify ni de YouTube en tu computadora. La app de escritorio además guarda la caché web de su ventana (su propia página y el idioma que elegiste) en la misma carpeta de configuración, dentro de `webview`.
+Soundsync te pide aceptar sus [términos de uso](TERMS.md) y su [política de privacidad](PRIVACY.md) (en inglés) antes del primer login, y de nuevo solo si cambian. Los tokens de login viven solo en memoria y el acceso a Google se revoca cuando Soundsync termina. No se guarda nada de Spotify ni de YouTube en tu computadora; lo que Soundsync guarda es su propia cuenta de la quota de hoy, una fecha y dos números. La app de escritorio además guarda la caché web de su ventana (su propia página y el idioma que elegiste) en la misma carpeta de configuración, dentro de `webview`.
 
 ## Scopes de OAuth
 

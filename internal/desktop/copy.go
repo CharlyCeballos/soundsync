@@ -179,17 +179,17 @@ func (c *Copy) Plan(ctx context.Context, req PlanRequest) (*RunView, error) {
 			return nil, err
 		}
 	}
+	budget := copier.NewBudget(youtube.SearchCallsPerDay, yt.Client.SearchesUsed())
 	jobs, err := copier.Prepare(ctx, sp.Client, dests, copier.Options{})
 	if err != nil {
 		if ctx.Err() != nil {
 			// Stopped while reading Spotify: nothing planned, plan again.
-			return &RunView{Phase: "planned", Channel: *channelOf(yt), Cancelled: true}, nil
+			return runView(ctx, yt, nil, budget, "planned"), nil
 		}
 		return nil, err
 	}
 	observe := st.progress()
 	copier.LookUp(ctx, yt, jobs, observe)
-	budget := copier.NewBudget(youtube.SearchCallsPerDay, yt.Client.SearchesUsed())
 	copier.Match(ctx, yt, jobs, budget, observe)
 	// Like the CLI: searching again would spend the searches that worked.
 	searchErr := copier.KeepFound(jobs)

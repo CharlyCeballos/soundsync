@@ -25,8 +25,8 @@ import (
 // Tokens never leave this struct and are never written to disk.
 type app struct {
 	envFile string
-	// configDir holds the privacy-policy acceptance, the only file Soundsync
-	// writes on its own; "" when the OS has no config folder.
+	// configDir holds what Soundsync remembers: that the policies were
+	// accepted and today's quota; "" when the OS has no config folder.
 	configDir      string
 	policyAccepted bool
 	// inShell changes hints that name the command line (soundsync --help)
@@ -236,7 +236,7 @@ func loginYouTube(ctx context.Context, out io.Writer, a *app) (*session.YouTube,
 		a.close(out)
 		return nil, err
 	}
-	fmt.Fprintln(out, i18n.T("Quota used: 1 unit (channels.list)."))
+	fmt.Fprintln(out, quotaToday(s.Client))
 	return s, nil
 }
 

@@ -13,7 +13,7 @@ export function YouTubePlan({ flow, plan }: PlanProps) {
   const playlists = plan.playlists ?? [];
   return (
     <div className="stack enter">
-      {plan.searchesExhausted && <Banner tone="warn">{t("exhaustedNote")}</Banner>}
+      {plan.searchesExhausted && <Banner tone="warn">{t(plan.changing > 0 ? "exhaustedNote" : "noSearchesNote")}</Banner>}
       {plan.searchStopped && <Banner tone="warn">{t("searchStoppedNote")}</Banner>}
       {plan.error && <Banner tone="error">{plan.error}</Banner>}
 
@@ -41,19 +41,20 @@ export function YouTubePlan({ flow, plan }: PlanProps) {
 function Changes({ playlist: p, plan, privacy }: { playlist: Models.PlaylistRun; plan: Models.RunView; privacy: string }) {
   const { t } = useT();
   const actions = actionsOf(t, p, privacy);
+  const upToDate = actions.length === 0 && p.waiting === 0 && !p.error;
   return (
     <li className="panel-row">
       <div className="row-wrap">
         <span className="item-title">{p.target.title}</span>
-        {actions.length === 0 && <span className="badge badge-ok"><Icon name="check" />{t("upToDate")}</span>}
+        {upToDate && <span className="badge badge-ok"><Icon name="check" />{t("upToDate")}</span>}
       </div>
       {actions.length > 0 && (
         <ul className="actions">
           {actions.map(({ icon, text }) => <li key={text} className={icon}><Icon name={icon} />{text}</li>)}
         </ul>
       )}
-      {/* With a failed search, the banner above gives the reason: today's searches did not run out. */}
-      {p.waiting > 0 && <Banner tone="warn">{t(plan.searchStopped ? "waitingStoppedNote" : "waitingNote", { count: p.waiting })}</Banner>}
+      {/* The banner above gives the reason: no searches left, or one that failed. */}
+      {p.waiting > 0 && <Banner tone="warn">{t("waitingNote", { count: p.waiting })}</Banner>}
       {p.leftOut > 0 && <Banner tone="warn">{t("leftOutNote", { count: p.leftOut })}</Banner>}
       {p.error && !plan.error.includes(p.error) && <Banner tone="warn">{p.error}</Banner>}
     </li>
@@ -86,8 +87,9 @@ function NextAction({ flow, plan }: PlanProps) {
     );
   }
   if (plan.changing === 0) {
+    const waiting = (plan.playlists ?? []).some((p) => p.waiting > 0);
     return (
-      <ActionBar note={<strong>{t("nothingToWrite")}</strong>}>
+      <ActionBar note={<strong>{t(waiting ? "nothingYet" : "nothingToWrite")}</strong>}>
         <button type="button" className="btn btn-primary btn-lg" onClick={flow.startOver}>{t("copyMore")}</button>
       </ActionBar>
     );

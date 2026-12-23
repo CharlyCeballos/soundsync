@@ -18,8 +18,14 @@ import (
 // youtubeAttribution makes YouTube's role as the source clear (Policies III.F.2).
 func youtubeAttribution() string { return i18n.T("Data from YouTube.") }
 
+// quotaToday tells how much of the day's quota every session has used.
+func quotaToday(yc *youtube.Client) string {
+	return fmt.Sprintf(i18n.T("Quota used today: %d of %d units, %d of %d searches."),
+		yc.UnitsUsed(), youtube.UnitsPerDay, yc.SearchesUsed(), youtube.SearchCallsPerDay)
+}
+
 func printQuota(out io.Writer, yt *session.YouTube) {
-	fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
+	fmt.Fprintln(out, youtubeAttribution(), quotaToday(yt.Client))
 }
 
 func newYouTubeCmd(a *app) *cobra.Command {
@@ -117,8 +123,8 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 		return nil
 	}
 
-	fmt.Fprintf(out, i18n.T("\nAbout to change %d playlist(s) on channel %q: %d units (used so far: %d).\n"),
-		len(todo), yt.Channel.Title, youtube.WriteUnits*len(todo), yt.Client.UnitsUsed())
+	fmt.Fprintf(out, i18n.T("\nAbout to change %d playlist(s) on channel %q: %d units (used today: %d of %d).\n"),
+		len(todo), yt.Channel.Title, youtube.WriteUnits*len(todo), yt.Client.UnitsUsed(), youtube.UnitsPerDay)
 	for _, d := range todo {
 		fmt.Fprintf(out, i18n.T("  %q: %s\n"), d.Source.Name, destAction(d, opts.privacy))
 	}

@@ -97,11 +97,11 @@ Messages follow your system language when it is Spanish or English (Spanish othe
 
 **Matching.** Soundsync prefers the artist's `- Topic` channel (album audio), then VEVO, then the first search result. A track whose video is already in the playlist (same title, artist and length) needs no search, so a long playlist keeps advancing day after day. If you replaced a video by hand, Soundsync keeps yours: it knows it by the song's name in the title, plus one of its artists in the title or channel, or the same length (±5 seconds). A video with neither shows up among the ones to remove, and nothing is removed before you confirm (`-y` confirms in advance).
 
-**YouTube quota.** Your Google Cloud project gets 100 searches and 10,000 units per day; every write (create, add, remove) costs 50 units. That is roughly 100 new tracks a day. When the searches run out, what was found is still written and the rest waits for the next run (`--max-searches` sets a lower budget).
+**YouTube quota.** Your Google Cloud project gets 100 searches and 10,000 units per day; every write (create, add, remove) costs 50 units. That is roughly 100 new tracks a day. Soundsync remembers what it used today, in the app and on the command line, and starts from what is left; it cannot see what another program, or Soundsync on another computer, uses with the same project. When the searches run out, what was found is still written and the rest waits for the next run. The count starts over at midnight Pacific time. `--max-searches` sets a lower limit for the day.
 
 ## Privacy
 
-Soundsync asks you to accept its [terms of use](TERMS.md) and [privacy policy](PRIVACY.md) before the first login, and again only if they change. Login tokens live in memory only, and Google access is revoked when Soundsync exits. Nothing from Spotify or YouTube is stored on your computer. The desktop app also keeps its window's web cache (its own page and the language you picked) in the same settings folder, under `webview`.
+Soundsync asks you to accept its [terms of use](TERMS.md) and [privacy policy](PRIVACY.md) before the first login, and again only if they change. Login tokens live in memory only, and Google access is revoked when Soundsync exits. Nothing from Spotify or YouTube is stored on your computer; what Soundsync keeps is its own count of today's quota, a date and two numbers. The desktop app also keeps its window's web cache (its own page and the language you picked) in the same settings folder, under `webview`.
 
 ## OAuth scopes
 

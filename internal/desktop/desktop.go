@@ -66,7 +66,7 @@ type (
 // Options configure the backend.
 type Options struct {
 	Version   string // the build's version, e.g. v0.2.0 or dev
-	ConfigDir string // where .env and the policy acceptance live; config.Dir()
+	ConfigDir string // where Soundsync's own files live, .env included; config.Dir()
 
 	HTTP      *http.Client // for the update check; nil = http.DefaultClient
 	UpdateURL string       // "" = update.LatestURL

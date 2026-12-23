@@ -118,7 +118,7 @@ How the GUI does it (2026-11-02):
 | No derived metrics from API data | Policies III.E.4.h | Match ranking stays internal |
 | No scraping, no undocumented APIs | Policies III.E.6, III.D.7 | Data API only |
 | Installed apps must be updatable to current API versions | Policies III.B.1 | Update notice when the app or `shell` opens (todo 3.5); no auto-update |
-| Quota: default 10,000 units/day for all endpoints except search; `search.list` = 1 unit **plus** its own bucket of 100 calls/day (overview updated 2026-10-15; before it cost 100 units of the shared pool). Invalid requests cost at least 1 unit | ToS §15, Policies III.D.3, Data API overview | ~100 tracks/day, limited by searches; inserts cost 50 units each (~199/day); extension needs a compliance audit |
+| Quota: default 10,000 units/day for all endpoints except search; `search.list` = 1 unit **plus** its own bucket of 100 calls/day (overview updated 2026-10-15; before it cost 100 units of the shared pool). Invalid requests cost at least 1 unit | ToS §15, Policies III.D.3, Data API overview | ~100 tracks/day, limited by searches; inserts cost 50 units each (~199/day); extension needs a compliance audit. Soundsync keeps its own count of the day in `youtube-quota` (date, units, searches), with no API data in it (III.E.4) |
 | Projects idle 90 days may be curtailed | Policies III.D.4 | Expect re-enabling after long idle |
 | No public statements implying YouTube endorsement | ToS §13 | README wording |
 
@@ -154,7 +154,7 @@ Review this again before adding analytics, ads or an embedded player.
 ### Google Software Principles (YouTube API ToS §2.1)
 
 - Upfront disclosure → the consent screen says what Soundsync reads and writes before any login.
-- Simple removal → per-user `.msi` uninstalls from Settings → Apps with nothing left in the install folder, the Start menu or the registry (tested 2026-11-02); `apt purge` removes the `.deb`. The user's own files (`.env`, consent, the window's web data) stay, as user data; `PRIVACY.md` and the README name every folder. On Linux the web data is outside the settings folder, in `~/.local/share/soundsync-gui` and `~/.cache/soundsync-gui` (found 2026-12-16).
+- Simple removal → per-user `.msi` uninstalls from Settings → Apps with nothing left in the install folder, the Start menu or the registry (tested 2026-11-02); `apt purge` removes the `.deb`. The user's own files (`.env`, consent, the day's quota count, the window's web data) stay, as user data; `PRIVACY.md` and the README name every folder. On Linux the web data is outside the settings folder, in `~/.local/share/soundsync-gui` and `~/.cache/soundsync-gui` (found 2026-12-16).
 - No bundling, no self-reactivation, no silent settings changes: none apply.
 
 ### Google OAuth facts

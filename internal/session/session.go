@@ -16,6 +16,7 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/oauth"
+	"github.com/CharlyCeballos/soundsync/internal/quota"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
@@ -126,7 +127,9 @@ func LoginSpotify(ctx, base context.Context, cfg config.Config, ui UI) (*Spotify
 }
 
 // AuthorizeYouTube runs the Google browser login. The session has no
-// channel yet: call LoadChannel, and Revoke if that fails.
+// channel yet: call LoadChannel, and Revoke if that fails. What it spends
+// adds to the day's count in the user's config folder; sessions built any
+// other way (tests, the e2e builds) never touch that file.
 func AuthorizeYouTube(ctx, base context.Context, cfg config.Config, ui UI) (*YouTube, error) {
 	flow := youtube.NewFlow(cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.GoogleRedirectURI)
 	flow.Logf = ui.Logf
@@ -137,7 +140,8 @@ func AuthorizeYouTube(ctx, base context.Context, cfg config.Config, ui UI) (*You
 	if err != nil {
 		return nil, explainLoginError("YouTube", err)
 	}
-	return &YouTube{Client: youtube.NewClient(flow.Client(base, tok)), Token: tok}, nil
+	client := youtube.NewClient(flow.Client(base, tok)).WithQuota(quota.NewMeter(config.Dir()))
+	return &YouTube{Client: client, Token: tok}, nil
 }
 
 // LoadChannel reads the channel playlists will be written to (1 unit).

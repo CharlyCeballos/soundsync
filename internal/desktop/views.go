@@ -25,9 +25,10 @@ type RunView struct {
 	UnitsPerDay    int64 `json:"unitsPerDay"`
 	SearchesUsed   int64 `json:"searchesUsed"`
 	SearchesPerDay int64 `json:"searchesPerDay"`
-	// SearchesLeft is what this session may still search (never below 0).
+	// SearchesLeft is what may still be searched today (never below 0).
 	SearchesLeft int64 `json:"searchesLeft"`
-	// SearchesExhausted means YouTube refused a search: today's are gone.
+	// SearchesExhausted means songs wait because today's searches are gone,
+	// by Soundsync's count or because YouTube refused one.
 	SearchesExhausted bool `json:"searchesExhausted"`
 
 	// SearchStopped means a search kept failing: what was found before it can
@@ -73,18 +74,20 @@ var kindNames = map[copier.Kind]string{copier.Existing: "existing", copier.Creat
 
 func runView(ctx context.Context, yt *session.YouTube, jobs []*copier.Job, budget *copier.Budget, phase string) *RunView {
 	v := &RunView{
-		Phase:             phase,
-		Channel:           *channelOf(yt),
-		UnitsUsed:         yt.Client.UnitsUsed(),
-		UnitsPerDay:       youtube.UnitsPerDay,
-		SearchesUsed:      yt.Client.SearchesUsed(),
-		SearchesPerDay:    youtube.SearchCallsPerDay,
-		SearchesLeft:      budget.Left(),
-		SearchesExhausted: budget.GoogleSaidNo(),
-		Cancelled:         ctx.Err() != nil,
+		Phase:          phase,
+		Channel:        *channelOf(yt),
+		UnitsUsed:      yt.Client.UnitsUsed(),
+		UnitsPerDay:    youtube.UnitsPerDay,
+		SearchesUsed:   yt.Client.SearchesUsed(),
+		SearchesPerDay: youtube.SearchCallsPerDay,
+		SearchesLeft:   budget.Left(),
+		Cancelled:      ctx.Err() != nil,
 	}
 	for _, j := range jobs {
 		v.Playlists = append(v.Playlists, playlistRun(j))
+		if j.Waiting > 0 && v.SearchesLeft == 0 {
+			v.SearchesExhausted = true
+		}
 		if u := remainingUnits(j); u > 0 {
 			v.Units += u
 			v.Changing++

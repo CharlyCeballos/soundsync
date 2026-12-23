@@ -175,7 +175,7 @@ func TestAttributionsInSpanish(t *testing.T) {
 	t.Cleanup(func() { i18n.Set(i18n.EN) })
 	out, _ := runLines(t, newTestApp(t, fakeapi.NewChannel()),
 		"spotify playlists --lang es", "youtube playlists --lang es", "youtube create Covers -y --lang es", "exit")
-	mustContain(t, "stdout", out, "\nDatos de Spotify.\n", "Datos de YouTube. Quota usada en esta sesión")
+	mustContain(t, "stdout", out, "\nDatos de Spotify.\n", "Datos de YouTube. Quota usada hoy: ")
 	if strings.Contains(out, "Data from") {
 		t.Errorf("an attribution stayed in English:\n%s", out)
 	}

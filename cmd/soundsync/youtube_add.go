@@ -37,7 +37,7 @@ func newYouTubeAddCmd(a *app) *cobra.Command {
 			return runYouTubeAdd(ctx, out, a, args, opts)
 		})
 	cmd.Flags().IntVar(&opts.limit, "limit", 0, i18n.T("only look at the first N tracks of each playlist (0 = all)"))
-	cmd.Flags().IntVar(&opts.maxSearches, "max-searches", youtube.SearchCallsPerDay, i18n.T("stop searching after N searches in this session; tracks left wait for the next run"))
+	cmd.Flags().IntVar(&opts.maxSearches, "max-searches", youtube.SearchCallsPerDay, i18n.T("stop searching after N searches in a day, all sessions together; tracks left wait for the next run"))
 	cmd.Flags().BoolVarP(&opts.yes, "yes", "y", false, i18n.T("write without asking for confirmation"))
 	cmd.Flags().StringVar(&opts.privacy, "privacy", youtube.PrivacyPrivate, i18n.T("privacy of playlists that get created: private, unlisted or public"))
 	cmd.Flags().StringVar(&opts.report, "report", "", i18n.T("save a report of this run to a new .csv or .json file"))
@@ -140,7 +140,7 @@ func confirmAndWrite(ctx context.Context, out io.Writer, a *app, yt *session.You
 		return nil
 	}
 
-	fmt.Fprintf(out, i18n.T("\nAbout to change %d playlist(s) on channel %q: %d units (used so far: %d of %d).\n"),
+	fmt.Fprintf(out, i18n.T("\nAbout to change %d playlist(s) on channel %q: %d units (used today: %d of %d).\n"),
 		len(changing), yt.Channel.Title, units, yt.Client.UnitsUsed(), youtube.UnitsPerDay)
 	for _, j := range changing {
 		fmt.Fprintf(out, i18n.T("  %q: %s\n"), j.Source.Name, actions(j, opts.privacy))
@@ -223,15 +223,15 @@ func printSearchCount(out io.Writer, jobs []*copier.Job, budgetLeft int64) {
 		how = i18n.T(" in parallel")
 	}
 	if budgetLeft <= 0 {
-		fmt.Fprintf(out, i18n.T("No searches left in this session (--max-searches): %d track(s) wait for the next run.\n"), searches)
+		fmt.Fprintf(out, i18n.T("No searches left until midnight Pacific time (--max-searches): %d track(s) wait for the next run.\n"), searches)
 		return
 	}
 	if int64(searches) > budgetLeft {
-		fmt.Fprintf(out, i18n.T("Searching %d of %d track(s)%s: %d search(es) left in this session (--max-searches); the rest wait for the next run.\n"),
+		fmt.Fprintf(out, i18n.T("Searching %d of %d track(s)%s: %d search(es) left today (--max-searches); the rest wait for the next run.\n"),
 			budgetLeft, searches, how, budgetLeft)
 		return
 	}
-	fmt.Fprintf(out, i18n.T("Searching %d track(s)%s: %d of the %d daily searches.\n"), searches, how, searches, youtube.SearchCallsPerDay)
+	fmt.Fprintf(out, i18n.T("Searching %d track(s)%s: %d of the %d searches left today.\n"), searches, how, searches, budgetLeft)
 }
 
 // printPlan shows one row per track, then the videos that would be removed.
@@ -317,8 +317,7 @@ func printAddSummary(out io.Writer, yc *youtube.Client, jobs []*copier.Job) {
 			fmt.Fprintf(out, i18n.T("    %s\n"), j.Target.MusicURL())
 		}
 	}
-	fmt.Fprintf(out, i18n.T("Quota used this session: %d of %d units, %d of %d searches.\n"),
-		yc.UnitsUsed(), youtube.UnitsPerDay, yc.SearchesUsed(), youtube.SearchCallsPerDay)
+	fmt.Fprintln(out, quotaToday(yc))
 	fmt.Fprintln(out, i18n.T("Data from Spotify. Data from YouTube."))
 }
 

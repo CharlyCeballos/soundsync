@@ -155,6 +155,7 @@ export const es: Messages = {
   findSongs: "Buscar las canciones en YouTube",
   findSongsNote:
     "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. La mayoría de las ya copiadas no usa ninguna.",
+  noSearchesNote: "Se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico; las canciones nuevas esperan hasta entonces.",
   answerFirst: "Responde la pregunta de arriba para continuar.",
   searching: "Buscando las canciones en YouTube…",
   searchDone: "Búsqueda terminada: revisa los cambios abajo.",
@@ -171,8 +172,9 @@ export const es: Messages = {
   actionAdd: { one: "Agregar {count} video", other: "Agregar {count} videos" },
   actionRemove: { one: "Quitar {count} video", other: "Quitar {count} videos" },
   upToDate: "Ya está al día",
-  cost: "Usa {units} de las {perDay} unidades de quota que YouTube da al día (llevas {used} en esta sesión).",
+  cost: "Usa {units} de las {perDay} unidades de quota que YouTube da al día (hoy llevas {used}).",
   nothingToWrite: "Todo está al día. No hay nada que escribir.",
+  nothingYet: "Por ahora no hay nada que escribir.",
   writeToYouTube: "Escribir en YouTube",
   consentNote: "Nada cambia en YouTube hasta que presiones «Escribir en YouTube».",
   back: "Volver",
@@ -190,10 +192,6 @@ export const es: Messages = {
   watchOnYouTube: "Ver en YouTube",
   noVideoRows: "No cambia ningún video en esta playlist.",
   waitingNote: {
-    one: "{count} canción espera la próxima búsqueda: se acabaron las de hoy.",
-    other: "{count} canciones esperan la próxima búsqueda: se acabaron las de hoy.",
-  },
-  waitingStoppedNote: {
     one: "{count} canción espera la próxima búsqueda.",
     other: "{count} canciones esperan la próxima búsqueda.",
   },
@@ -202,7 +200,7 @@ export const es: Messages = {
     other: "{count} canciones no caben: una playlist de YouTube admite como máximo 5,000 videos.",
   },
   exhaustedNote:
-    "YouTube dice que se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico. Lo que se encontró sí se puede escribir.",
+    "Se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico. Lo que se encontró sí se puede escribir.",
   searchStoppedNote:
     "Una búsqueda siguió fallando del lado de YouTube y la búsqueda se detuvo. Lo que se encontró sí se puede escribir; las demás canciones esperan a la siguiente búsqueda.",
 
@@ -250,7 +248,7 @@ export const es: Messages = {
   adoptedKept:
     "Sus otros videos se quedaron. Las próximas copias quitan los que no correspondan a ninguna canción de Spotify, después de mostrártelo.",
   openInMusic: "Abrir en YouTube Music",
-  quotaUsed: "En esta sesión se usaron {units} de {perDay} unidades de quota y {searches} de {searchesPerDay} búsquedas.",
+  quotaUsed: "Hoy llevas {units} de {perDay} unidades de quota y {searches} de {searchesPerDay} búsquedas.",
   showVideos: { one: "Ver {count} video", other: "Ver los {count} videos" },
   reportTitle: "Reporte",
   reportBody: "Una fila por canción con lo que pasó con ella. Descárgalo ahora: Soundsync no guarda una copia.",
