@@ -9,8 +9,12 @@ import (
 	"strings"
 )
 
-// pageLimit is the page size for playlist listings (API maximum: 50).
-const pageLimit = 50
+// Page sizes: the most each endpoint gives, so a long playlist takes fewer
+// requests (todo R.30).
+const (
+	playlistsPerPage = 50
+	itemsPerPage     = 100
+)
 
 // Playlist is the metadata Soundsync needs about one of the user's playlists.
 type Playlist struct {
@@ -90,7 +94,7 @@ type Entry struct {
 // collaborative and followed), following pagination.
 func (c *Client) MyPlaylists(ctx context.Context) ([]Playlist, error) {
 	var out []Playlist
-	next := c.baseURL + "/me/playlists?" + url.Values{"limit": {strconv.Itoa(pageLimit)}}.Encode()
+	next := c.baseURL + "/me/playlists?" + url.Values{"limit": {strconv.Itoa(playlistsPerPage)}}.Encode()
 	for next != "" {
 		var page struct {
 			Items []playlistJSON `json:"items"`
@@ -115,7 +119,7 @@ func (c *Client) MyPlaylists(ctx context.Context) ([]Playlist, error) {
 func (c *Client) PlaylistItems(ctx context.Context, playlistID string) ([]Entry, error) {
 	var out []Entry
 	next := c.baseURL + "/playlists/" + url.PathEscape(playlistID) + "/items?" +
-		url.Values{"limit": {strconv.Itoa(pageLimit)}}.Encode()
+		url.Values{"limit": {strconv.Itoa(itemsPerPage)}}.Encode()
 	for next != "" {
 		var page struct {
 			Items []entryJSON `json:"items"`

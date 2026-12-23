@@ -1,7 +1,7 @@
 # Product
 <!-- impeccable:product-schema 1 -->
 
-> Written 2026-11-02 without the usual interview: the author asked Claude to settle open questions on its own. Facts come from the repository (`docs/planV1.md`, `planV2.md`, `compliance.md`, `README.md`); lines marked *(inferred)* are Claude's reading and need the author's confirmation.
+> Written 2026-11-02 without the usual interview: facts come from the repository (`docs/planV1.md`, `planV2.md`, `compliance.md`, `README.md`). The author confirmed the audience, the voice and the accessibility goals on 2026-12-23.
 
 ## Platform
 web
@@ -9,7 +9,7 @@ web
 The GUI is a Wails v3 desktop window (WebView2 on Windows 11, WebKitGTK on Debian 13) rendering a React page. Desktop window sizes only: 900×640 minimum.
 
 ## Users
-A person who keeps their music library in Spotify and wants the same playlists on YouTube / YouTube Music. They brought their own Spotify app and Google OAuth client (a one-time, technical setup guided by `docs/setup.md`); after that they use the app occasionally, a few playlists at a time. *(inferred)* Comfortable with a desktop app, not with terminals: the GUI exists for people who would not use the CLI.
+A person who keeps their music library in Spotify and wants the same playlists on YouTube / YouTube Music. They brought their own Spotify app and Google OAuth client (a one-time, technical setup guided by `docs/setup.md`); after that they use the app occasionally, a few playlists at a time. Comfortable with a desktop app, not with terminals: the GUI exists for people who would not use the CLI.
 
 ## Product Purpose
 Copy the user's own Spotify playlists into YouTube playlists on their channel, and keep them in step on later runs (add what is new, remove what is gone, never duplicate, respect videos the user replaced by hand). Success: the playlist plays in YouTube Music with the right recordings, with no surprises on the user's channel.
@@ -33,7 +33,7 @@ Free, personal, open source (MIT), no account with Soundsync: it runs on the use
 ## Brand Commitments
 - Name: Soundsync. Never "Spotify" or "YouTube" in the name or the icon.
 - Icon: cobalt-to-azure rounded square with a white list whose middle line becomes a chevron (`gui/build/appicon.svg`). No green, no circle with waves, no play triangle.
-- Voice *(inferred)*: plain, calm, specific. Says what will happen before it happens; errors say what went wrong and what to do.
+- Voice: plain, calm, specific. Says what will happen before it happens; errors say what went wrong and what to do.
 
 ## Evidence on Hand
 - Official Spotify logos (2024 kit) and YouTube "Developed with YouTube" artwork, used under each platform's terms; they are not covered by the MIT license.
@@ -47,4 +47,4 @@ Free, personal, open source (MIT), no account with Soundsync: it runs on the use
 5. Every screen has one obvious next action.
 
 ## Accessibility & Inclusion
-*(inferred)* WCAG 2.2 AA contrast, full keyboard use with visible focus, screen-reader labels on icon-only controls, reduced-motion respected.
+WCAG 2.2 AA contrast, full keyboard use with visible focus, screen-reader labels on icon-only controls, reduced-motion respected.

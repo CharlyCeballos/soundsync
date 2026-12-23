@@ -11,7 +11,7 @@
     "test": "node --test \"test/*.test.ts\"",
     "build:dev": "tsc && vite build --minify false --mode development",
     "build": "tsc && vite build --mode production",
-    "e2e": "node e2e/node_modules/@playwright/test/cli.js test -c e2e",
+    "e2e": "playwright test -c e2e",
     "e2e:build": "cd .. && wails3 task build:e2e"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
