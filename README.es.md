@@ -65,7 +65,7 @@ Nunca compartas ni subas a git tu `.env`.
 
 ## Usar la app de escritorio
 
-Abre **Soundsync**. La primera vez te pide aceptar su política de privacidad; luego son tres pasos:
+Abre **Soundsync**. La primera vez te pide aceptar sus términos de uso y su política de privacidad; luego son tres pasos:
 
 1. **Elige playlists**: conecta Spotify (se abre tu navegador para entrar) y marca las playlists que quieres copiar.
 2. **Revisa en YouTube**: conecta tu canal de YouTube, decide qué hacer si tu canal ya tiene una playlist con el mismo nombre y deja que Soundsync busque las canciones. Ves cada cambio y su costo de quota; no se escribe nada hasta que presionas **Escribir en YouTube**.

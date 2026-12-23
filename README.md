@@ -65,7 +65,7 @@ Never share or commit your `.env`.
 
 ## Use the desktop app
 
-Open **Soundsync**. The first time, it asks you to accept its privacy policy; then three steps:
+Open **Soundsync**. The first time, it asks you to accept its terms of use and privacy policy; then three steps:
 
 1. **Choose playlists** — connect Spotify (your browser opens to log in) and tick the playlists to copy.
 2. **Review on YouTube** — connect your YouTube channel, decide what to do when your channel already has a playlist with the same name, and let Soundsync look for the songs. You see every change and its quota cost; nothing is written until you press **Write to YouTube**.
@@ -132,7 +132,7 @@ Releases are built by GitHub Actions from a `vX.Y.Z` tag (`.github/workflows/rel
 
 ## Contributing
 
-Bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private: [SECURITY.md](SECURITY.md).
+Bug reports and pull requests are welcome, in English or Spanish: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private: [SECURITY.md](SECURITY.md).
 
 ## License
 
