@@ -110,6 +110,26 @@ func TestDoStopsWaitingWhenCancelled(t *testing.T) {
 	}
 }
 
+// Stopping cannot call back a write already sent: YouTube applies it. Its
+// answer is waited for, so what gets reported is what happened.
+func TestDoWaitsForAWriteAlreadySent(t *testing.T) {
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
+		ctx, cancel := context.WithCancel(t.Context())
+		srv, calls := script(t, func(w http.ResponseWriter, _ *http.Request) {
+			cancel()
+			time.Sleep(50 * time.Millisecond)
+			w.WriteHeader(http.StatusOK)
+		})
+		req, _ := http.NewRequestWithContext(ctx, method, srv.URL, nil)
+		if a, tries, err := Do(srv.Client(), req, isBusy); err != nil || !a.OK() || tries != 1 {
+			t.Errorf("%s stopped on its way: status=%d tries=%d err=%v, want its answer", method, a.Status, tries, err)
+		}
+		if _, tries, err := Do(srv.Client(), req, isBusy); !errors.Is(err, context.Canceled) || tries != 0 || calls.Load() != 1 {
+			t.Errorf("%s after the stop: tries=%d calls=%d err=%v, want nothing sent", method, tries, calls.Load(), err)
+		}
+	}
+}
+
 func TestDoRefusesHugeAnswers(t *testing.T) {
 	srv, calls := script(t, func(w http.ResponseWriter, _ *http.Request) { w.Write(make([]byte, maxBody+1)) })
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL, nil)

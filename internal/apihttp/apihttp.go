@@ -3,6 +3,7 @@
 package apihttp
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -47,6 +48,9 @@ func (a Answer) OK() bool { return a.Status >= 200 && a.Status <= 299 }
 func Do(hc *http.Client, req *http.Request, refused func(Answer) bool) (a Answer, tries int, err error) {
 	repeatable := req.Method != http.MethodPost
 	for {
+		if err := req.Context().Err(); err != nil {
+			return a, tries, err
+		}
 		tries++
 		a, err = send(hc, req)
 		var temporary bool
@@ -67,8 +71,14 @@ func Do(hc *http.Client, req *http.Request, refused func(Answer) bool) (a Answer
 	}
 }
 
+// send makes one try. Stopping cannot call back a write already sent: the
+// API applies it, so its answer is waited for, up to the client's timeout.
 func send(hc *http.Client, req *http.Request) (Answer, error) {
-	req = req.Clone(req.Context())
+	ctx := req.Context()
+	if req.Method != http.MethodGet {
+		ctx = context.WithoutCancel(ctx)
+	}
+	req = req.Clone(ctx)
 	if req.GetBody != nil {
 		body, err := req.GetBody()
 		if err != nil {

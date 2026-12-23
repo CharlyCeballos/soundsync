@@ -246,6 +246,30 @@ func TestCancelledRunIsNotASiblingQuota(t *testing.T) {
 	}
 }
 
+// The video on its way when the user stops reaches YouTube all the same: it
+// must count as added, or the report denies a change that was made.
+func TestStopCountsTheVideoOnItsWay(t *testing.T) {
+	ch := fakeapi.NewChannel()
+	w := newWorld(t, ch)
+	ctx, stop := context.WithCancel(t.Context())
+	jobs := w.plan(t, ctx, Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)
+	slow := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/playlistItems" {
+			stop()
+			time.Sleep(50 * time.Millisecond)
+		}
+		ch.ServeHTTP(rw, r)
+	}))
+	t.Cleanup(slow.Close)
+	w.yt.Client.WithBaseURL(slow.URL)
+
+	Write(ctx, w.yt, jobs, youtube.PrivacyPrivate, nil)
+	j := jobs[0]
+	if onYouTube := len(ch.Videos(j.Target.ID)); j.Added != 1 || onYouTube != 1 || !errors.Is(j.Err, context.Canceled) {
+		t.Errorf("reported %d added, YouTube has %d, err = %v; want 1, 1 and a stop", j.Added, onYouTube, j.Err)
+	}
+}
+
 func TestMaxItemsCapsTheTracks(t *testing.T) {
 	w := newWorld(t, fakeapi.NewChannel())
 	jobs := w.plan(t, t.Context(), Options{MaxItems: 1}, NewBudget(100, 0), nil, fakeapi.CoversID)
