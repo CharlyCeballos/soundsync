@@ -75,7 +75,8 @@ function Frame({ flow }: { flow: Flow }) {
         </div>
       ) : <div />}
 
-      <main ref={main}>
+      {/* A new step is a new <main>: it starts at its top and fades in. */}
+      <main key={`${flow.gate}-${flow.step}`} ref={main}>
         <Body flow={flow} />
       </main>
 
@@ -125,7 +126,7 @@ function Stepper({ flow }: { flow: Flow }) {
           // only happens through each step's own action.
           const canGoBack = done && flow.busy === null && flow.step !== 3;
           return (
-            <li key={step}>
+            <li key={step} className={done || current ? "reached" : undefined}>
               {canGoBack ? (
                 <button type="button" className="step done" onClick={() => flow.goTo(step)} aria-label={t("stepBack", { label })}>
                   {content}

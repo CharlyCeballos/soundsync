@@ -154,12 +154,15 @@ export const en = {
   privacyShort_public: "public",
   findSongs: "Find the songs on YouTube",
   findSongsNote:
-    "Each song that isn't on YouTube yet uses one search, and YouTube allows about 100 a day. Songs copied before use none.",
+    "Each song that isn't on YouTube yet uses one search, and YouTube allows about 100 a day. Most songs copied before use none.",
   answerFirst: "Answer the question above to continue.",
   searching: "Looking for the songs on YouTube…",
   searchDone: "Search finished: review the changes below.",
   progressSongs: "{done} of {total} songs",
+  progressVideos: "{done} of {total} videos",
   stop: "Stop",
+  stopSearchNote: "If you stop the search, nothing is written on YouTube.",
+  stopWriteNote: "If you stop the copy, what was written stays and you can finish later.",
   stoppedNothingWritten: "Stopped. Nothing was written on YouTube.",
 
   changesTitle: "What will change on {channel}",
@@ -189,6 +192,10 @@ export const en = {
   waitingNote: {
     one: "{count} song waits for the next search: today's searches ran out.",
     other: "{count} songs wait for the next search: today's searches ran out.",
+  },
+  waitingStoppedNote: {
+    one: "{count} song waits for the next search.",
+    other: "{count} songs wait for the next search.",
   },
   leftOutNote: {
     one: "{count} song doesn't fit: a YouTube playlist holds at most 5,000 videos.",
@@ -225,6 +232,9 @@ export const en = {
 
   writingTitle: "Writing to YouTube…",
   doneTitle: "Your playlists are on YouTube",
+  doneSummary: "{changes} on the channel {channel}.",
+  doneAdded: { one: "{count} video added", other: "{count} videos added" },
+  doneRemoved: { one: "{count} video removed", other: "{count} videos removed" },
   doneStoppedTitle: "The copy stopped",
   doneStoppedNote: "What was written stays. Copy again later to finish: Soundsync only adds what is missing.",
   inSync: "Up to date",
@@ -241,6 +251,7 @@ export const en = {
     "Its other videos were kept. Later copies remove the ones no Spotify song matches, after showing you.",
   openInMusic: "Open in YouTube Music",
   quotaUsed: "This session used {units} of {perDay} quota units and {searches} of {searchesPerDay} searches.",
+  showVideos: { one: "See {count} video", other: "See the {count} videos" },
   reportTitle: "Report",
   reportBody: "One row per song with what happened to it. Download it now: Soundsync doesn't keep a copy.",
   reportCSV: "Download as CSV (spreadsheet)",

@@ -19,10 +19,11 @@ export function isCancel(err: unknown): boolean {
 }
 
 /** messageOf is the text to show for a failed call: the backend already
- * translated it and may add a hint on the following lines. */
+ * translated it and may add a hint on the following lines. Go errors start
+ * in lowercase; on screen they are sentences. */
 export function messageOf(err: unknown): string {
-  if (err instanceof Error) return err.message;
-  return String(err);
+  const text = err instanceof Error ? err.message : String(err);
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
 }
 
 export type LoginURL = { provider: "spotify" | "youtube"; url: string };

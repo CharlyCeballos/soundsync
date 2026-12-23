@@ -13,7 +13,7 @@ export function Privacy({ flow }: { flow: Flow }) {
   const links = flow.status!.links;
   return (
     <div className="page">
-      <div className="panel panel-pad stack-lg" style={{ maxWidth: 680, margin: "0 auto" }}>
+      <div className="panel panel-pad stack-lg consent">
         <h1>{t("privacyTitle")}</h1>
         <div className="stack">
           <p>{t("privacyWhat")}</p>
@@ -22,7 +22,7 @@ export function Privacy({ flow }: { flow: Flow }) {
         </div>
         <section aria-labelledby="read" className="stack">
           <h3 id="read">{t("privacyRead")}</h3>
-          <ul className="stack" style={{ gap: 6 }}>
+          <ul className="stack-tight">
             {[
               [links.terms, t("footerTerms")],
               [links.policy, t("footerPrivacy")],

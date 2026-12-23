@@ -76,6 +76,8 @@ test.describe("failures that are not the quota (todo R.24)", () => {
       await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
       await expect(page.getByText("A search kept failing on YouTube's side")).toBeVisible();
       await expect(page.getByText("backendError")).toHaveCount(0); // no raw API text
+      await expect(page.getByText("1 song waits for the next search.")).toBeVisible();
+      await expect(page.getByText("searches ran out")).toHaveCount(0); // they did not
       await page.getByRole("button", { name: "Write to YouTube" }).click();
       await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
       const { counts } = await app.state();
@@ -138,7 +140,7 @@ test.describe("daily quota", () => {
     await page.getByRole("button", { name: "Buscar las canciones en YouTube" }).click();
     await page.getByRole("button", { name: "Escribir en YouTube" }).click();
     await expect(page.getByRole("heading", { name: "La copia se detuvo" })).toBeVisible();
-    await expect(page.getByText("Se agotó la quota diaria de YouTube").first()).toBeVisible();
+    await expect(page.getByText("Se agotó la quota diaria de YouTube")).toHaveCount(1); // said once, not per playlist
     await expect(page.getByText("Detenida")).toBeVisible();
   });
 });

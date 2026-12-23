@@ -42,6 +42,7 @@ test("copies two playlists, keeping each brand in its own view", async ({ page, 
 
   await page.getByRole("button", { name: "Write to YouTube" }).click();
   await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+  await expect(page.getByText("4 videos added on the channel Carlos Ceballos.")).toBeVisible();
   await expect(page.getByText("Up to date")).toHaveCount(2);
   expect((await app.state()).counts.ItemInserts).toBe(4);
 

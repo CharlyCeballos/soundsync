@@ -15,6 +15,7 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/consent"
+	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/report"
@@ -540,6 +541,7 @@ func TestExplainYouTubeRefusals(t *testing.T) {
 	for err, want := range map[error]string{
 		&youtube.APIError{Status: 400, Reason: "invalidPlaylistSnippet"}: "names take 1 to 150 characters",
 		&youtube.APIError{Status: 503, Reason: "backendError"}:           "(error 503)",
+		copier.ErrSiblingQuota: "Another playlist reached YouTube's daily quota",
 	} {
 		if got := explain(fmt.Errorf("%q: %w", "Covers", err)); !strings.Contains(got, want) {
 			t.Errorf("explain(%v) = %q, want %q in it", err, got, want)

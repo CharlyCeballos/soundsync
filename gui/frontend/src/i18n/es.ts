@@ -154,12 +154,15 @@ export const es: Messages = {
   privacyShort_public: "pública",
   findSongs: "Buscar las canciones en YouTube",
   findSongsNote:
-    "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. Las que ya se copiaron no usan ninguna.",
+    "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. La mayoría de las ya copiadas no usa ninguna.",
   answerFirst: "Responde la pregunta de arriba para continuar.",
   searching: "Buscando las canciones en YouTube…",
   searchDone: "Búsqueda terminada: revisa los cambios abajo.",
   progressSongs: "{done} de {total} canciones",
+  progressVideos: "{done} de {total} videos",
   stop: "Detener",
+  stopSearchNote: "Si detienes la búsqueda, no se escribe nada en YouTube.",
+  stopWriteNote: "Si detienes la copia, lo ya escrito se queda y puedes terminar después.",
   stoppedNothingWritten: "Detenido. No se escribió nada en YouTube.",
 
   changesTitle: "Lo que cambiará en {channel}",
@@ -189,6 +192,10 @@ export const es: Messages = {
   waitingNote: {
     one: "{count} canción espera la próxima búsqueda: se acabaron las de hoy.",
     other: "{count} canciones esperan la próxima búsqueda: se acabaron las de hoy.",
+  },
+  waitingStoppedNote: {
+    one: "{count} canción espera la próxima búsqueda.",
+    other: "{count} canciones esperan la próxima búsqueda.",
   },
   leftOutNote: {
     one: "{count} canción no cabe: una playlist de YouTube admite como máximo 5,000 videos.",
@@ -225,6 +232,9 @@ export const es: Messages = {
 
   writingTitle: "Escribiendo en YouTube…",
   doneTitle: "Tus playlists ya están en YouTube",
+  doneSummary: "{changes} en el canal {channel}.",
+  doneAdded: { one: "{count} video agregado", other: "{count} videos agregados" },
+  doneRemoved: { one: "{count} video quitado", other: "{count} videos quitados" },
   doneStoppedTitle: "La copia se detuvo",
   doneStoppedNote: "Lo escrito se queda. Vuelve a copiar más tarde para terminar: Soundsync solo agrega lo que falta.",
   inSync: "Al día",
@@ -241,6 +251,7 @@ export const es: Messages = {
     "Sus otros videos se quedaron. Las próximas copias quitan los que no correspondan a ninguna canción de Spotify, después de mostrártelo.",
   openInMusic: "Abrir en YouTube Music",
   quotaUsed: "En esta sesión se usaron {units} de {perDay} unidades de quota y {searches} de {searchesPerDay} búsquedas.",
+  showVideos: { one: "Ver {count} video", other: "Ver los {count} videos" },
   reportTitle: "Reporte",
   reportBody: "Una fila por canción con lo que pasó con ella. Descárgalo ahora: Soundsync no guarda una copia.",
   reportCSV: "Descargar en CSV (hoja de cálculo)",

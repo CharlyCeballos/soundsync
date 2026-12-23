@@ -262,6 +262,7 @@ quieras en https://myaccount.google.com/permissions.
 	"Data from Spotify.":                    "Datos de Spotify.",
 	"Data from YouTube.":                    "Datos de YouTube.",
 	"Data from Spotify. Data from YouTube.": "Datos de Spotify. Datos de YouTube.",
+	"Another playlist reached YouTube's daily quota, so this one stopped too.":                                                                        "Otra playlist alcanzó la quota diaria de YouTube y esta también se detuvo.",
 	"stopped because another playlist reached the daily YouTube quota":                                                                                "detenido porque otra playlist alcanzó la quota diaria de YouTube",
 	"%w\nhint: the daily YouTube quota is used up; it resets at midnight Pacific time. Run the same command again then: it only adds what is missing": "%w\nsugerencia: la quota diaria de YouTube se acabó; se reinicia a medianoche, hora del Pacífico. Corre el mismo comando entonces: solo agrega lo que falte",
 
