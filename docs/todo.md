@@ -5,15 +5,14 @@
 Estado: `todo` | `doing` | `done` | `blocked`  
 Última actualización: 2026-12-23.
 
-Las cuatro fases están cerradas y `v0.2.0` está publicado (2026-12-16). Lo cerrado va resumido: qué se decidió y por qué. El detalle de cada prueba y medición está en el historial: `git show 5855049:docs/todo.md`.
+Las cuatro fases están cerradas y `v0.3.0` está publicado (2026-12-23). Lo cerrado va resumido: qué se decidió y por qué. El detalle de cada prueba y medición está en el historial: `git show 5855049:docs/todo.md`.
 
 ## Pendiente
 
-No queda trabajo de código. Lo que sigue es del autor o de su máquina de Windows.
+No queda trabajo de código. Lo que sigue es de la máquina de Windows del autor.
 
 | ID | Item | Estado | Qué falta |
 |---|---|---|---|
-| D.5 | Release `v0.3.0` | todo | Lo que hay en `main` desde `v0.2.0`: credenciales desde la app, quota del día y correcciones. Seguir "Cómo se publica un release". La copia real de su paso 4 es también la primera prueba real de las páginas de 100 canciones (R.30) |
 | R.39 | Artefactos viejos en la máquina de Windows | todo | Ignorados por git: `gui/bin/soundsync-gui.exe` del 2026-11-02 (engaña si se abre para probar), `gui/bin/unused.icns`, `.playwright-mcp/` y `gui/frontend/e2e/test-results`. Desde R.24 también `gui/frontend/e2e/node_modules`, el enlace al kit |
 | I.3 | WSL Debian sin DNS | blocked | `/etc/resolv.conf` apunta a un archivo que no existe (red `mirrored`). Ahí no corren `-race`, el `.deb` ni el `.msi`; en CI sí |
 
@@ -22,7 +21,7 @@ Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 ### Riesgos abiertos
 
 - **Smart App Control:** en un Windows 11 instalado de cero que lo tenga encendido, un exe o `.msi` sin firma probablemente se bloquea sin opción de abrirlo. No se puede probar aquí (está apagado).
-- **Spotify, 2027-01-07:** entran en vigor los Developer Terms y la Policy nuevos. `v0.2.0` ya lleva los textos; `v0.1.0` no, pero avisa de la actualización.
+- **Spotify, 2027-01-07:** entran en vigor los Developer Terms y la Policy nuevos. Los textos van desde `v0.2.0`; `v0.1.0` no los tiene, pero avisa de la actualización.
 - **Wails v3** es estable desde el 2026-10-26 y va fijo en 3.1.0: leer las notas antes de subirlo.
 - **Linux:** probado en Debian 13 y Ubuntu 24.04. Ubuntu 22.04 no trae `libwebkitgtk-6.0`; otras distribuciones, sin probar.
 - **Límites de YouTube sin verificar en real** (R.19): si rechaza `<` o `>` en el nombre de una playlist, y si cuenta caracteres, bytes o unidades UTF-16.
@@ -143,6 +142,7 @@ Diseño y desviaciones: `docs/specs/2026-11-02-phase4-gui-design.md`.
 | T.16 | Real: `.msi` de `v0.2.0` en Windows | done | 2026-12-16, por el autor, antes de publicar |
 | T.17 | Real: configuración desde la app (P.3) y pulido, en Windows | done | 2026-12-23, por el autor: todo bien. La configuración ya se había probado en Ubuntu 24.04 (2026-12-21) |
 | T.18 | Real: GUI después del pulido (Ubuntu 24.04) | done | 2026-12-23, ventana leída por AT-SPI con los nombres tapados (S.5). Una playlist nueva privada de 28 canciones, detenida en el video 10 y retomada: 27 videos, sin repetidos, y la tercera pasada al día. "Acoustics": 1 video cambiado (R.20). "Covers": la corrección del autor se queda. Detener una búsqueda, desconectar y cerrar, bien. 1,665 unidades y 57 búsquedas; 20 fueron de 69 canciones ya copiadas (I.15). Encontró I.20 |
+| T.19 | Real: borrador de `v0.3.0` en Windows | done | 2026-12-23, por el autor, antes de publicar: el `.msi`, una copia real y Ctrl+C en una confirmación de `shell`. Todo bien. En esa copia Spotify aceptó las páginas de 100 canciones (R.30) |
 
 ### Prueba en Ubuntu (2026-11-14)
 
@@ -221,6 +221,7 @@ Correo de Spotify del 2026-12-10: Development Mode pasa a llamarse Personal tier
 | D.2 | Release `v0.1.0` (CLI) | done | 2026-11-02 |
 | D.3 | Release `v0.2.0` (GUI y CLI) | done | 2026-12-16, con attestation. El primer intento falló antes de crear nada; de ahí el ensayo `v0.0.0` en los PR que cambian `release.yml` |
 | D.4 | Política de privacidad con URL pública | done | `PRIVACY.md` |
+| D.5 | Release `v0.3.0` (configuración desde la app y quota del día) | done | 2026-12-23, publicado por el autor después de probar el borrador (T.19). Comprobado sin iniciar sesión: es el más reciente, los cinco archivos se descargan, las sumas coinciden y `v0.2.0` avisa de la actualización |
 
 ### Pruebas integrales (2026-12-21)
 
@@ -255,6 +256,7 @@ Siete rondas: gates, E2E de la GUI, la CLI como caja negra y la ventana real de 
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-23 | **`v0.3.0` publicado** (D.5), tras probarlo el autor en Windows (T.19): configuración desde la app, quota del día siempre a la vista y correcciones. |
 | 2026-12-23 | Cierre de pendientes: Ctrl+C en `shell` (I.19), páginas de 100 canciones (R.30), E2E sin el kit y en CI (R.24), que encontraron I.23, *Private vulnerability reporting* (R.26) y la prueba del autor en Windows (T.17). Cerrados por decisión del autor: R.35, R.36, P.7 y T.7. |
 | 2026-12-23 | Pulido general. **GUI:** transiciones entre pasos, filas que responden al cursor, barra de acción única y pantalla final con el resultado al frente; un error de quota se dice una vez y no por playlist. **Código:** `Review.tsx`, `runShell` y `runYouTubeCreate` divididos, sin cambio de comportamiento. **Regla:** R.20. **Pruebas:** tres E2E leían el estado sin esperar la llamada al backend y fallaban con la máquina ocupada; ahora esperan. **Cuentas reales:** T.18, que encontró I.20. **Quota:** la cuenta es del día, la recuerdan la app y la CLI (I.21) y la app la tiene siempre a la vista (I.22). **Documentos:** este archivo resumido y los README con la regla nueva. |
 | 2026-12-21 | Siete rondas de prueba integral (I.1–I.18), la última con cuentas reales. Credenciales desde la app (P.3) y su validación (P.4), `govulncheck` (R.12), Dependabot (R.13), videos repetidos (R.21), lint y pruebas del frontend (R.23), `useFlow` dividido (R.28) y archivos del repo público (R.26). `PRIVACY.md` y `TERMS.md` suben a `2026-12-21`. |
