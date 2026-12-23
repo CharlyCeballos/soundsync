@@ -146,7 +146,7 @@ test.describe("before consent", () => {
 
     // A link opens in the system browser, never inside the window.
     await page.getByRole("main").getByRole("link", { name: "YouTube Terms of Service", exact: true }).click();
-    expect((await app.state()).opened).toContain("https://www.youtube.com/t/terms");
+    await expect.poll(async () => (await app.state()).opened).toContain("https://www.youtube.com/t/terms");
     await expect(page.getByRole("heading", { name: "Before you connect" })).toBeVisible();
 
     await page.getByRole("button", { name: "I agree, continue" }).click();
@@ -198,9 +198,8 @@ test.describe("a login nobody finishes", () => {
     await connect.click();
     await expect(page.getByText("Waiting for you to log in in your browser")).toBeVisible();
     await page.getByRole("link", { name: "Open the login page" }).click();
-    const { opened } = await app.state();
-    expect(opened).toHaveLength(2); // by itself, and by hand
-    expect(opened![1]).toBe(opened![0]);
+    const url = "https://accounts.spotify.com/authorize?client_id=e2e";
+    await expect.poll(async () => (await app.state()).opened).toEqual([url, url]); // by itself, and by hand
 
     await page.getByRole("button", { name: "Copy link" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
@@ -212,7 +211,7 @@ test.describe("a login nobody finishes", () => {
     await connect.click();
     await page.getByRole("button", { name: "Copy link" }).click();
     await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
-    expect(copied).toEqual([opened![0], opened![0]]);
+    expect(copied).toEqual([url, url]);
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(connect).toBeEnabled();
   });
