@@ -10,8 +10,6 @@ import (
 	"os"
 	"os/signal"
 	"strings"
-	"sync"
-	"sync/atomic"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/update"
@@ -36,13 +34,15 @@ func newShellCmd(a *app) *cobra.Command {
 // so logins happen once per service. Google access is revoked by the caller
 // (main) when the shell ends, also when a termination signal cancels ctx.
 func runShell(ctx context.Context, a *app, in io.Reader, out, errOut io.Writer) error {
-	safeOut := &lockedWriter{w: out}
-	fmt.Fprintln(safeOut, i18n.T("Soundsync shell. Each service asks for a browser login on first use;"))
-	fmt.Fprintln(safeOut, i18n.T("tokens stay in memory until you type 'exit'. Type 'help' for commands."))
-	checkForUpdate(a.baseCtx, safeOut, http.DefaultClient, update.LatestURL, version)
+	fmt.Fprintln(out, i18n.T("Soundsync shell. Each service asks for a browser login on first use;"))
+	fmt.Fprintln(out, i18n.T("tokens stay in memory until you type 'exit'. Type 'help' for commands."))
+	checkForUpdate(a.baseCtx, out, http.DefaultClient, update.LatestURL, version)
 
-	var busy atomic.Bool
-	defer remindOnInterrupt(safeOut, &busy)()
+	// Nobody reads this channel. While it is registered, a Ctrl+C that no one
+	// else is waiting for cannot end the process before Google is revoked.
+	unattended := make(chan os.Signal, 1)
+	signal.Notify(unattended, os.Interrupt)
+	defer signal.Stop(unattended)
 
 	// Single-goroutine line reader so cancelling a confirmation with Ctrl+C
 	// never races on bufio.Scanner (todo R.9).
@@ -54,10 +54,9 @@ func runShell(ctx context.Context, a *app, in io.Reader, out, errOut io.Writer) 
 	defer func() { a.readLineCtxFn = prevReadLine; a.inShell = false }()
 
 	for {
-		fmt.Fprint(safeOut, shellPrompt)
-		line, err := lr.next(ctx)
+		line, err := readCommand(ctx, lr, out)
 		if err != nil {
-			fmt.Fprintln(safeOut)
+			fmt.Fprintln(out)
 			if errors.Is(err, io.EOF) || errors.Is(err, context.Canceled) {
 				return nil // Ctrl+Z/Ctrl+D, or a termination signal (main revokes)
 			}
@@ -73,9 +72,7 @@ func runShell(ctx context.Context, a *app, in io.Reader, out, errOut io.Writer) 
 		case args[0] == "shell":
 			fmt.Fprintln(errOut, i18n.T("Error: already in the shell"))
 		default:
-			busy.Store(true)
-			runLine(ctx, a, args, in, safeOut, errOut)
-			busy.Store(false)
+			runLine(ctx, a, args, in, out, errOut)
 		}
 	}
 }
@@ -92,31 +89,20 @@ func runLine(ctx context.Context, a *app, args []string, in io.Reader, out, errO
 	_ = root.ExecuteContext(ctx)
 }
 
-// remindOnInterrupt makes Ctrl+C at the prompt only remind the user how to
-// leave, so the shell does not die without revoking Google access. While a
-// command runs, Ctrl+C cancels that command instead (see command()). The
-// returned function ends the watch.
-func remindOnInterrupt(out io.Writer, busy *atomic.Bool) (stop func()) {
-	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, os.Interrupt)
-	done := make(chan struct{})
-	var watcher sync.WaitGroup
-	watcher.Go(func() {
-		for {
-			select {
-			case <-done:
-				return
-			case <-sigs:
-				if !busy.Load() {
-					fmt.Fprint(out, i18n.T("\n(type 'exit' to quit)\n")+shellPrompt)
-				}
-			}
+// readCommand prompts for the next line. Ctrl+C here only reminds the user how
+// to leave; while a command runs it cancels that command (see command()). Each
+// listens only during its turn, and signal.Stop waits for the delivery to end,
+// so the Ctrl+C that cancelled a command never reaches the prompt (todo I.19).
+func readCommand(ctx context.Context, lr *lineReader, out io.Writer) (string, error) {
+	for {
+		promptCtx, stop := signal.NotifyContext(ctx, os.Interrupt)
+		fmt.Fprint(out, shellPrompt)
+		line, err := lr.next(promptCtx)
+		stop()
+		if !errors.Is(err, context.Canceled) || ctx.Err() != nil {
+			return line, err
 		}
-	})
-	return func() {
-		signal.Stop(sigs)
-		close(done)
-		watcher.Wait()
+		fmt.Fprint(out, i18n.T("\n(type 'exit' to quit)\n"))
 	}
 }
 
