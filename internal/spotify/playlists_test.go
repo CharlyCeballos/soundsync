@@ -98,13 +98,13 @@ func TestPaginationRefusesForeignHost(t *testing.T) {
 
 func TestPlaylistItemsShapes(t *testing.T) {
 	c, _ := fakeAPI(t, map[string]string{
-		"/playlists/p1/items?limit=50": `{"items":[
+		"/playlists/p1/items?limit=100": `{"items":[
 			{"is_local":false,"item":{"type":"track","id":"t1","name":"Oye Mi Amor","uri":"spotify:track:t1","duration_ms":263000,
 				"artists":[{"name":"Maná"}],"album":{"name":"¿Dónde Jugarán Los Niños?"},"external_ids":{"isrc":"XXTST2600002"}}},
 			{"is_local":false,"item":{"type":"episode","id":"e1","name":"Some podcast"}},
 			{"is_local":false,"item":null}
-		],"next":"{{base}}/playlists/p1/items?limit=50&offset=50"}`,
-		"/playlists/p1/items?limit=50&offset=50": `{"items":[
+		],"next":"{{base}}/playlists/p1/items?limit=100&offset=100"}`,
+		"/playlists/p1/items?limit=100&offset=100": `{"items":[
 			{"is_local":true,"item":{"type":"track","id":null,"name":"Demo casera","uri":"spotify:local:::Demo+casera:180",
 				"artists":[{"name":"Charly"}],"album":{"name":""}}},
 			{"is_local":false,"track":{"type":"track","id":"t2","name":"Legacy Shape","artists":[{"name":"A"},{"name":"B"}],"album":{"name":"X"}}}
@@ -148,7 +148,7 @@ func TestPlaylistItemsShapes(t *testing.T) {
 
 func TestPlaylistItemsForbidden(t *testing.T) {
 	c, _ := fakeAPI(t, map[string]string{
-		"/playlists/p3/items?limit=50": `403:{"error":{"status":403,"message":"Forbidden"}}`,
+		"/playlists/p3/items?limit=100": `403:{"error":{"status":403,"message":"Forbidden"}}`,
 	})
 	_, err := c.PlaylistItems(context.Background(), "p3")
 	var apiErr *APIError
