@@ -378,6 +378,20 @@ func TestAdoptKeepsTheUsersRepeats(t *testing.T) {
 	}
 }
 
+// todo R.20: the plan needs the length of a video that only shares the
+// track's title, to tell the user's own pick from another song.
+func TestPlanTellsTheUsersPickByItsLength(t *testing.T) {
+	for length, kept := range map[string]int{"PT3M36S": 1, "PT6M13S": 0} { // Hurt lasts 3:38
+		ch := fakeapi.NewChannel()
+		ch.Seed("PLcov", "hallV", "Hallelujah", "loose", "Hurt (audio)")
+		ch.Lengths["loose"] = length
+		p := newWorld(t, ch).plan(t, t.Context(), Options{}, NewBudget(100, 0), nil, fakeapi.CoversID)[0].Plan
+		if len(p.Replaced) != kept || len(p.ToAdd) != 1-kept || len(p.Extra) != 1-kept {
+			t.Errorf("%s: plan = %+v, want %d kept", length, p, kept)
+		}
+	}
+}
+
 // A video removed by hand between the plan and the write answers 404 on
 // delete: same outcome, so the run goes on and ends in sync.
 func TestWriteTreatsAnItemAlreadyGoneAsRemoved(t *testing.T) {

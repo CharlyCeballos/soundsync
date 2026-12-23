@@ -3,6 +3,7 @@ package copier
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
@@ -35,6 +36,7 @@ type Job struct {
 	Capped   bool            // more than MaxItems tracks: the rest are left out
 
 	Existing []youtube.Item           // the destination's videos (none when it is created)
+	Lengths  map[string]time.Duration // of the Existing videos titled like a track, by video ID
 	Known    map[int]transfer.Matched // tracks matched without a search, by position
 	Matched  []transfer.Matched
 	Plan     transfer.Plan

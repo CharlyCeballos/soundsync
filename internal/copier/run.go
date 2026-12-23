@@ -101,13 +101,11 @@ func (j *Job) lookUp(ctx context.Context, yt *session.YouTube) error {
 			return err
 		}
 		j.Existing = items
-		if ids := transfer.CandidateVideos(j.Tracks, items); len(ids) > 0 {
-			lengths, err := yt.Client.VideoLengths(ctx, ids)
-			if err != nil {
-				return err
-			}
-			j.Known = transfer.PreMatch(j.Tracks, items, lengths)
+		j.Lengths, err = yt.Client.VideoLengths(ctx, transfer.CandidateVideos(j.Tracks, items))
+		if err != nil {
+			return err
 		}
+		j.Known = transfer.PreMatch(j.Tracks, items, j.Lengths)
 	}
 	for _, e := range j.Tracks {
 		if _, ok := j.Known[e.Position]; ok {
@@ -152,7 +150,7 @@ func (j *Job) match(ctx context.Context, yt *session.YouTube, budget *Budget, ob
 	// An adopted playlist keeps its own videos this time: adopting combines
 	// (planV1 §5); later runs remove what is not in Spotify.
 	judgeExtras := j.Complete && err == nil && j.Waiting == 0 && j.Kind != Adopt
-	j.Plan = transfer.BuildPlan(j.Matched, j.Existing, judgeExtras)
+	j.Plan = transfer.BuildPlan(j.Matched, j.Existing, j.Lengths, judgeExtras)
 	if j.Kind == Adopt {
 		j.Plan.Duplicates = nil // and its own repeats too, this time
 	}

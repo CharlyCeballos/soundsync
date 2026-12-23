@@ -233,11 +233,11 @@ func TestYouTubeAddRemovesRepeatedCopies(t *testing.T) {
 // swap stays, the match is not added back, nothing is removed.
 func TestYouTubeAddKeepsManualReplacement(t *testing.T) {
 	yt := fakeapi.NewChannel()
-	yt.Seed("PLcov", "hallV", "Hallelujah", "ninV", "Nine Inch Nails - Hurt (Official Video)")
+	yt.Seed("PLcov", "hallV", "Hallelujah", "liveV", "Johnny Cash - Hurt (Live)")
 	a := newTestApp(t, yt)
 	out, _ := runLines(t, a, "youtube add Covers", "exit")
-	if got := yt.Videos("PLcov"); len(got) != 2 || got[1] != "ninV" {
-		t.Errorf("videos = %v, want the user's ninV kept", got)
+	if got := yt.Videos("PLcov"); len(got) != 2 || got[1] != "liveV" {
+		t.Errorf("videos = %v, want the user's liveV kept", got)
 	}
 	if _, inserts := counts(yt); inserts != 0 || yt.Deletes != 0 {
 		t.Errorf("inserts=%d deletes=%d, want none", inserts, yt.Deletes)

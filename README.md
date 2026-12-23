@@ -95,7 +95,7 @@ Each argument is one playlist; quote names with spaces: `youtube add "The Way to
 
 Messages follow your system language when it is Spanish or English (Spanish otherwise); `--lang es` or `--lang en` picks one, also inside the shell.
 
-**Matching.** Soundsync prefers the artist's `- Topic` channel (album audio), then VEVO, then the first search result. A track whose video is already in the playlist (same title, artist and length) needs no search, so a long playlist keeps advancing day after day. If you replaced a video by hand, Soundsync keeps yours.
+**Matching.** Soundsync prefers the artist's `- Topic` channel (album audio), then VEVO, then the first search result. A track whose video is already in the playlist (same title, artist and length) needs no search, so a long playlist keeps advancing day after day. If you replaced a video by hand, Soundsync keeps yours: it knows it by the song's name in the title, plus one of its artists in the title or channel, or the same length (±5 seconds). A video with neither shows up among the ones to remove, and nothing is removed before you confirm (`-y` confirms in advance).
 
 **YouTube quota.** Your Google Cloud project gets 100 searches and 10,000 units per day; every write (create, add, remove) costs 50 units. That is roughly 100 new tracks a day. When the searches run out, what was found is still written and the rest waits for the next run (`--max-searches` sets a lower budget).
 

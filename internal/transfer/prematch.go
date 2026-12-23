@@ -9,14 +9,14 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
 
-// CandidateVideos lists the IDs of playlist videos that look like one of
-// the tracks by title and artist; only those need a length check.
+// CandidateVideos lists the IDs of playlist videos titled like one of the
+// tracks; PreMatch and BuildPlan only compare the length of those.
 func CandidateVideos(entries []spotify.Entry, items []youtube.Item) []string {
 	var ids []string
 	seen := map[string]bool{}
 	for _, e := range entries {
 		for _, it := range items {
-			if !seen[it.VideoID] && looksLike(e.Track, it) {
+			if !seen[it.VideoID] && sharesTitle(e.Track, it) {
 				seen[it.VideoID] = true
 				ids = append(ids, it.VideoID)
 			}
@@ -50,14 +50,22 @@ func PreMatch(entries []spotify.Entry, items []youtube.Item, lengths map[string]
 	return out
 }
 
-// looksLike: the video title contains the track's core name, and its title
-// or channel contains the first artist (spaces and accents ignored, so
-// "Ariana Grande" matches the channel "ArianaGrandeVevo").
+// looksLike: the video shares the track's title and names its first artist.
 func looksLike(t spotify.Track, it youtube.Item) bool {
+	return len(t.Artists) > 0 && sharesTitle(t, it) && namesArtist(it, t.Artists[0])
+}
+
+// sharesTitle: the video title contains the track's core name, accents
+// ignored.
+func sharesTitle(t spotify.Track, it youtube.Item) bool {
 	core, ok := match.CoreTitle(t.Name)
-	if !ok || len(t.Artists) == 0 || !strings.Contains(match.Fold(it.Title), match.Fold(core)) {
-		return false
-	}
-	artist := match.Squash(t.Artists[0])
+	return ok && strings.Contains(match.Fold(it.Title), match.Fold(core))
+}
+
+// namesArtist: the video's title or channel contains the artist (spaces and
+// accents ignored, so "Ariana Grande" matches the channel
+// "ArianaGrandeVevo").
+func namesArtist(it youtube.Item, artist string) bool {
+	artist = match.Squash(artist)
 	return artist != "" && (strings.Contains(match.Squash(it.Title), artist) || strings.Contains(match.Squash(it.Channel), artist))
 }
