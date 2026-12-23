@@ -271,7 +271,6 @@ quieras en https://myaccount.google.com/permissions.
 	"Create empty YouTube playlists for Spotify playlists (reuses those Soundsync already created)": "Crear playlists vacías en YouTube para playlists de Spotify (reutiliza las que Soundsync ya creó)",
 	"\nPlaylists on channel %q: %d\n\n":                                                             "\nPlaylists en el canal %q: %d\n\n",
 	"  #\tTITLE\tVIDEOS\tPRIVACY\tSOUNDSYNC\tLINK":                                                  "  #\tTÍTULO\tVIDEOS\tPRIVACIDAD\tSOUNDSYNC\tLINK",
-	"\n%s Quota used this session: %d units.\n":                                                     "\n%s Quota usada en esta sesión: %d unidades.\n",
 	"privacy of new playlists: private, unlisted or public":                                         "privacidad de las playlists nuevas: private, unlisted o public",
 	"create without asking for confirmation":                                                        "crear sin pedir confirmación",
 	"\nYouTube channel: %q\n":                                                                       "\nCanal de YouTube: %q\n",

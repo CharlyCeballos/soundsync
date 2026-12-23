@@ -41,33 +41,8 @@ func runShell(ctx context.Context, a *app, in io.Reader, out, errOut io.Writer) 
 	fmt.Fprintln(safeOut, i18n.T("tokens stay in memory until you type 'exit'. Type 'help' for commands."))
 	checkForUpdate(a.baseCtx, safeOut, http.DefaultClient, update.LatestURL, version)
 
-	// Ctrl+C while a command runs cancels that command (see command()).
-	// At the prompt it only reminds the user how to leave, so the shell
-	// does not die without revoking Google access.
 	var busy atomic.Bool
-	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, os.Interrupt)
-	done := make(chan struct{})
-	var sigWG sync.WaitGroup
-	sigWG.Add(1)
-	go func() {
-		defer sigWG.Done()
-		for {
-			select {
-			case <-done:
-				return
-			case <-sigs:
-				if !busy.Load() {
-					fmt.Fprint(safeOut, i18n.T("\n(type 'exit' to quit)\n")+shellPrompt)
-				}
-			}
-		}
-	}()
-	defer func() {
-		signal.Stop(sigs)
-		close(done)
-		sigWG.Wait()
-	}()
+	defer remindOnInterrupt(safeOut, &busy)()
 
 	// Single-goroutine line reader so cancelling a confirmation with Ctrl+C
 	// never races on bufio.Scanner (todo R.9).
@@ -89,31 +64,59 @@ func runShell(ctx context.Context, a *app, in io.Reader, out, errOut io.Writer) 
 			return err
 		}
 		args, err := splitArgs(line)
-		if err != nil {
+		switch {
+		case err != nil:
 			fmt.Fprintf(errOut, i18n.T("Error: %v\n"), err)
-			continue
-		}
-		if len(args) == 0 {
-			continue
-		}
-		switch args[0] {
-		case "exit", "quit":
+		case len(args) == 0:
+		case args[0] == "exit" || args[0] == "quit":
 			return nil
-		case "shell":
+		case args[0] == "shell":
 			fmt.Fprintln(errOut, i18n.T("Error: already in the shell"))
-			continue
+		default:
+			busy.Store(true)
+			runLine(ctx, a, args, in, safeOut, errOut)
+			busy.Store(false)
 		}
+	}
+}
 
-		applyLangFlag(args)
-		root := newRootCmd(a)
-		root.SetArgs(args)
-		root.SetIn(in)
-		root.SetOut(safeOut)
-		root.SetErr(errOut)
-		busy.Store(true)
-		// Errors are already printed by cobra; the shell keeps going.
-		_ = root.ExecuteContext(ctx)
-		busy.Store(false)
+// runLine runs one command typed in the shell. Cobra has already printed any
+// error; the shell keeps going.
+func runLine(ctx context.Context, a *app, args []string, in io.Reader, out, errOut io.Writer) {
+	applyLangFlag(args)
+	root := newRootCmd(a)
+	root.SetArgs(args)
+	root.SetIn(in)
+	root.SetOut(out)
+	root.SetErr(errOut)
+	_ = root.ExecuteContext(ctx)
+}
+
+// remindOnInterrupt makes Ctrl+C at the prompt only remind the user how to
+// leave, so the shell does not die without revoking Google access. While a
+// command runs, Ctrl+C cancels that command instead (see command()). The
+// returned function ends the watch.
+func remindOnInterrupt(out io.Writer, busy *atomic.Bool) (stop func()) {
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt)
+	done := make(chan struct{})
+	var watcher sync.WaitGroup
+	watcher.Go(func() {
+		for {
+			select {
+			case <-done:
+				return
+			case <-sigs:
+				if !busy.Load() {
+					fmt.Fprint(out, i18n.T("\n(type 'exit' to quit)\n")+shellPrompt)
+				}
+			}
+		}
+	})
+	return func() {
+		signal.Stop(sigs)
+		close(done)
+		watcher.Wait()
 	}
 }
 

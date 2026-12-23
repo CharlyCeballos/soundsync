@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
+	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
 
@@ -15,6 +17,10 @@ import (
 
 // youtubeAttribution makes YouTube's role as the source clear (Policies III.F.2).
 func youtubeAttribution() string { return i18n.T("Data from YouTube.") }
+
+func printQuota(out io.Writer, yt *session.YouTube) {
+	fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
+}
 
 func newYouTubeCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
@@ -51,7 +57,8 @@ func runYouTubePlaylists(ctx context.Context, out io.Writer, a *app, _ []string)
 		fmt.Fprintf(tw, i18n.T("  %d\t%s\t%d\t%s\t%s\t%s\n"), i+1, p.Title, p.ItemCount, p.Privacy, source, p.URL())
 	}
 	tw.Flush()
-	fmt.Fprintf(out, i18n.T("\n%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
+	fmt.Fprintln(out)
+	printQuota(out, yt)
 	return nil
 }
 
@@ -102,41 +109,51 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 	if err != nil {
 		return err
 	}
-	var todo []*copier.Destination
-	for i := range dests {
-		d := &dests[i]
-		fmt.Fprintf(out, i18n.T("\nSpotify playlist: %q (%s)\n"), d.Source.Name, d.Source.URL())
-		switch d.Kind {
-		case copier.Existing:
-			p := d.Target
-			fmt.Fprintf(out, i18n.T("Already on YouTube as %q (%s, %d videos).\n  %s\n"), p.Title, p.Privacy, p.ItemCount, p.MusicURL())
-			continue
-		case copier.Adopt:
-			fmt.Fprintf(out, i18n.T("Will use %q (%s, %d videos).\n"), d.Target.Title, d.Target.Privacy, d.Target.ItemCount)
-		default:
-			fmt.Fprintln(out, i18n.T("Will be created."))
-		}
-		todo = append(todo, d)
-	}
-
+	printCreatePlan(out, dests)
+	todo := slices.DeleteFunc(dests, func(d copier.Destination) bool { return d.Kind == copier.Existing })
 	if len(todo) == 0 {
 		fmt.Fprintln(out, i18n.T("\nNothing to create."))
-		fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
+		printQuota(out, yt)
 		return nil
 	}
 
 	fmt.Fprintf(out, i18n.T("\nAbout to change %d playlist(s) on channel %q: %d units (used so far: %d).\n"),
 		len(todo), yt.Channel.Title, youtube.WriteUnits*len(todo), yt.Client.UnitsUsed())
 	for _, d := range todo {
-		fmt.Fprintf(out, i18n.T("  %q: %s\n"), d.Source.Name, destAction(*d, opts.privacy))
+		fmt.Fprintf(out, i18n.T("  %q: %s\n"), d.Source.Name, destAction(d, opts.privacy))
 	}
 	if !opts.yes && !a.confirm(ctx, out, "Go ahead?") {
 		fmt.Fprintln(out, i18n.T("Cancelled. Nothing was changed."))
 		return nil
 	}
 
+	if err := ensurePlaylists(ctx, out, yt, todo, opts.privacy); err != nil {
+		return err
+	}
+	printQuota(out, yt)
+	return nil
+}
+
+// printCreatePlan says what each Spotify playlist already has or will get.
+func printCreatePlan(out io.Writer, dests []copier.Destination) {
+	for _, d := range dests {
+		p := d.Target
+		fmt.Fprintf(out, i18n.T("\nSpotify playlist: %q (%s)\n"), d.Source.Name, d.Source.URL())
+		switch d.Kind {
+		case copier.Existing:
+			fmt.Fprintf(out, i18n.T("Already on YouTube as %q (%s, %d videos).\n  %s\n"), p.Title, p.Privacy, p.ItemCount, p.MusicURL())
+		case copier.Adopt:
+			fmt.Fprintf(out, i18n.T("Will use %q (%s, %d videos).\n"), p.Title, p.Privacy, p.ItemCount)
+		default:
+			fmt.Fprintln(out, i18n.T("Will be created."))
+		}
+	}
+}
+
+// ensurePlaylists creates or marks each playlist, reporting it as it is done.
+func ensurePlaylists(ctx context.Context, out io.Writer, yt *session.YouTube, todo []copier.Destination, privacy string) error {
 	for _, d := range todo {
-		if err := d.Ensure(ctx, yt.Client, opts.privacy); err != nil {
+		if err := d.Ensure(ctx, yt.Client, privacy); err != nil {
 			return copier.ExplainQuota(err)
 		}
 		if d.Kind == copier.Create {
@@ -145,6 +162,5 @@ func runYouTubeCreate(ctx context.Context, out io.Writer, a *app, args []string,
 			fmt.Fprintf(out, i18n.T("\n%q now carries the Soundsync line; Soundsync will keep it in sync.\n  %s\n"), d.Target.Title, d.Target.MusicURL())
 		}
 	}
-	fmt.Fprintf(out, i18n.T("%s Quota used this session: %d units.\n"), youtubeAttribution(), yt.Client.UnitsUsed())
 	return nil
 }
