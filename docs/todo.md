@@ -9,28 +9,18 @@ Las cuatro fases están cerradas y `v0.2.0` está publicado (2026-12-16). Lo cer
 
 ## Pendiente
 
-Todo, salvo I.19, necesita al autor o su equipo.
+No queda trabajo de código. Lo que sigue es del autor o de su máquina de Windows.
 
 | ID | Item | Estado | Qué falta |
 |---|---|---|---|
-| T.17 | Real: configuración desde la app (P.3) | doing | Antes del próximo release. Probada en la ventana de Ubuntu 24.04 (2026-12-21). **Falta:** la ventana de Windows, y pegar a mano los dos valores de Google (mismo componente, cubierto con E2E) |
-| R.24 | E2E en CI | todo | Necesitan el kit `~/.e2e` en GitHub. Los escenarios de falla ya están: mundos `refused` y `searchfail`, más `FailItemsList` en el fake de YouTube |
-| R.30 | Respuestas de Spotify más pesadas de lo necesario | todo | Falta **una llamada real** con `fields` a `/playlists/{id}/items`. Los ejemplos de Spotify todavía dicen `track` y no `item`, y no aclaran si `next` conserva el filtro. Un filtro mal escrito haría ver canciones como no disponibles, y el siguiente plan propondría quitar sus videos. `market` no aporta: con el token de un usuario manda el país de su cuenta. La misma página da 100 como máximo por página; el código usa 50 |
-| R.35 | Pregunta a Spotify sobre la vista de matches | todo | Las vistas separadas evitan mezclar marcas, pero ninguna cláusula lo cubre de forma explícita (`docs/compliance.md`) |
-| R.36 | `PRODUCT.md`: tres líneas *(inferred)* | todo | Confirmar audiencia, voz y accesibilidad |
-| P.7 | Tipo de usuario "Personal" en Google | todo | Para un proyecto nuevo que solo usa su dueño: sin testers ni pantalla de app no verificada, un paso menos en `docs/setup.md`. Falta probarlo con un proyecto nuevo: permiso `youtube.force-ssl`, cliente Desktop y canales de cuenta de marca. El proyecto actual no se puede cambiar |
-| T.7 | Manual: playlist colaborativa de Spotify | todo | Cubierta con fakes (mundo `collab`, GUI y CLI). Falta una real: la cuenta del autor no tiene ninguna |
-| R.39 | Artefactos viejos en la máquina de Windows | todo | Ignorados por git: `gui/bin/soundsync-gui.exe` del 2026-11-02 (engaña si se abre para probar), `gui/bin/unused.icns`, `.playwright-mcp/` y `gui/frontend/e2e/test-results` |
-| I.19 | Aviso de más al cancelar con Ctrl+C en `shell` | todo | Cosmético. Al cancelar una confirmación, a veces también sale "(escribe 'exit' para salir)" (2 de 8 corridas): `remindOnInterrupt` revisa `busy` cuando el comando cancelado ya terminó. Visto el 2026-12-23; es anterior a ese pulido, que no cambiaba comportamiento |
+| D.5 | Release `v0.3.0` | todo | Lo que hay en `main` desde `v0.2.0`: credenciales desde la app, quota del día y correcciones. Seguir "Cómo se publica un release". La copia real de su paso 4 es también la primera prueba real de las páginas de 100 canciones (R.30) |
+| R.39 | Artefactos viejos en la máquina de Windows | todo | Ignorados por git: `gui/bin/soundsync-gui.exe` del 2026-11-02 (engaña si se abre para probar), `gui/bin/unused.icns`, `.playwright-mcp/` y `gui/frontend/e2e/test-results`. Desde R.24 también `gui/frontend/e2e/node_modules`, el enlace al kit |
 | I.3 | WSL Debian sin DNS | blocked | `/etc/resolv.conf` apunta a un archivo que no existe (red `mirrored`). Ahí no corren `-race`, el `.deb` ni el `.msi`; en CI sí |
-
-También del autor, parte de R.26: activar *Private vulnerability reporting* (Settings → Advanced Security). Es el canal que indica `SECURITY.md` y sigue apagado (visto con `gh` el 2026-12-23).
 
 Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 
 ### Riesgos abiertos
 
-- **Pulido del 2026-12-23:** visto con cuentas reales en Ubuntu (T.18) y con servicios falsos en Chrome y Firefox. Falta la ventana de Windows. Sus E2E corrieron con un sustituto del kit `~/.e2e`; falta repetirlos con el real.
 - **Smart App Control:** en un Windows 11 instalado de cero que lo tenga encendido, un exe o `.msi` sin firma probablemente se bloquea sin opción de abrirlo. No se puede probar aquí (está apagado).
 - **Spotify, 2027-01-07:** entran en vigor los Developer Terms y la Policy nuevos. `v0.2.0` ya lleva los textos; `v0.1.0` no, pero avisa de la actualización.
 - **Wails v3** es estable desde el 2026-10-26 y va fijo en 3.1.0: leer las notas antes de subirlo.
@@ -42,7 +32,7 @@ Opcional: probar el `.deb` con cuentas reales en la VM Debian 13.
 ## Para retomar
 
 - **Comandos:** `go run ./cmd/soundsync shell` y, dentro, `spotify playlists`, `youtube add <playlist>...`, `exit`. La lista completa está en el README.
-- **Sin cuentas ni quota:** `go run -tags e2e ./cmd/soundsync shell` y, en `gui/`, `wails3 task build:e2e` usan servicios falsos. `SOUNDSYNC_E2E_SCENARIO` (CLI) o `-scenario` (GUI) eligen el mundo de `fakeapi.World`.
+- **Sin cuentas ni quota:** `go run -tags e2e ./cmd/soundsync shell` y, en `gui/`, `wails3 task build:e2e` usan servicios falsos. `SOUNDSYNC_E2E_SCENARIO` (CLI) o `-scenario` (GUI) eligen el mundo de `fakeapi.World`. Con esa build de la GUI, `pnpm run e2e` en `gui/frontend` corre los E2E; solo piden Chrome instalado.
 - **Playlists reales de prueba:** "Soundsync test" (Spotify y YouTube) se conserva. "Covers" tiene una corrección manual del autor.
 - **Quota:** 100 búsquedas y 10,000 unidades al día; se reinicia a medianoche, hora del Pacífico. Soundsync lleva la cuenta del día en `youtube-quota`, en la carpeta de configuración (I.21), y la app la muestra en todas las pantallas (I.22). Medido en real (T.18): 28 canciones nuevas costaron 28 búsquedas y unas 1,450 unidades; de 69 ya copiadas, 20 usaron una búsqueda.
 - **Ubuntu 24.04 del autor:** Go 1.26.11 en `~/.local/go1.26.11/bin` y `wails3` en `~/go/bin`, los dos fuera del PATH. Node viene de `pnpm env` (no hay `npm`). El perfil AppArmor `/etc/apparmor.d/soundsync-gui-dev` solo cubre `gui/bin/soundsync-gui`; el propio archivo dice cómo quitarlo. `gh` viene del repositorio oficial: el de Ubuntu no trae `gh attestation`.
@@ -141,15 +131,17 @@ Diseño y desviaciones: `docs/specs/2026-11-02-phase4-gui-design.md`.
 | T.4 | Manual: copiar otra vez lo mismo | done | 0 escrituras |
 | T.5 | Manual: una canción nueva en Spotify | done | 1 búsqueda y 1 video |
 | T.6 | Manual: una canción quitada en Spotify | done | Se quita en YouTube tras confirmar |
+| T.7 | Playlist colaborativa de Spotify | done | Con servicios falsos (mundo `collab`, GUI y CLI). Sin prueba real, por decisión del autor (2026-12-23): su cuenta no tiene ninguna |
 | T.8 | Manual: mismo nombre sin marker | done | Con 2.1 |
 | T.9 | Manual: sin búsquedas disponibles | done | Lo demás espera y no se quita nada |
 | T.10 | Real: GUI en Windows | done | 2026-11-02, 11 videos escritos. Encontró la carrera de Desconectar, corregida con E2E |
 | T.11 | Unit e integración de la GUI (Go) | done | `internal/{session,copier,report,update,consent,desktop}` |
-| T.12 | E2E de la GUI | done | `gui/frontend/e2e`: cada prueba levanta su propia build con servicios falsos, en claro, oscuro y ventana mínima. Solo local (R.24). Falla rara conocida (1 de 99): otro proceso toma antes el puerto libre que eligió el fixture |
+| T.12 | E2E de la GUI | done | `gui/frontend/e2e`: cada prueba levanta su propia build con servicios falsos, en claro, oscuro y ventana mínima. En local y en CI (R.24) |
 | T.13 | Empaque real | done | `.msi` en Windows 11 sin administrador; `.deb` en Debian 13 |
 | T.14 | Real: GUI en Ubuntu 24.04 | done | 2026-11-14. Encontró P.1, P.2 y P.4 |
 | T.15 | Real: GUI antes de `v0.2.0` (Ubuntu 24.04) | done | 2026-12-16: consentimiento, logins, copia, reportes y revocación |
 | T.16 | Real: `.msi` de `v0.2.0` en Windows | done | 2026-12-16, por el autor, antes de publicar |
+| T.17 | Real: configuración desde la app (P.3) y pulido, en Windows | done | 2026-12-23, por el autor: todo bien. La configuración ya se había probado en Ubuntu 24.04 (2026-12-21) |
 | T.18 | Real: GUI después del pulido (Ubuntu 24.04) | done | 2026-12-23, ventana leída por AT-SPI con los nombres tapados (S.5). Una playlist nueva privada de 28 canciones, detenida en el video 10 y retomada: 27 videos, sin repetidos, y la tercera pasada al día. "Acoustics": 1 video cambiado (R.20). "Covers": la corrección del autor se queda. Detener una búsqueda, desconectar y cerrar, bien. 1,665 unidades y 57 búsquedas; 20 fueron de 69 canciones ya copiadas (I.15). Encontró I.20 |
 
 ### Prueba en Ubuntu (2026-11-14)
@@ -158,10 +150,11 @@ Diseño y desviaciones: `docs/specs/2026-11-02-phase4-gui-design.md`.
 |---|---|---|---|
 | P.1 | AppArmor en el `.deb` de la GUI | done | Ubuntu 23.10+ bloquea el sandbox de WebKitGTK y la app no abría. El `.deb` instala un perfil que lo permite; se descartó apagar el sandbox |
 | P.2 | Panel de opciones | done | Panel lateral que no bloquea: cuentas, idioma y archivo de configuración. Solo lleva marca la cuenta del servicio que ya está en pantalla. Acento cobalto (`#2955d3` / `#82a8fd`) y `.impeccable/config.json` en el repo, decisiones del autor |
-| P.3 | Credenciales desde la app | done | La primera pantalla escribe el `.env` (0600, reemplazo atómico) con los valores pegados o con el JSON de Google. El secret importado nunca llega a la página. Falta verla en Windows (T.17) |
+| P.3 | Credenciales desde la app | done | La primera pantalla escribe el `.env` (0600, reemplazo atómico) con los valores pegados o con el JSON de Google. El secret importado nunca llega a la página. |
 | P.4 | Validar la forma de las credenciales | done | Bloquea antes de abrir el navegador. El error nombra la variable y lo esperado, nunca el valor |
 | P.5 | Abrir el `.env` y no su carpeta | done | Nautilus oculta los archivos con punto. En Windows se abre con el Bloc de notas |
 | P.6 | Frontend de npm a pnpm | done | `minimumReleaseAge` va en `pnpm-workspace.yaml`: pnpm 12 ya no lo lee del `.npmrc` |
+| P.7 | ~~Tipo de usuario "Personal" en Google~~ | done | Descartado por el autor (2026-12-23): ahorraba un paso de `docs/setup.md`, agregarse como tester, y pedía probarlo con un proyecto nuevo. La guía actual funciona |
 
 ### Revisión general (2026-12-10)
 
@@ -192,15 +185,19 @@ Se leyó todo el código, los workflows, el empaque y los documentos: 39 ítems.
 | R.21 | Videos repetidos en la playlist de YouTube | done | Se queda la primera copia y las demás se quitan tras confirmar. Al adoptar, esa vez no se tocan |
 | R.22 | Reporte a medias si falla el disco | done | Se borra el archivo incompleto, que además bloqueaba reintentar |
 | R.23 | Lint y pruebas del frontend | done | Oxlint y `node --test`, con job propio en CI (elección del autor) |
+| R.24 | E2E en CI | done | 2026-12-23: Playwright directo en vez del kit privado `~/.e2e`, elección del autor; ahora cualquiera puede correrlos. Usan el Chrome instalado, sin descargar un navegador, y en CI tienen su propio job, sin GTK. Un puerto fijo por worker quitó una falla rara (1 de 99): otro proceso podía tomar antes el puerto libre que elegía cada prueba |
 | R.25 | Cobertura baja | done | `session` 97 %, `copier` 92 %, `oauth` 82 %, `i18n` 100 % |
-| R.26 | Presentación del repo público | done | `SECURITY.md`, `CONTRIBUTING.md`, código de conducta, plantillas, descripción y topics |
+| R.26 | Presentación del repo público | done | `SECURITY.md`, `CONTRIBUTING.md`, código de conducta, plantillas, descripción y topics. *Private vulnerability reporting*, el canal que indica `SECURITY.md`, encendido el 2026-12-23 |
 | R.27 | `typecheck` sin bindings generados | done | `wails3 task typecheck` los genera antes |
 | R.28 | `useFlow` hacía demasiado | done | `flowState.ts` (transiciones puras, con pruebas), `flowActions.ts` y `flow.ts` (el hook) |
 | R.29 | Detalles del frontend | done | Barras de progreso con nombre, sin `aria-live` por canción; copiar el enlace maneja el error |
+| R.30 | Respuestas de Spotify más pesadas de lo necesario | done | 2026-12-23: páginas de 100 canciones, el máximo documentado, en vez de 50: la mitad de las llamadas en una playlist larga. `fields`, descartado por el autor: la documentación no dice que `next` conserve el filtro, y uno mal escrito haría ver canciones como no disponibles y propondría quitar sus videos. `market` no aporta: con el token de un usuario manda el país de su cuenta |
 | R.31 | Dependencias atrasadas | done | Las sube Dependabot; Wails sigue fijo |
 | R.32 | `i18n.T("\n")` | done | |
 | R.33 | `docs/setup.md` desactualizado | done | |
 | R.34 | `.env.example` dudaba del secret de Google | done | Es obligatorio. El texto vive también en `internal/config/example.go`; un test exige que coincidan |
+| R.35 | Pregunta a Spotify sobre la vista de matches | done | Riesgo aceptado por el autor, sin preguntar (2026-12-23). Las vistas separadas evitan mezclar marcas, pero ninguna cláusula lo cubre de forma explícita (`docs/compliance.md`) |
+| R.36 | `PRODUCT.md`: tres líneas *(inferred)* | done | Audiencia, voz y accesibilidad, confirmadas por el autor (2026-12-23) |
 | R.37 | `PRIVACY.md`: lo que se lee, incompleto | done | |
 | R.38 | Ícono sin uso | done | |
 
@@ -248,6 +245,7 @@ Siete rondas: gates, E2E de la GUI, la CLI como caja negra y la ventana real de 
 | I.16 | "Audio oficial del artista" en un canal ajeno | done | Si el Topic es de otro intérprete, dice "Audio oficial del álbum" |
 | I.17 | Un `.env` con error de sintaxis mostraba su contenido | done | El error solo nombra el archivo |
 | I.18 | Un E2E que dependía de la velocidad de la máquina | done | Los logins falsos terminan al instante; el mundo `waiting` no termina nunca |
+| I.19 | Aviso de más al cancelar con Ctrl+C en `shell` | done | 2026-12-23: el prompt y el comando escuchan Ctrl+C solo en su turno. Antes, un vigilante aparte revisaba si había un comando corriendo, y a veces miraba cuando el cancelado ya había terminado: 6 de 60 cancelaciones en una terminal real, ahora 0 de 60 |
 | I.20 | Detener no contaba el video que iba en camino | done | 2026-12-23, con cuentas reales: la app dijo 10 agregados y YouTube tenía 11, porque aplica la petición aunque se corte. Ahora se espera la respuesta de una escritura ya enviada (`apihttp.send`, hasta 30 s); vale para agregar, quitar y crear, en GUI y CLI |
 | I.21 | La quota se contaba por sesión y no por día | done | 2026-12-23, a petición del autor: abrir la app otra vez el mismo día decía 0 de 100 búsquedas. Reemplaza a `planV2.md` §5 ("el contador vive en RAM"). `internal/quota` guarda la fecha del Pacífico y dos números, los comparten GUI y CLI, y se reinicia solo aunque la app siga abierta. Solo el login real toca ese archivo; pruebas y builds falsos no. `--max-searches` pasa a ser un límite del día. Un intento cuya conexión se cortó ya no cuenta: sin eso, un corte de red gastaría búsquedas que quizá nunca llegaron. No ve lo que gaste otro programa u otra computadora: ahí Google rechaza la búsqueda y la app lo dice. `PRIVACY.md` y `TERMS.md` suben a `2026-12-23`, así que se piden aceptar otra vez. Ese día, una sesión nueva del autor con cuentas reales siguió la cuenta desde 57 búsquedas hasta 74 |
 | I.22 | El gasto del día no estaba a la vista | done | 2026-12-23, a petición del autor. Una franja sobre el pie, en todas las pantallas: búsquedas y unidades usadas, con su barra, y la hora local del reinicio. El panel de opciones termina donde ella empieza. La página lee `Copy.Quota` cada segundo durante un paso y cada 5 s en reposo, así que nota la CLI y la medianoche; es la única fuente de esas cifras, y se quitaron las copias del plan y del final. Avisa desde el 80 %. Si YouTube rechaza por quota, la cuenta del día pasa al tope, porque su palabra es la última (`countAsSpent`): sin eso la franja contradiría al aviso. La CLI se queda como estaba, por decisión del autor |
@@ -256,6 +254,7 @@ Siete rondas: gates, E2E de la GUI, la CLI como caja negra y la ventana real de 
 
 | Fecha | Qué |
 |---|---|
+| 2026-12-23 | Cierre de pendientes: Ctrl+C en `shell` (I.19), páginas de 100 canciones (R.30), E2E sin el kit y en CI (R.24), *Private vulnerability reporting* (R.26) y la prueba del autor en Windows (T.17). Cerrados por decisión del autor: R.35, R.36, P.7 y T.7. |
 | 2026-12-23 | Pulido general. **GUI:** transiciones entre pasos, filas que responden al cursor, barra de acción única y pantalla final con el resultado al frente; un error de quota se dice una vez y no por playlist. **Código:** `Review.tsx`, `runShell` y `runYouTubeCreate` divididos, sin cambio de comportamiento. **Regla:** R.20. **Pruebas:** tres E2E leían el estado sin esperar la llamada al backend y fallaban con la máquina ocupada; ahora esperan. **Cuentas reales:** T.18, que encontró I.20. **Quota:** la cuenta es del día, la recuerdan la app y la CLI (I.21) y la app la tiene siempre a la vista (I.22). **Documentos:** este archivo resumido y los README con la regla nueva. |
 | 2026-12-21 | Siete rondas de prueba integral (I.1–I.18), la última con cuentas reales. Credenciales desde la app (P.3) y su validación (P.4), `govulncheck` (R.12), Dependabot (R.13), videos repetidos (R.21), lint y pruebas del frontend (R.23), `useFlow` dividido (R.28) y archivos del repo público (R.26). `PRIVACY.md` y `TERMS.md` suben a `2026-12-21`. |
 | 2026-12-16 | **`v0.2.0` publicado**, el primero con la app de escritorio, tras probarlo en Windows y Ubuntu (T.15, T.16). Límites de tiempo, reintentos y attestation (R.15–R.18). `TERMS.md` nuevo (S.4). Términos de YouTube revisados otra vez: sin cambios obligatorios. |
