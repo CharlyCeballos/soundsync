@@ -1,25 +1,22 @@
-import { devices } from "@playwright/test";
-import { defineE2EConfig } from "@gometrix/e2e-kit/config";
+import { defineConfig, devices } from "@playwright/test";
 
-// Options documented in ~/.e2e/kit/config.js. Soundsync has no dev server to
-// share: every test starts its own e2e build of the app (fixtures.ts), so
-// tests never see each other's state.
-const config = defineE2EConfig({
-  dir: import.meta.dirname,
-  port: 34100, // unused: the fixture picks a free port per test
-  // Wails' runtime warns that a browser is not the desktop window: expected here.
-  ignoreErrors: [],
+const desktop = devices["Desktop Chrome"]; // WebView2 is Chromium; WebKitGTK is checked by hand
+
+// There is no server to share: every test starts its own e2e build of the app
+// (fixtures.ts), so they run in parallel and never see each other's state.
+export default defineConfig({
+  testMatch: "*.e2e.ts",
+  outputDir: "test-results", // here, not next to package.json
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  use: {
+    channel: "chrome", // the installed one: nothing to download, and as current as WebView2
+    trace: process.env.CI ? "retain-on-failure" : "off", // recording slows every test by a third
+  },
+  projects: [
+    { name: "desktop-light", use: { ...desktop, viewport: { width: 1180, height: 800 }, colorScheme: "light" } },
+    { name: "desktop-dark", use: { ...desktop, viewport: { width: 1180, height: 800 }, colorScheme: "dark" } },
+    // The window's minimum size (gui/main.go).
+    { name: "min-window", use: { ...desktop, viewport: { width: 900, height: 640 }, colorScheme: "light" } },
+  ],
 });
-
-delete config.webServer;
-
-const fixtureOptions = { ignoreErrors: [] as RegExp[] };
-const chrome = devices["Desktop Chrome"]; // WebView2 is Chromium; WebKitGTK is checked by hand
-config.projects = [
-  { name: "desktop-light", use: { ...chrome, ...fixtureOptions, viewport: { width: 1180, height: 800 }, colorScheme: "light" } },
-  { name: "desktop-dark", use: { ...chrome, ...fixtureOptions, viewport: { width: 1180, height: 800 }, colorScheme: "dark" } },
-  // The window's minimum size (gui/main.go).
-  { name: "min-window", use: { ...chrome, ...fixtureOptions, viewport: { width: 900, height: 640 }, colorScheme: "light" } },
-];
-
-export default config;
