@@ -63,6 +63,26 @@ func (m *Meter) Add(units, searches int64) {
 	m.refresh()
 	m.units += units
 	m.searches += searches
+	m.save()
+}
+
+// AtLeast raises today's count to what Google says is gone.
+func (m *Meter) AtLeast(units, searches int64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.refresh()
+	m.units = max(m.units, units)
+	m.searches = max(m.searches, searches)
+	m.save()
+}
+
+// Resets is when the count starts over: the next midnight Pacific time.
+func (m *Meter) Resets() time.Time {
+	year, month, day := m.now().In(pacific).Date()
+	return time.Date(year, month, day+1, 0, 0, 0, 0, pacific)
+}
+
+func (m *Meter) save() {
 	if m.file != "" {
 		_ = os.WriteFile(m.file, fmt.Appendf(nil, fileFormat, m.day, m.units, m.searches), 0o600)
 	}

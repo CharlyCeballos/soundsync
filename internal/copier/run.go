@@ -390,7 +390,7 @@ func FirstErr(jobs []*Job) error {
 // IsQuota reports whether YouTube refused a call for quota.
 func IsQuota(err error) bool {
 	var apiErr *youtube.APIError
-	return errors.As(err, &apiErr) && (apiErr.Reason == "quotaExceeded" || apiErr.Reason == "dailyLimitExceeded")
+	return errors.As(err, &apiErr) && apiErr.IsQuota()
 }
 
 // IsNotFound reports whether YouTube answered 404.

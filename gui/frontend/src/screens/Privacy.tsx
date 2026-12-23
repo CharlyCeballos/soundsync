@@ -22,7 +22,7 @@ export function Privacy({ flow }: { flow: Flow }) {
         </div>
         <section aria-labelledby="read" className="stack">
           <h3 id="read">{t("privacyRead")}</h3>
-          <ul className="stack-tight">
+          <ul className="consent-links">
             {[
               [links.terms, t("footerTerms")],
               [links.policy, t("footerPrivacy")],

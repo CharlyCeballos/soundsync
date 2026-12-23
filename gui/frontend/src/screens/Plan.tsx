@@ -22,7 +22,7 @@ export function YouTubePlan({ flow, plan }: PlanProps) {
         <ul>
           {playlists.map((p) => <Changes key={p.sourceId} playlist={p} plan={plan} privacy={flow.privacy} />)}
         </ul>
-        {plan.units > 0 && <p className="panel-row small muted num">{t("cost", { units: plan.units, perDay: plan.unitsPerDay, used: plan.unitsUsed })}</p>}
+        {plan.units > 0 && <p className="panel-row small muted num">{t("cost", { units: plan.units })}</p>}
       </section>
 
       {playlists.map((p) => (

@@ -1,6 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
-import { test, expect, english, language, chooseAndReview } from "./fixtures";
+import { test, expect, english, language, chooseAndReview, spentToday } from "./fixtures";
 
 test.describe("same-title playlist (todo 4.4)", () => {
   test.use({ scenario: "samename" });
@@ -133,22 +131,23 @@ test.describe("a large library", () => {
 // The quota is the day's, not the session's: what was spent before the app
 // opened is gone too.
 test("counts the searches spent earlier today", async ({ page, app }) => {
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" }).format(); // 2026-12-23
-  fs.writeFileSync(path.join((await app.state()).dir, "youtube-quota"), `${today} 5000 units 99 searches\n`);
+  await spentToday(app, 5000, 99);
   await english(page);
   await chooseAndReview(page, ["Covers"]);
+  await expect(page.getByText("1 of 100 is left today")).toBeVisible();
   await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
   await expect(page.getByText("Today's searches are used up.")).toBeVisible();
   await expect(page.getByText("1 song waits for the next search.")).toBeVisible();
   await page.getByRole("button", { name: "Write to YouTube" }).click();
-  await expect(page.getByText(/^Used today: 5,\d{3} of 10,000 quota units and 100 of 100 searches\.$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Used today on YouTube" })).toContainText(/100 of 100.*5,\d{3} of 10,000/);
 
   // Nothing left for the song that waited: it is not up to date, and says so.
   await page.getByRole("button", { name: "Copy more playlists" }).click();
   await page.getByRole("checkbox", { name: /Covers/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
   await expect(page.getByText("new songs wait until then")).toBeVisible();
+  await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
   await expect(page.getByText("Nothing to write for now.")).toBeVisible();
   await expect(page.getByText("1 song waits for the next search.")).toBeVisible();
   await expect(page.getByText(/up to date/i)).toHaveCount(0);
@@ -169,5 +168,7 @@ test.describe("daily quota", () => {
     await expect(page.getByRole("heading", { name: "La copia se detuvo" })).toBeVisible();
     await expect(page.getByText("Se agotó la quota diaria de YouTube")).toHaveCount(1); // said once, not per playlist
     await expect(page.getByText("Detenida")).toBeVisible();
+    // Soundsync counted less, but YouTube has the last word (todo I.22).
+    await expect(page.getByRole("region", { name: "Gasto de hoy en YouTube" })).toContainText("10,000 de 10,000");
   });
 });

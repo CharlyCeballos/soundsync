@@ -116,6 +116,12 @@ func (e *APIError) Error() string {
 	return msg
 }
 
+// IsQuota reports whether YouTube refused the call because the day's quota
+// is gone.
+func (e *APIError) IsQuota() bool {
+	return e.Reason == "quotaExceeded" || e.Reason == "dailyLimitExceeded"
+}
+
 // MyChannel returns the authorized user's channel. Costs 1 quota unit.
 func (c *Client) MyChannel(ctx context.Context) (Channel, error) {
 	var body struct {
@@ -173,7 +179,11 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 		return fmt.Errorf("youtube %s %s: %w", method, path, err)
 	}
 	if !answer.OK() {
-		return parseAPIError(answer)
+		apiErr := parseAPIError(answer)
+		if apiErr.IsQuota() {
+			c.countAsSpent(path)
+		}
+		return apiErr
 	}
 	if out == nil { // e.g. DELETE answers 204 with no body
 		return nil
@@ -182,6 +192,16 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 		return fmt.Errorf("decode youtube %s %s: %w", method, path, err)
 	}
 	return nil
+}
+
+// countAsSpent takes YouTube's word that nothing is left today, even if
+// Soundsync counted less: other programs can use the same project.
+func (c *Client) countAsSpent(path string) {
+	if path == searchPath {
+		c.quota.AtLeast(0, SearchCallsPerDay)
+	} else {
+		c.quota.AtLeast(UnitsPerDay, 0)
+	}
 }
 
 // refusedForNow reports an answer that changed nothing and may work a moment

@@ -10,6 +10,14 @@ export const es: Messages = {
   stepBack: "Volver a {label}",
   language: "Idioma",
 
+  quotaTitle: "Gasto de hoy en YouTube",
+  quotaSearches: "Búsquedas",
+  quotaSearchesHint: "Cada canción que aún no está en YouTube usa una búsqueda.",
+  quotaUnits: "Unidades",
+  quotaUnitsHint: "Crear una playlist, o agregar o quitar un video, usa 50 unidades; leer y buscar usa 1.",
+  quotaOf: "{used} de {perDay}",
+  quotaResets: "Reinicio: {time}",
+
   footerPrivacy: "Política de privacidad",
   footerTerms: "Términos de uso",
   footerYouTubeTerms: "Términos de servicio de YouTube",
@@ -153,8 +161,10 @@ export const es: Messages = {
   privacyShort_unlisted: "no listada",
   privacyShort_public: "pública",
   findSongs: "Buscar las canciones en YouTube",
-  findSongsNote:
-    "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. La mayoría de las ya copiadas no usa ninguna.",
+  findSongsNote: {
+    one: "Cada canción que aún no está en YouTube usa una búsqueda y hoy te queda {count} de {perDay}. La mayoría de las ya copiadas no usa ninguna.",
+    other: "Cada canción que aún no está en YouTube usa una búsqueda y hoy te quedan {count} de {perDay}. La mayoría de las ya copiadas no usa ninguna.",
+  },
   noSearchesNote: "Se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico; las canciones nuevas esperan hasta entonces.",
   answerFirst: "Responde la pregunta de arriba para continuar.",
   searching: "Buscando las canciones en YouTube…",
@@ -172,7 +182,7 @@ export const es: Messages = {
   actionAdd: { one: "Agregar {count} video", other: "Agregar {count} videos" },
   actionRemove: { one: "Quitar {count} video", other: "Quitar {count} videos" },
   upToDate: "Ya está al día",
-  cost: "Usa {units} de las {perDay} unidades de quota que YouTube da al día (hoy llevas {used}).",
+  cost: "Usa {units} de las unidades de quota de hoy.",
   nothingToWrite: "Todo está al día. No hay nada que escribir.",
   nothingYet: "Por ahora no hay nada que escribir.",
   writeToYouTube: "Escribir en YouTube",
@@ -248,7 +258,6 @@ export const es: Messages = {
   adoptedKept:
     "Sus otros videos se quedaron. Las próximas copias quitan los que no correspondan a ninguna canción de Spotify, después de mostrártelo.",
   openInMusic: "Abrir en YouTube Music",
-  quotaUsed: "Hoy llevas {units} de {perDay} unidades de quota y {searches} de {searchesPerDay} búsquedas.",
   showVideos: { one: "Ver {count} video", other: "Ver los {count} videos" },
   reportTitle: "Reporte",
   reportBody: "Una fila por canción con lo que pasó con ella. Descárgalo ahora: Soundsync no guarda una copia.",

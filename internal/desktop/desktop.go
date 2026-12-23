@@ -16,6 +16,7 @@ import (
 
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/copier"
+	"github.com/CharlyCeballos/soundsync/internal/quota"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/update"
 )
@@ -106,7 +107,7 @@ func New(host Host, opts Options) *App {
 		opts.Now = time.Now
 	}
 	base, cancel := context.WithCancel(context.Background())
-	st := &state{host: host, opts: opts, base: base, cancelBase: cancel}
+	st := &state{host: host, opts: opts, base: base, cancelBase: cancel, quota: quota.NewMeter(opts.ConfigDir)}
 	return &App{Settings: &Settings{st}, Accounts: &Accounts{st}, Copy: &Copy{st}, st: st}
 }
 
@@ -166,6 +167,7 @@ type state struct {
 
 	base       context.Context // the app's lifetime; OAuth clients are built with it
 	cancelBase context.CancelFunc
+	quota      *quota.Meter // every YouTube session of the app counts here
 
 	mu             sync.Mutex
 	busy           string

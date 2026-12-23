@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { test, expect, english, language } from "./fixtures";
+import { test, expect, english, language, spentToday } from "./fixtures";
 
 const spotifyID = "0123456789abcdef0123456789abcdef";
 const googleID = "123-abc.apps.googleusercontent.com";
@@ -136,6 +136,9 @@ test.describe("before consent", () => {
   test.use({ scenario: "nopolicy" });
 
   test("explains the data use and waits for an explicit yes", async ({ page, app }) => {
+    // The longest language, and still nothing to scroll in the smallest window.
+    await language(page, "Español");
+    await expect(page.getByRole("button", { name: "Acepto, continuar" })).toBeInViewport({ ratio: 1 });
     await english(page);
     await expect(page.getByRole("heading", { name: "Before you connect" })).toBeVisible();
     for (const name of ["Terms of use", "Privacy policy", "YouTube Terms of Service", "Google Privacy Policy"]) {
@@ -151,6 +154,53 @@ test.describe("before consent", () => {
 
     await page.getByRole("button", { name: "I agree, continue" }).click();
     await expect(page.getByRole("heading", { name: "Connect your Spotify account" })).toBeVisible();
+  });
+});
+
+// I.22: today's searches and units stay in view from the first screen to the
+// last, also under the open options panel, and follow whoever spends them.
+test.describe("today's quota", () => {
+  test.use({ scenario: "noconfig" });
+
+  test("is in view on every screen", async ({ page, app }) => {
+    const quota = page.getByRole("region", { name: "Used today on YouTube" });
+    const shows = async (searches: number, units: RegExp, heading: string) => {
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(quota).toBeInViewport({ ratio: 1 });
+      await expect(quota.getByRole("meter", { name: "Searches" })).toHaveAttribute("value", String(searches));
+      await expect(quota).toContainText(`${searches} of 100`);
+      await expect(quota).toContainText(units);
+    };
+    await english(page);
+    await shows(0, /0 of 10,000/, "Set up your Spotify and Google apps");
+    await expect(quota).toContainText(/Resets at \d+:\d{2} [AP]M/);
+    await page.getByLabel("Spotify Client ID").fill(spotifyID);
+    await page.getByLabel("Google Client ID").fill(googleID);
+    await page.getByLabel("Google client secret", { exact: true }).fill(googleSecret);
+    await page.getByRole("button", { name: "Save and continue" }).click();
+    await shows(0, /0 of 10,000/, "Before you connect");
+    await page.getByRole("button", { name: "I agree, continue" }).click();
+
+    await spentToday(app, 1665, 57); // the command line, meanwhile
+    await expect(quota).toContainText("57 of 100", { timeout: 10_000 });
+    await shows(57, /1,665 of 10,000/, "Connect your Spotify account");
+    await page.getByRole("button", { name: "Connect Spotify" }).click();
+    await page.getByRole("checkbox", { name: /Covers/ }).check();
+    await shows(57, /1,665 of 10,000/, "Choose the playlists to copy");
+
+    await page.getByRole("button", { name: "Options" }).click();
+    const panel = (await page.getByRole("complementary", { name: "Options" }).boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual((await quota.boundingBox())!.y);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Continue" }).click();
+    await shows(57, /1,665 of 10,000/, "Connect your YouTube channel");
+    await page.getByRole("button", { name: "Connect YouTube" }).click();
+    await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+    await expect(page.getByRole("button", { name: "Write to YouTube" })).toBeVisible();
+    await shows(59, /1,6\d{2} of 10,000/, "Review what will change on YouTube"); // two songs
+    await page.getByRole("button", { name: "Write to YouTube" }).click();
+    await shows(59, /1,7\d{2} of 10,000/, "Your playlists are on YouTube"); // two videos, 50 units each
   });
 });
 

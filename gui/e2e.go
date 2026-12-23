@@ -19,7 +19,6 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/consent"
 	"github.com/CharlyCeballos/soundsync/internal/desktop"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
-	"github.com/CharlyCeballos/soundsync/internal/quota"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
@@ -104,7 +103,7 @@ func setup() {
 					return nil, err
 				}
 				return &session.YouTube{
-					Client:  youtube.NewClient(ytSrv.Client()).WithBaseURL(ytSrv.URL).WithQuota(quota.NewMeter(dir)),
+					Client:  youtube.NewClient(ytSrv.Client()).WithBaseURL(ytSrv.URL),
 					Channel: youtube.Channel{ID: fakeapi.ChannelID, Title: fakeapi.ChannelTitle},
 					Token:   &oauth2.Token{AccessToken: "a", RefreshToken: "e2e-refresh"},
 				}, nil

@@ -37,6 +37,18 @@ func TestTheDayIsSharedByEverySession(t *testing.T) {
 	want(t, second, 1716, 58)
 }
 
+// Google also counts what other programs spend: its word raises the count,
+// for every session, and never lowers it.
+func TestGooglesWordRaisesTheCount(t *testing.T) {
+	dir, now := t.TempDir(), noon
+	m := meterAt(dir, &now)
+	m.Add(1665, 57)
+	m.AtLeast(0, 100)
+	want(t, m, 1665, 100)
+	m.AtLeast(10000, 0)
+	want(t, meterAt(dir, &now), 10000, 100)
+}
+
 func TestMidnightInCaliforniaStartsOver(t *testing.T) {
 	for _, midnight := range []time.Time{
 		time.Date(2026, 12, 24, 8, 0, 0, 0, time.UTC), // winter time
@@ -46,6 +58,9 @@ func TestMidnightInCaliforniaStartsOver(t *testing.T) {
 		open := meterAt(dir, &now)
 		open.Add(100, 100)
 		want(t, meterAt(dir, &now), 100, 100)
+		if r := open.Resets(); !r.Equal(midnight) {
+			t.Errorf("resets at %v, want %v", r, midnight)
+		}
 
 		now = midnight
 		want(t, open, 0, 0) // no need to close the app

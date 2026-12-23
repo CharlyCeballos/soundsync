@@ -10,6 +10,14 @@ export const en = {
   stepBack: "Go back to {label}",
   language: "Language",
 
+  quotaTitle: "Used today on YouTube",
+  quotaSearches: "Searches",
+  quotaSearchesHint: "Each song that isn't on YouTube yet uses one search.",
+  quotaUnits: "Units",
+  quotaUnitsHint: "Creating a playlist, or adding or removing a video, uses 50 units; reading and searching use 1.",
+  quotaOf: "{used} of {perDay}",
+  quotaResets: "Resets at {time}",
+
   footerPrivacy: "Privacy policy",
   footerTerms: "Terms of use",
   footerYouTubeTerms: "YouTube Terms of Service",
@@ -153,8 +161,10 @@ export const en = {
   privacyShort_unlisted: "unlisted",
   privacyShort_public: "public",
   findSongs: "Find the songs on YouTube",
-  findSongsNote:
-    "Each song that isn't on YouTube yet uses one search, and YouTube allows about 100 a day. Most songs copied before use none.",
+  findSongsNote: {
+    one: "Each song that isn't on YouTube yet uses one search, and {count} of {perDay} is left today. Most songs copied before use none.",
+    other: "Each song that isn't on YouTube yet uses one search, and {count} of {perDay} are left today. Most songs copied before use none.",
+  },
   noSearchesNote: "Today's searches are used up. They come back at midnight Pacific time; new songs wait until then.",
   answerFirst: "Answer the question above to continue.",
   searching: "Looking for the songs on YouTube…",
@@ -172,7 +182,7 @@ export const en = {
   actionAdd: { one: "Add {count} video", other: "Add {count} videos" },
   actionRemove: { one: "Remove {count} video", other: "Remove {count} videos" },
   upToDate: "Already up to date",
-  cost: "Uses {units} of the {perDay} quota units YouTube gives each day ({used} used today).",
+  cost: "Uses {units} of today's quota units.",
   nothingToWrite: "Everything is up to date. There is nothing to write.",
   nothingYet: "Nothing to write for now.",
   writeToYouTube: "Write to YouTube",
@@ -248,7 +258,6 @@ export const en = {
   adoptedKept:
     "Its other videos were kept. Later copies remove the ones no Spotify song matches, after showing you.",
   openInMusic: "Open in YouTube Music",
-  quotaUsed: "Used today: {units} of {perDay} quota units and {searches} of {searchesPerDay} searches.",
   showVideos: { one: "See {count} video", other: "See the {count} videos" },
   reportTitle: "Report",
   reportBody: "One row per song with what happened to it. Download it now: Soundsync doesn't keep a copy.",

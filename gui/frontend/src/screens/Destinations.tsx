@@ -1,11 +1,11 @@
 import type { Flow } from "../flow";
-import { useT } from "../i18n";
+import { useT, type Translate } from "../i18n";
 import { Icon } from "../components/Icon";
 import { ActionBar, Banner, ExternalLink } from "../components/ui";
 import { privacyShortKey, type Models, type Privacy } from "../api";
 
 /** Destinations says where each playlist goes and asks what only the user
- * knows, before any search is spent. */
+ * knows, before any of today's searches is spent. */
 export function Destinations({ flow, dests }: { flow: Flow; dests: Models.DestinationView[] }) {
   const { t } = useT();
   const unanswered = dests.some((d) => d.kind === "choose" && flow.adopt[d.sourceId] === undefined);
@@ -46,7 +46,7 @@ export function Destinations({ flow, dests }: { flow: Flow; dests: Models.Destin
         )}
       </section>
 
-      <ActionBar note={t(unanswered ? "answerFirst" : "findSongsNote")}>
+      <ActionBar note={unanswered ? t("answerFirst") : searchesNote(t, flow.quota)}>
         <button type="button" className="btn btn-primary btn-lg" disabled={unanswered || flow.busy !== null} onClick={() => void flow.findSongs()}>
           <Icon name="search" />
           {t("findSongs")}
@@ -54,6 +54,13 @@ export function Destinations({ flow, dests }: { flow: Flow; dests: Models.Destin
       </ActionBar>
     </div>
   );
+}
+
+/** searchesNote is what the search spends, against what today still has. */
+function searchesNote(t: Translate, quota: Models.QuotaView | null): string | undefined {
+  if (!quota) return undefined;
+  const left = quota.searchesPerDay - quota.searches;
+  return left > 0 ? t("findSongsNote", { count: left, perDay: quota.searchesPerDay }) : t("noSearchesNote");
 }
 
 /** Choice asks which same-title playlist to use (todo 4.4), inline. */

@@ -6,6 +6,7 @@ import type { Key } from "./i18n/en";
 import { AppMark, Icon, Spinner } from "./components/Icon";
 import { ExternalLink } from "./components/ui";
 import { OptionsButton, OptionsPanel } from "./components/Options";
+import { QuotaStrip } from "./components/Quota";
 import { Setup } from "./screens/Setup";
 import { Privacy } from "./screens/Privacy";
 import { Choose } from "./screens/Choose";
@@ -80,6 +81,7 @@ function Frame({ flow }: { flow: Flow }) {
         <Body flow={flow} />
       </main>
 
+      <QuotaStrip quota={flow.quota} />
       <Footer flow={flow} />
       <OptionsPanel flow={flow} />
     </div>

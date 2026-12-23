@@ -131,13 +131,14 @@ func TestAddVideoRetriesOnlyRefusals(t *testing.T) {
 		reason    string
 		status    int
 		wantCalls int
+		wantUnits int64
 	}{
-		{"rateLimitExceeded", http.StatusForbidden, 2},
-		{"alreadyExists", http.StatusConflict, 2},
-		{"conflict", http.StatusConflict, 2},
-		{"videoAlreadyInPlaylist", http.StatusConflict, 1},
-		{"quotaExceeded", http.StatusForbidden, 1},
-		{"backendError", http.StatusServiceUnavailable, 1},
+		{"rateLimitExceeded", http.StatusForbidden, 2, 2 * WriteUnits},
+		{"alreadyExists", http.StatusConflict, 2, 2 * WriteUnits},
+		{"conflict", http.StatusConflict, 2, 2 * WriteUnits},
+		{"videoAlreadyInPlaylist", http.StatusConflict, 1, WriteUnits},
+		{"quotaExceeded", http.StatusForbidden, 1, UnitsPerDay}, // YouTube says the day is over
+		{"backendError", http.StatusServiceUnavailable, 1, WriteUnits},
 	} {
 		t.Run(c.reason, func(t *testing.T) {
 			calls := 0
@@ -152,8 +153,8 @@ func TestAddVideoRetriesOnlyRefusals(t *testing.T) {
 			defer srv.Close()
 			yc := NewClient(srv.Client()).WithBaseURL(srv.URL)
 			err := yc.AddVideo(t.Context(), "PL1", "v1")
-			if calls != c.wantCalls || (err == nil) != (c.wantCalls == 2) || yc.UnitsUsed() != int64(WriteUnits*calls) {
-				t.Errorf("calls=%d units=%d err=%v, want %d calls, all counted", calls, yc.UnitsUsed(), err, c.wantCalls)
+			if calls != c.wantCalls || (err == nil) != (c.wantCalls == 2) || yc.UnitsUsed() != c.wantUnits {
+				t.Errorf("calls=%d units=%d err=%v, want %d calls and %d units", calls, yc.UnitsUsed(), err, c.wantCalls, c.wantUnits)
 			}
 		})
 	}

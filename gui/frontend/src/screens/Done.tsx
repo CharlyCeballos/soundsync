@@ -76,9 +76,7 @@ function Result({ flow, result }: { flow: Flow; result: Models.RunView }) {
 
       <Report flow={flow} />
 
-      <ActionBar note={<span className="num">{t("quotaUsed", { units: result.unitsUsed, perDay: result.unitsPerDay, searches: result.searchesUsed, searchesPerDay: result.searchesPerDay })}</span>}>
-        <CopyMore flow={flow} />
-      </ActionBar>
+      <ActionBar><CopyMore flow={flow} /></ActionBar>
     </div>
   );
 }

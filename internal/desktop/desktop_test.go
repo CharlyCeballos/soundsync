@@ -120,7 +120,7 @@ func newFixture(t *testing.T, ch *fakeapi.YouTube) *fixture {
 		},
 		LoginYouTube: func(ctx, base context.Context, cfg config.Config, ui session.UI) (*session.YouTube, error) {
 			return &session.YouTube{
-				Client:  youtube.NewClient(ytSrv.Client()).WithBaseURL(ytSrv.URL).WithQuota(quota.NewMeter(dir)),
+				Client:  youtube.NewClient(ytSrv.Client()).WithBaseURL(ytSrv.URL),
 				Channel: youtube.Channel{ID: "UC1", Title: "Carlos Ceballos"},
 				Token:   &oauth2.Token{AccessToken: "a", RefreshToken: "r"},
 			}, nil
@@ -250,7 +250,7 @@ func TestFullCopyFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Phase != "planned" || plan.Units != 4*youtube.WriteUnits || plan.Changing != 2 || plan.SearchesUsed != 4 || plan.SearchesLeft != 96 {
+	if plan.Phase != "planned" || plan.Units != 4*youtube.WriteUnits || plan.Changing != 2 {
 		t.Fatalf("plan = %+v", plan)
 	}
 	if way := plan.Playlists[0]; way.Add != 2 || way.Skipped != 1 || len(way.Rows) != 3 || way.Rows[0].Status != report.ToAdd {
@@ -462,8 +462,8 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	plan, err := f.app.Copy.Plan(ctx, PlanRequest{Privacy: youtube.PrivacyPrivate})
-	if err != nil || !plan.Cancelled || plan.SearchesLeft != youtube.SearchCallsPerDay {
-		t.Fatalf("plan = %+v err = %v, want it cancelled with every search left", plan, err)
+	if q := f.app.Copy.Quota(); err != nil || !plan.Cancelled || q.Searches != 0 {
+		t.Fatalf("plan = %+v quota = %+v err = %v, want it cancelled with no search spent", plan, q, err)
 	}
 	if _, err := f.app.Copy.Write(t.Context()); err == nil {
 		t.Error("an incomplete plan must not be written")
@@ -480,11 +480,24 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 }
 
 // Google gives 100 searches a day, however many times the app is opened or
-// the account connected.
+// the account connected. The count is there from the first screen.
 func TestTodaysSearchesOutliveTheSession(t *testing.T) {
 	f := newFixture(t, fakeapi.NewChannel())
-	quota.NewMeter(f.dir).Add(500, 98) // spent earlier today
-	for range 2 {                      // the second session has no searches left
+	wantQuota := func(when string, searches int64, units func(int64) bool) {
+		t.Helper()
+		q := f.app.Copy.Quota()
+		if q.Searches != searches || q.SearchesPerDay != 100 || !units(q.Units) || q.UnitsPerDay != 10000 {
+			t.Errorf("%s: quota = %+v, want %d searches", when, q, searches)
+		}
+	}
+	earlier := quota.NewMeter(f.dir) // another session, or the command line
+	earlier.Add(500, 98)
+	wantQuota("before any login", 98, func(units int64) bool { return units == 500 })
+	if in := time.Until(time.UnixMilli(f.app.Copy.Quota().ResetsAt)); in <= 0 || in > 25*time.Hour {
+		t.Errorf("the count starts over in %v, want it at the next midnight", in)
+	}
+
+	for range 2 { // the second time the searches are gone
 		f.connect(t)
 		if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID, fakeapi.CoversID}); err != nil {
 			t.Fatal(err)
@@ -496,13 +509,14 @@ func TestTodaysSearchesOutliveTheSession(t *testing.T) {
 		if waiting := plan.Playlists[0].Waiting + plan.Playlists[1].Waiting; waiting < 2 || !plan.SearchesExhausted {
 			t.Errorf("plan = %+v, want songs waiting for tomorrow", plan)
 		}
-		if plan.SearchesUsed != 100 || plan.SearchesLeft != 0 || plan.UnitsUsed <= 500 {
-			t.Errorf("plan = %+v, want the whole day's use", plan)
-		}
+		wantQuota("after a search", 100, func(units int64) bool { return units > 500 })
 	}
 	if n := f.ch.Counts().Searches; n != 2 {
 		t.Errorf("searches sent = %d, want the 2 the day had left", n)
 	}
+
+	earlier.Add(10000, 3) // retries can go past the limit
+	wantQuota("past the limit", 100, func(units int64) bool { return units == 10000 })
 }
 
 func init() { apihttp.FirstWait = time.Millisecond }
