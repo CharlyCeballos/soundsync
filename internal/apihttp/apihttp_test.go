@@ -50,23 +50,28 @@ func TestDoRetriesOnlyWhatIsSafe(t *testing.T) {
 		steps      []http.HandlerFunc
 		wantStatus int // 0 = an error
 		wantTries  int
+		wantLost   int // tries whose connection broke
 	}{
-		{"server error then fine", http.MethodGet, []http.HandlerFunc{status(503), ok}, 200, 2},
-		{"gives up after three", http.MethodGet, []http.HandlerFunc{status(500)}, 500, 3},
-		{"broken connection then fine", http.MethodDelete, []http.HandlerFunc{hangUp, ok}, 200, 2},
-		{"refused POST is sent again", http.MethodPost, []http.HandlerFunc{status(429), ok}, 200, 2},
-		{"POST after a server error is not", http.MethodPost, []http.HandlerFunc{status(503), ok}, 503, 1},
-		{"POST after a broken connection is not", http.MethodPost, []http.HandlerFunc{hangUp, ok}, 0, 1},
-		{"client error is final", http.MethodGet, []http.HandlerFunc{status(404), ok}, 404, 1},
-		{"a long Retry-After is not waited for", http.MethodGet, []http.HandlerFunc{retryAfter("3600"), ok}, 429, 1},
+		{"server error then fine", http.MethodGet, []http.HandlerFunc{status(503), ok}, 200, 2, 0},
+		{"gives up after three", http.MethodGet, []http.HandlerFunc{status(500)}, 500, 3, 0},
+		{"broken connection then fine", http.MethodDelete, []http.HandlerFunc{hangUp, ok}, 200, 2, 1},
+		{"no connection at all", http.MethodGet, []http.HandlerFunc{hangUp}, 0, 3, 3},
+		{"refused POST is sent again", http.MethodPost, []http.HandlerFunc{status(429), ok}, 200, 2, 0},
+		{"POST after a server error is not", http.MethodPost, []http.HandlerFunc{status(503), ok}, 503, 1, 0},
+		{"POST after a broken connection is not", http.MethodPost, []http.HandlerFunc{hangUp, ok}, 0, 1, 1},
+		{"client error is final", http.MethodGet, []http.HandlerFunc{status(404), ok}, 404, 1, 0},
+		{"a long Retry-After is not waited for", http.MethodGet, []http.HandlerFunc{retryAfter("3600"), ok}, 429, 1, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			srv, calls := script(t, c.steps...)
 			req, _ := http.NewRequestWithContext(t.Context(), c.method, srv.URL, strings.NewReader("body"))
-			a, tries, err := Do(srv.Client(), req, isBusy)
-			if a.Status != c.wantStatus || (err != nil) != (c.wantStatus == 0) || tries != c.wantTries || int(calls.Load()) != c.wantTries {
-				t.Errorf("status=%d tries=%d calls=%d err=%v, want status %d after %d", a.Status, tries, calls.Load(), err, c.wantStatus, c.wantTries)
+			a, reached, err := Do(srv.Client(), req, isBusy)
+			if a.Status != c.wantStatus || (err != nil) != (c.wantStatus == 0) || int(calls.Load()) != c.wantTries {
+				t.Errorf("status=%d calls=%d err=%v, want status %d after %d", a.Status, calls.Load(), err, c.wantStatus, c.wantTries)
+			}
+			if reached != c.wantTries-c.wantLost {
+				t.Errorf("reached = %d of %d tries, want all but %d", reached, c.wantTries, c.wantLost)
 			}
 		})
 	}
@@ -107,6 +112,39 @@ func TestDoStopsWaitingWhenCancelled(t *testing.T) {
 	_, _, err := Do(srv.Client(), req, isBusy)
 	if !errors.Is(err, context.Canceled) || calls.Load() != 1 || time.Since(start) > 5*time.Second {
 		t.Errorf("err=%v calls=%d after %s, want a prompt context.Canceled", err, calls.Load(), time.Since(start))
+	}
+}
+
+// The API charges a search that was stopped on its way.
+func TestDoCountsAStoppedRead(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	srv, _ := script(t, func(_ http.ResponseWriter, r *http.Request) {
+		cancel()
+		<-r.Context().Done()
+	})
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+	if _, reached, err := Do(srv.Client(), req, isBusy); !errors.Is(err, context.Canceled) || reached != 1 {
+		t.Errorf("reached=%d err=%v, want 1 and context.Canceled", reached, err)
+	}
+}
+
+// Stopping cannot call back a write already sent: YouTube applies it. Its
+// answer is waited for, so what gets reported is what happened.
+func TestDoWaitsForAWriteAlreadySent(t *testing.T) {
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
+		ctx, cancel := context.WithCancel(t.Context())
+		srv, calls := script(t, func(w http.ResponseWriter, _ *http.Request) {
+			cancel()
+			time.Sleep(50 * time.Millisecond)
+			w.WriteHeader(http.StatusOK)
+		})
+		req, _ := http.NewRequestWithContext(ctx, method, srv.URL, nil)
+		if a, reached, err := Do(srv.Client(), req, isBusy); err != nil || !a.OK() || reached != 1 {
+			t.Errorf("%s stopped on its way: status=%d reached=%d err=%v, want its answer", method, a.Status, reached, err)
+		}
+		if _, reached, err := Do(srv.Client(), req, isBusy); !errors.Is(err, context.Canceled) || reached != 0 || calls.Load() != 1 {
+			t.Errorf("%s after the stop: reached=%d calls=%d err=%v, want nothing sent", method, reached, calls.Load(), err)
+		}
 	}
 }
 

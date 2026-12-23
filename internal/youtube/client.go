@@ -10,9 +10,9 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync/atomic"
 
 	"github.com/CharlyCeballos/soundsync/internal/apihttp"
+	"github.com/CharlyCeballos/soundsync/internal/quota"
 )
 
 // DefaultBaseURL is the YouTube Data API v3 root.
@@ -50,24 +50,37 @@ const MaxPlaylistItems = 5000
 // Client calls the YouTube Data API with an already-authorized HTTP client
 // and counts the quota it spends.
 type Client struct {
-	http     *http.Client
-	baseURL  string
-	units    atomic.Int64
-	searches atomic.Int64
+	http    *http.Client
+	baseURL string
+	quota   *quota.Meter
 }
 
-// UnitsUsed is the quota spent by this client so far. Every try counts at
-// full cost, failed ones too: YouTube charges invalid requests at least 1
-// unit, so this errs on the side of overcounting a daily budget.
-func (c *Client) UnitsUsed() int64 { return c.units.Load() }
+// UnitsUsed is the quota spent today. A call that failed counts at full
+// cost: YouTube charges every request it gets. One whose connection broke
+// does not: a count too low only means that YouTube refuses the last calls,
+// one too high would hold back searches that are left.
+func (c *Client) UnitsUsed() int64 {
+	units, _ := c.quota.Today()
+	return units
+}
 
-// SearchesUsed is the number of search.list calls made by this client,
-// retries included, which draw from the separate daily search bucket.
-func (c *Client) SearchesUsed() int64 { return c.searches.Load() }
+// SearchesUsed is the number of search.list calls made today, retries
+// included, which draw from the separate daily search bucket.
+func (c *Client) SearchesUsed() int64 {
+	_, searches := c.quota.Today()
+	return searches
+}
 
-// NewClient wraps hc, which must add the user's bearer token (see oauth.Flow.Client).
+// NewClient wraps hc, which must add the user's bearer token (see
+// oauth.Flow.Client). It counts its own calls only; see WithQuota.
 func NewClient(hc *http.Client) *Client {
-	return &Client{http: hc, baseURL: DefaultBaseURL}
+	return &Client{http: hc, baseURL: DefaultBaseURL, quota: quota.NewMeter("")}
+}
+
+// WithQuota makes the client count on m, which other sessions may share.
+func (c *Client) WithQuota(m *quota.Meter) *Client {
+	c.quota = m
+	return c
 }
 
 // WithBaseURL points the client at another server (tests).
@@ -101,6 +114,12 @@ func (e *APIError) Error() string {
 		msg += ": " + e.Message
 	}
 	return msg
+}
+
+// IsQuota reports whether YouTube refused the call because the day's quota
+// is gone.
+func (e *APIError) IsQuota() bool {
+	return e.Reason == "quotaExceeded" || e.Reason == "dailyLimitExceeded"
 }
 
 // MyChannel returns the authorized user's channel. Costs 1 quota unit.
@@ -150,16 +169,21 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 		req.Header.Set("Content-Type", "application/json")
 	}
 
-	answer, tries, err := apihttp.Do(c.http, req, refusedForNow)
-	c.units.Add(cost * int64(tries))
+	answer, reached, err := apihttp.Do(c.http, req, refusedForNow)
+	searches := 0
 	if path == searchPath {
-		c.searches.Add(int64(tries))
+		searches = reached
 	}
+	c.quota.Add(cost*int64(reached), int64(searches))
 	if err != nil {
 		return fmt.Errorf("youtube %s %s: %w", method, path, err)
 	}
 	if !answer.OK() {
-		return parseAPIError(answer)
+		apiErr := parseAPIError(answer)
+		if apiErr.IsQuota() {
+			c.countAsSpent(path)
+		}
+		return apiErr
 	}
 	if out == nil { // e.g. DELETE answers 204 with no body
 		return nil
@@ -168,6 +192,16 @@ func (c *Client) do(ctx context.Context, method, path string, q url.Values, body
 		return fmt.Errorf("decode youtube %s %s: %w", method, path, err)
 	}
 	return nil
+}
+
+// countAsSpent takes YouTube's word that nothing is left today, even if
+// Soundsync counted less: other programs can use the same project.
+func (c *Client) countAsSpent(path string) {
+	if path == searchPath {
+		c.quota.AtLeast(0, SearchCallsPerDay)
+	} else {
+		c.quota.AtLeast(UnitsPerDay, 0)
+	}
 }
 
 // refusedForNow reports an answer that changed nothing and may work a moment

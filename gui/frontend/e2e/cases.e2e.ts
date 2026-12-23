@@ -1,4 +1,4 @@
-import { test, expect, english, language, chooseAndReview } from "./fixtures";
+import { test, expect, english, language, chooseAndReview, spentToday } from "./fixtures";
 
 test.describe("same-title playlist (todo 4.4)", () => {
   test.use({ scenario: "samename" });
@@ -76,6 +76,8 @@ test.describe("failures that are not the quota (todo R.24)", () => {
       await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
       await expect(page.getByText("A search kept failing on YouTube's side")).toBeVisible();
       await expect(page.getByText("backendError")).toHaveCount(0); // no raw API text
+      await expect(page.getByText("1 song waits for the next search.")).toBeVisible();
+      await expect(page.getByText("Today's searches are used up")).toHaveCount(0); // they are not
       await page.getByRole("button", { name: "Write to YouTube" }).click();
       await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
       const { counts } = await app.state();
@@ -126,6 +128,32 @@ test.describe("a large library", () => {
   });
 });
 
+// The quota is the day's, not the session's: what was spent before the app
+// opened is gone too.
+test("counts the searches spent earlier today", async ({ page, app }) => {
+  await spentToday(app, 5000, 99);
+  await english(page);
+  await chooseAndReview(page, ["Covers"]);
+  await expect(page.getByText("1 of 100 is left today")).toBeVisible();
+  await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+  await expect(page.getByText("Today's searches are used up.")).toBeVisible();
+  await expect(page.getByText("1 song waits for the next search.")).toBeVisible();
+  await page.getByRole("button", { name: "Write to YouTube" }).click();
+  await expect(page.getByRole("heading", { name: "Your playlists are on YouTube" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Used today on YouTube" })).toContainText(/100 of 100.*5,\d{3} of 10,000/);
+
+  // Nothing left for the song that waited: it is not up to date, and says so.
+  await page.getByRole("button", { name: "Copy more playlists" }).click();
+  await page.getByRole("checkbox", { name: /Covers/ }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("new songs wait until then")).toBeVisible();
+  await page.getByRole("button", { name: "Find the songs on YouTube" }).click();
+  await expect(page.getByText("Nothing to write for now.")).toBeVisible();
+  await expect(page.getByText("1 song waits for the next search.")).toBeVisible();
+  await expect(page.getByText(/up to date/i)).toHaveCount(0);
+  expect((await app.state()).counts.Searches).toBe(1);
+});
+
 test.describe("daily quota", () => {
   test.use({ scenario: "quota" });
 
@@ -138,7 +166,9 @@ test.describe("daily quota", () => {
     await page.getByRole("button", { name: "Buscar las canciones en YouTube" }).click();
     await page.getByRole("button", { name: "Escribir en YouTube" }).click();
     await expect(page.getByRole("heading", { name: "La copia se detuvo" })).toBeVisible();
-    await expect(page.getByText("Se agotó la quota diaria de YouTube").first()).toBeVisible();
+    await expect(page.getByText("Se agotó la quota diaria de YouTube")).toHaveCount(1); // said once, not per playlist
     await expect(page.getByText("Detenida")).toBeVisible();
+    // Soundsync counted less, but YouTube has the last word (todo I.22).
+    await expect(page.getByRole("region", { name: "Gasto de hoy en YouTube" })).toContainText("10,000 de 10,000");
   });
 });

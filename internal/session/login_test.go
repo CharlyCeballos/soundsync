@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
@@ -28,11 +29,16 @@ func (n internet) RoundTrip(r *http.Request) (*http.Response, error) {
 	return rec.Result(), nil
 }
 
-// use replaces the default transport, so these tests cannot run in parallel.
+// use replaces the default transport and the user's config folder, so these
+// tests cannot run in parallel.
 func (n internet) use(t *testing.T) {
 	original := http.DefaultTransport
 	http.DefaultTransport = n
 	t.Cleanup(func() { http.DefaultTransport = original })
+	home := t.TempDir()
+	for _, name := range []string{"XDG_CONFIG_HOME", "AppData", "HOME"} { // Linux, Windows, macOS
+		t.Setenv(name, home)
+	}
 }
 
 func says(status int, body string) func(*http.Request) (int, string) {
@@ -135,6 +141,30 @@ func TestAuthorizeYouTube(t *testing.T) {
 	// token even if that fails.
 	if yt.Token.RefreshToken != "refresh" || yt.Channel.ID != "" {
 		t.Errorf("token = %q, channel = %+v", yt.Token.RefreshToken, yt.Channel)
+	}
+}
+
+// Google counts per day, not per login: the next one starts from what the
+// earlier ones spent.
+func TestYouTubeLoginsShareTheDaysQuota(t *testing.T) {
+	internet{
+		"oauth2.googleapis.com/token":            token(t, nil),
+		"www.googleapis.com/youtube/v3/channels": says(http.StatusOK, `{"items":[{"id":"UC1","snippet":{"title":"Carlos"}}]}`),
+	}.use(t)
+	if err := os.MkdirAll(config.Dir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for login := int64(1); login <= 2; login++ {
+		yt, err := AuthorizeYouTube(t.Context(), t.Context(), loginConfig(), browser(t, "accounts.google.com", url.Values{"code": {"c"}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := yt.LoadChannel(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if got := yt.Client.UnitsUsed(); got != login {
+			t.Errorf("login %d: %d units used today, want one per login", login, got)
+		}
 	}
 }
 

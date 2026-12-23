@@ -6,7 +6,7 @@ export type Vars = Record<string, string | number>;
 export type Translate = (key: Key, vars?: Vars) => string;
 
 const catalogs = { en, es } as const;
-const locales: Record<Lang, string> = { en: "en-US", es: "es-MX" };
+export const locales: Record<Lang, string> = { en: "en-US", es: "es-MX" };
 
 function isPlural(m: string | Plural): m is Plural {
   return typeof m === "object";

@@ -3,6 +3,7 @@
 package apihttp
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -40,15 +41,21 @@ type Answer struct {
 func (a Answer) OK() bool { return a.Status >= 200 && a.Status <= 299 }
 
 // Do sends req and returns the last answer, whatever its status, and how
-// many times it was sent. refused says whether an answer means the API
-// turned the request away for now without acting on it: those are sent
-// again. Server errors and broken connections are too, except for a POST,
-// which may have worked and would then create something twice.
-func Do(hc *http.Client, req *http.Request, refused func(Answer) bool) (a Answer, tries int, err error) {
+// many tries reached the API: a broken connection does not count, a stopped
+// try does, since it was on its way. refused says whether an answer means
+// the API turned the request away for now without acting on it: those are
+// sent again. Server errors and broken connections are too, except for a
+// POST, which may have worked and would then create something twice.
+func Do(hc *http.Client, req *http.Request, refused func(Answer) bool) (a Answer, reached int, err error) {
 	repeatable := req.Method != http.MethodPost
-	for {
-		tries++
+	for tries := 1; ; tries++ {
+		if err := req.Context().Err(); err != nil {
+			return a, reached, err
+		}
 		a, err = send(hc, req)
+		if err == nil || req.Context().Err() != nil {
+			reached++
+		}
 		var temporary bool
 		if err != nil {
 			temporary = repeatable && isConnectionError(req, err)
@@ -57,18 +64,24 @@ func Do(hc *http.Client, req *http.Request, refused func(Answer) bool) (a Answer
 		}
 		wait := max(backoff(tries), a.RetryAfter)
 		if !temporary || tries == maxTries || wait > maxWait {
-			return a, tries, err
+			return a, reached, err
 		}
 		select {
 		case <-req.Context().Done():
-			return Answer{}, tries, req.Context().Err()
+			return Answer{}, reached, req.Context().Err()
 		case <-time.After(wait):
 		}
 	}
 }
 
+// send makes one try. Stopping cannot call back a write already sent: the
+// API applies it, so its answer is waited for, up to the client's timeout.
 func send(hc *http.Client, req *http.Request) (Answer, error) {
-	req = req.Clone(req.Context())
+	ctx := req.Context()
+	if req.Method != http.MethodGet {
+		ctx = context.WithoutCancel(ctx)
+	}
+	req = req.Clone(ctx)
 	if req.GetBody != nil {
 		body, err := req.GetBody()
 		if err != nil {

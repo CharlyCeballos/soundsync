@@ -69,6 +69,8 @@ export const test = base.extend<{ scenario: Scenario; app: App }>({
       await page.goto(base + "/");
       await use({ state });
     } finally {
+      // The page reads the quota every few seconds: it goes before its app.
+      await page.goto("about:blank").catch(() => undefined);
       proc.kill();
       if (dir.includes("soundsync-e2e-")) fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -88,6 +90,13 @@ export async function language(page: import("@playwright/test").Page, name: "Eng
 /** english makes the page deterministic whatever the system language. */
 export async function english(page: import("@playwright/test").Page) {
   await language(page, "English");
+}
+
+/** spentToday leaves the day's count as another session, or the command line,
+ * would (internal/quota). */
+export async function spentToday(app: App, units: number, searches: number) {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" }).format(); // 2026-12-23
+  fs.writeFileSync(path.join((await app.state()).dir, "youtube-quota"), `${today} ${units} units ${searches} searches\n`);
 }
 
 /** connectBoth logs in to both fake services and picks playlists by name. */

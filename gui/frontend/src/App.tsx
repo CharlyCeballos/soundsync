@@ -6,6 +6,7 @@ import type { Key } from "./i18n/en";
 import { AppMark, Icon, Spinner } from "./components/Icon";
 import { ExternalLink } from "./components/ui";
 import { OptionsButton, OptionsPanel } from "./components/Options";
+import { QuotaStrip } from "./components/Quota";
 import { Setup } from "./screens/Setup";
 import { Privacy } from "./screens/Privacy";
 import { Choose } from "./screens/Choose";
@@ -75,10 +76,12 @@ function Frame({ flow }: { flow: Flow }) {
         </div>
       ) : <div />}
 
-      <main ref={main}>
+      {/* A new step is a new <main>: it starts at its top and fades in. */}
+      <main key={`${flow.gate}-${flow.step}`} ref={main}>
         <Body flow={flow} />
       </main>
 
+      <QuotaStrip quota={flow.quota} />
       <Footer flow={flow} />
       <OptionsPanel flow={flow} />
     </div>
@@ -125,7 +128,7 @@ function Stepper({ flow }: { flow: Flow }) {
           // only happens through each step's own action.
           const canGoBack = done && flow.busy === null && flow.step !== 3;
           return (
-            <li key={step}>
+            <li key={step} className={done || current ? "reached" : undefined}>
               {canGoBack ? (
                 <button type="button" className="step done" onClick={() => flow.goTo(step)} aria-label={t("stepBack", { label })}>
                   {content}

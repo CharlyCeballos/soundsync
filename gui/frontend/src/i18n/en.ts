@@ -10,6 +10,14 @@ export const en = {
   stepBack: "Go back to {label}",
   language: "Language",
 
+  quotaTitle: "Used today on YouTube",
+  quotaSearches: "Searches",
+  quotaSearchesHint: "Each song that isn't on YouTube yet uses one search.",
+  quotaUnits: "Units",
+  quotaUnitsHint: "Creating a playlist, or adding or removing a video, uses 50 units; reading and searching use 1.",
+  quotaOf: "{used} of {perDay}",
+  quotaResets: "Resets at {time}",
+
   footerPrivacy: "Privacy policy",
   footerTerms: "Terms of use",
   footerYouTubeTerms: "YouTube Terms of Service",
@@ -153,13 +161,19 @@ export const en = {
   privacyShort_unlisted: "unlisted",
   privacyShort_public: "public",
   findSongs: "Find the songs on YouTube",
-  findSongsNote:
-    "Each song that isn't on YouTube yet uses one search, and YouTube allows about 100 a day. Songs copied before use none.",
+  findSongsNote: {
+    one: "Each song that isn't on YouTube yet uses one search, and {count} of {perDay} is left today. Most songs copied before use none.",
+    other: "Each song that isn't on YouTube yet uses one search, and {count} of {perDay} are left today. Most songs copied before use none.",
+  },
+  noSearchesNote: "Today's searches are used up. They come back at midnight Pacific time; new songs wait until then.",
   answerFirst: "Answer the question above to continue.",
   searching: "Looking for the songs on YouTube…",
   searchDone: "Search finished: review the changes below.",
   progressSongs: "{done} of {total} songs",
+  progressVideos: "{done} of {total} videos",
   stop: "Stop",
+  stopSearchNote: "If you stop the search, nothing is written on YouTube.",
+  stopWriteNote: "If you stop the copy, what was written stays and you can finish later.",
   stoppedNothingWritten: "Stopped. Nothing was written on YouTube.",
 
   changesTitle: "What will change on {channel}",
@@ -168,8 +182,9 @@ export const en = {
   actionAdd: { one: "Add {count} video", other: "Add {count} videos" },
   actionRemove: { one: "Remove {count} video", other: "Remove {count} videos" },
   upToDate: "Already up to date",
-  cost: "Uses {units} of the {perDay} quota units YouTube gives each day ({used} used in this session).",
+  cost: "Uses {units} of today's quota units.",
   nothingToWrite: "Everything is up to date. There is nothing to write.",
+  nothingYet: "Nothing to write for now.",
   writeToYouTube: "Write to YouTube",
   consentNote: "Nothing changes on YouTube until you press “Write to YouTube”.",
   back: "Back",
@@ -187,15 +202,15 @@ export const en = {
   watchOnYouTube: "Watch on YouTube",
   noVideoRows: "No videos change in this playlist.",
   waitingNote: {
-    one: "{count} song waits for the next search: today's searches ran out.",
-    other: "{count} songs wait for the next search: today's searches ran out.",
+    one: "{count} song waits for the next search.",
+    other: "{count} songs wait for the next search.",
   },
   leftOutNote: {
     one: "{count} song doesn't fit: a YouTube playlist holds at most 5,000 videos.",
     other: "{count} songs don't fit: a YouTube playlist holds at most 5,000 videos.",
   },
   exhaustedNote:
-    "YouTube says today's searches are used up. They come back at midnight Pacific time. What was found can still be written.",
+    "Today's searches are used up. They come back at midnight Pacific time. What was found can still be written.",
   searchStoppedNote:
     "A search kept failing on YouTube's side, so the search stopped. What was found can still be written; the other songs wait for the next search.",
 
@@ -225,6 +240,9 @@ export const en = {
 
   writingTitle: "Writing to YouTube…",
   doneTitle: "Your playlists are on YouTube",
+  doneSummary: "{changes} on the channel {channel}.",
+  doneAdded: { one: "{count} video added", other: "{count} videos added" },
+  doneRemoved: { one: "{count} video removed", other: "{count} videos removed" },
   doneStoppedTitle: "The copy stopped",
   doneStoppedNote: "What was written stays. Copy again later to finish: Soundsync only adds what is missing.",
   inSync: "Up to date",
@@ -240,7 +258,7 @@ export const en = {
   adoptedKept:
     "Its other videos were kept. Later copies remove the ones no Spotify song matches, after showing you.",
   openInMusic: "Open in YouTube Music",
-  quotaUsed: "This session used {units} of {perDay} quota units and {searches} of {searchesPerDay} searches.",
+  showVideos: { one: "See {count} video", other: "See the {count} videos" },
   reportTitle: "Report",
   reportBody: "One row per song with what happened to it. Download it now: Soundsync doesn't keep a copy.",
   reportCSV: "Download as CSV (spreadsheet)",

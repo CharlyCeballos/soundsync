@@ -1,8 +1,8 @@
 import type { CancellablePromise } from "@wailsio/runtime";
 import { Accounts, Copy, Settings, isCancel, messageOf, onLoginURL, onProgress, type Models } from "./api";
 import {
-  adopted, applyChange, initialState, noCopy, progressed, spotifyConnected, spotifyGone, toggled, wentBack,
-  youtubeConnected, youtubeGone, type Busy, type Change, type FlowState, type Step,
+  adopted, applyChange, initialState, noCopy, progressed, spotifyConnected, spotifyGone, toggled, wentBack, youtubeConnected,
+  youtubeGone, type Busy, type Change, type FlowState, type Step,
 } from "./flowState";
 import { asLang, type Lang } from "./i18n/translator";
 
@@ -113,6 +113,9 @@ export function createFlow() {
     },
 
     refreshStatus,
+    /** refreshQuota keeps the last figures if it fails: the next try is
+     * seconds away. */
+    refreshQuota: () => Copy.Quota().then((quota) => set({ quota }), () => undefined),
     async setLang(lang: Lang) {
       set({ lang });
       rememberLang(lang);

@@ -57,7 +57,7 @@ type Budget struct {
 	googleSaidNo atomic.Bool // YouTube answered quotaExceeded to a search
 }
 
-// NewBudget allows maxSearches searches per session, used of them spent.
+// NewBudget allows maxSearches searches a day, used of them spent already.
 func NewBudget(maxSearches int, used int64) *Budget {
 	b := &Budget{}
 	b.left.Store(int64(maxSearches) - used)
@@ -101,13 +101,11 @@ func (j *Job) lookUp(ctx context.Context, yt *session.YouTube) error {
 			return err
 		}
 		j.Existing = items
-		if ids := transfer.CandidateVideos(j.Tracks, items); len(ids) > 0 {
-			lengths, err := yt.Client.VideoLengths(ctx, ids)
-			if err != nil {
-				return err
-			}
-			j.Known = transfer.PreMatch(j.Tracks, items, lengths)
+		j.Lengths, err = yt.Client.VideoLengths(ctx, transfer.CandidateVideos(j.Tracks, items))
+		if err != nil {
+			return err
 		}
+		j.Known = transfer.PreMatch(j.Tracks, items, j.Lengths)
 	}
 	for _, e := range j.Tracks {
 		if _, ok := j.Known[e.Position]; ok {
@@ -152,7 +150,7 @@ func (j *Job) match(ctx context.Context, yt *session.YouTube, budget *Budget, ob
 	// An adopted playlist keeps its own videos this time: adopting combines
 	// (planV1 §5); later runs remove what is not in Spotify.
 	judgeExtras := j.Complete && err == nil && j.Waiting == 0 && j.Kind != Adopt
-	j.Plan = transfer.BuildPlan(j.Matched, j.Existing, judgeExtras)
+	j.Plan = transfer.BuildPlan(j.Matched, j.Existing, j.Lengths, judgeExtras)
 	if j.Kind == Adopt {
 		j.Plan.Duplicates = nil // and its own repeats too, this time
 	}
@@ -195,8 +193,8 @@ func (j *Job) searchAll(ctx context.Context, yt *session.YouTube, budget *Budget
 			continue
 		}
 		// shortcut: a search sent again after a failure is not reserved here, so
-		// a bad network can spend a few more than --max-searches. SearchesUsed
-		// counts them and the next run in the session gets that many fewer.
+		// a bad day at YouTube can spend a few more than --max-searches.
+		// SearchesUsed counts them and the day's next run gets that many fewer.
 		if !budget.take() {
 			waiting++
 			progress(i + 1)
@@ -392,7 +390,7 @@ func FirstErr(jobs []*Job) error {
 // IsQuota reports whether YouTube refused a call for quota.
 func IsQuota(err error) bool {
 	var apiErr *youtube.APIError
-	return errors.As(err, &apiErr) && (apiErr.Reason == "quotaExceeded" || apiErr.Reason == "dailyLimitExceeded")
+	return errors.As(err, &apiErr) && apiErr.IsQuota()
 }
 
 // IsNotFound reports whether YouTube answered 404.

@@ -65,11 +65,13 @@ Never share or commit your `.env`.
 
 ## Use the desktop app
 
-Open **Soundsync**. The first time, it asks you to accept its privacy policy; then three steps:
+Open **Soundsync**. The first time, it asks you to accept its terms of use and privacy policy; then three steps:
 
 1. **Choose playlists** — connect Spotify (your browser opens to log in) and tick the playlists to copy.
 2. **Review on YouTube** — connect your YouTube channel, decide what to do when your channel already has a playlist with the same name, and let Soundsync look for the songs. You see every change and its quota cost; nothing is written until you press **Write to YouTube**.
 3. **Done** — what changed in each playlist, a link to open it in YouTube Music, and a report you can download as CSV or JSON.
+
+The strip at the bottom of every screen shows how much of today's YouTube quota is used, searches and units, and when it starts over.
 
 **Disconnect** next to each account ends that session; closing the app revokes Google access.
 
@@ -95,13 +97,13 @@ Each argument is one playlist; quote names with spaces: `youtube add "The Way to
 
 Messages follow your system language when it is Spanish or English (Spanish otherwise); `--lang es` or `--lang en` picks one, also inside the shell.
 
-**Matching.** Soundsync prefers the artist's `- Topic` channel (album audio), then VEVO, then the first search result. A track whose video is already in the playlist (same title, artist and length) needs no search, so a long playlist keeps advancing day after day. If you replaced a video by hand, Soundsync keeps yours.
+**Matching.** Soundsync prefers the artist's `- Topic` channel (album audio), then VEVO, then the first search result. A track whose video is already in the playlist (same title, artist and length) needs no search, so a long playlist keeps advancing day after day. If you replaced a video by hand, Soundsync keeps yours: it knows it by the song's name in the title, plus one of its artists in the title or channel, or the same length (±5 seconds). A video with neither shows up among the ones to remove, and nothing is removed before you confirm (`-y` confirms in advance).
 
-**YouTube quota.** Your Google Cloud project gets 100 searches and 10,000 units per day; every write (create, add, remove) costs 50 units. That is roughly 100 new tracks a day. When the searches run out, what was found is still written and the rest waits for the next run (`--max-searches` sets a lower budget).
+**YouTube quota.** Your Google Cloud project gets 100 searches and 10,000 units per day; every write (create, add, remove) costs 50 units. That is roughly 100 new tracks a day. Soundsync remembers what it used today, in the app and on the command line, and starts from what is left; it cannot see what another program, or Soundsync on another computer, uses with the same project until YouTube refuses a call for quota: then it counts the day as used up. When the searches run out, what was found is still written and the rest waits for the next run. The count starts over at midnight Pacific time. `--max-searches` sets a lower limit for the day.
 
 ## Privacy
 
-Soundsync asks you to accept its [terms of use](TERMS.md) and [privacy policy](PRIVACY.md) before the first login, and again only if they change. Login tokens live in memory only, and Google access is revoked when Soundsync exits. Nothing from Spotify or YouTube is stored on your computer. The desktop app also keeps its window's web cache (its own page and the language you picked) in the same settings folder, under `webview`.
+Soundsync asks you to accept its [terms of use](TERMS.md) and [privacy policy](PRIVACY.md) before the first login, and again only if they change. Login tokens live in memory only, and Google access is revoked when Soundsync exits. Nothing from Spotify or YouTube is stored on your computer; what Soundsync keeps is its own count of today's quota, a date and two numbers. The desktop app also keeps its window's web cache (its own page and the language you picked) in the same settings folder, under `webview`.
 
 ## OAuth scopes
 
@@ -130,7 +132,7 @@ Releases are built by GitHub Actions from a `vX.Y.Z` tag (`.github/workflows/rel
 
 ## Contributing
 
-Bug reports and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private: [SECURITY.md](SECURITY.md).
+Bug reports and pull requests are welcome, in English or Spanish: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities in private: [SECURITY.md](SECURITY.md).
 
 ## License
 

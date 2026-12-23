@@ -30,8 +30,8 @@ func TestPreMatchTitleArtistAndLength(t *testing.T) {
 	}
 	lengths := map[string]time.Duration{"way": mmss(3, 50), "hall": mmss(6, 53), "story": mmss(3, 58), "nin": mmss(3, 38)}
 
-	if got := CandidateVideos(entries, items); len(got) != 3 {
-		t.Errorf("CandidateVideos = %v, want way, hall, story (title + artist)", got)
+	if got := CandidateVideos(entries, items); len(got) != 4 {
+		t.Errorf("CandidateVideos = %v, want all four (by title)", got)
 	}
 	got := PreMatch(entries, items, lengths)
 	if len(got) != 2 || got[1].Video.ID != "way" || got[2].Video.ID != "hall" {
@@ -42,7 +42,7 @@ func TestPreMatchTitleArtistAndLength(t *testing.T) {
 	}
 }
 
-// Seen on a real copy (todo I.14): Spotify writes "Tu Con El" by "Frankie
+// Seen on a real copy (todo I.15): Spotify writes "Tu Con El" by "Frankie
 // Ruiz", YouTube Music "Tú Con Él" on "Frankie Ruíz - Topic"; without
 // ignoring accents each run spent a search on a song already copied.
 func TestPreMatchIgnoresAccents(t *testing.T) {

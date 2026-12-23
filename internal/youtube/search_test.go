@@ -99,3 +99,16 @@ func TestDeleteItem(t *testing.T) {
 		t.Errorf("units = %d, want 50", c.UnitsUsed())
 	}
 }
+
+// Searches have their own daily allowance: running out of it says nothing
+// about the units.
+func TestASearchRefusedForQuotaUsesUpTheSearches(t *testing.T) {
+	srv := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		w.Write([]byte(`{"error":{"code":403,"message":"no","errors":[{"reason":"quotaExceeded"}]}}`))
+	})
+	c := NewClient(srv.Client()).WithBaseURL(srv.URL)
+	if _, err := c.SearchVideos(t.Context(), "x", 1); err == nil || c.SearchesUsed() != SearchCallsPerDay || c.UnitsUsed() != costSearch {
+		t.Errorf("searches=%d units=%d err=%v, want every search used and 1 unit", c.SearchesUsed(), c.UnitsUsed(), err)
+	}
+}

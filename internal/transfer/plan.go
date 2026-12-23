@@ -2,7 +2,7 @@ package transfer
 
 import (
 	"slices"
-	"strings"
+	"time"
 
 	"github.com/CharlyCeballos/soundsync/internal/match"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
@@ -48,13 +48,14 @@ func (p Plan) InSync() bool {
 // the extra videos, then the repeated copies.
 func (p Plan) ToRemove() []youtube.Item { return slices.Concat(p.Extra, p.Duplicates) }
 
-// BuildPlan computes the diff. complete says whether matched covers the
-// whole Spotify playlist; if not, Y's extra videos cannot be judged.
+// BuildPlan computes the diff. lengths has the videos of CandidateVideos.
+// complete says whether matched covers the whole Spotify playlist; if not,
+// Y's extra videos cannot be judged.
 //
 // A track whose match is missing from Y, while Y holds an unmatched video
-// whose title contains the track's name, is taken as a manual correction
-// by the user: that video stays and the match is not added back.
-func BuildPlan(matched []Matched, existing []youtube.Item, complete bool) Plan {
+// that standsFor it, is taken as a manual correction by the user: that
+// video stays and the match is not added back.
+func BuildPlan(matched []Matched, existing []youtube.Item, lengths map[string]time.Duration, complete bool) Plan {
 	inY := make(map[string]bool, len(existing))
 	for _, it := range existing {
 		inY[it.VideoID] = true
@@ -86,12 +87,15 @@ func BuildPlan(matched []Matched, existing []youtube.Item, complete bool) Plan {
 	}
 	kept := map[string]bool{} // video IDs kept as the user's replacements
 	for _, m := range missing {
-		if it, ok := replacementFor(m.Entry.Track.Name, loose, kept); ok {
-			kept[it.VideoID] = true
-			p.Replaced = append(p.Replaced, Replacement{Matched: m, Item: it})
+		i := slices.IndexFunc(loose, func(it youtube.Item) bool {
+			return !kept[it.VideoID] && standsFor(m.Entry.Track, it, lengths[it.VideoID])
+		})
+		if i < 0 {
+			p.ToAdd = append(p.ToAdd, m)
 			continue
 		}
-		p.ToAdd = append(p.ToAdd, m)
+		kept[loose[i].VideoID] = true
+		p.Replaced = append(p.Replaced, Replacement{Matched: m, Item: loose[i]})
 	}
 
 	p.ExtraKnown = complete
@@ -127,17 +131,10 @@ func repeats(existing, extra []youtube.Item) []youtube.Item {
 	return out
 }
 
-// replacementFor finds a loose item whose title contains the core of the
-// track name, skipping videos already kept for another track.
-func replacementFor(trackName string, loose []youtube.Item, kept map[string]bool) (youtube.Item, bool) {
-	core, ok := match.CoreTitle(trackName)
-	if !ok {
-		return youtube.Item{}, false
-	}
-	for _, it := range loose {
-		if !kept[it.VideoID] && strings.Contains(strings.ToLower(it.Title), core) {
-			return it, true
-		}
-	}
-	return youtube.Item{}, false
+// standsFor: the video can be the user's own pick for the track. Sharing the
+// title is not enough, "Hello Goodbye" contains "Hello" (todo R.20): it must
+// also name one of the artists or last as long as the track.
+func standsFor(t spotify.Track, it youtube.Item, length time.Duration) bool {
+	return sharesTitle(t, it) &&
+		(match.SameLength(t.DurationMS, length) || slices.ContainsFunc(t.Artists, func(artist string) bool { return namesArtist(it, artist) }))
 }

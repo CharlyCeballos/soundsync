@@ -19,6 +19,14 @@ export function useFlow() {
     return () => window.removeEventListener("focus", onFocus);
   }, [gate, actions]);
 
+  // Today's quota: live while a step may be spending it, and otherwise often
+  // enough to notice the command line, or midnight.
+  useEffect(() => {
+    void actions.refreshQuota();
+    const timer = window.setInterval(() => void actions.refreshQuota(), state.busy ? 1000 : 5000);
+    return () => window.clearInterval(timer);
+  }, [state.busy, actions]);
+
   return useMemo(() => ({ ...state, gate, ...actions }), [state, gate, actions]);
 }
 

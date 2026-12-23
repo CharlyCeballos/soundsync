@@ -24,7 +24,7 @@ export function Connect({ flow, provider }: { flow: Flow; provider: "spotify" | 
             <span>{t("waitingLogin")}</span>
           </div>
           {loginURL && (
-            <div className="row-wrap small" style={{ justifyContent: "center" }}>
+            <div className="row-wrap small">
               <span className="muted">{t("browserDidNotOpen")}</span>
               <ExternalLink href={loginURL}>{t("openLoginPage")}</ExternalLink>
               <CopyButton text={loginURL} label={t("copyLink")} failed={t("copyFailed")} />

@@ -48,6 +48,29 @@ type DestinationView struct {
 	Candidates []PlaylistRef `json:"candidates"`
 }
 
+// QuotaView is today's use of the YouTube quota.
+type QuotaView struct {
+	Searches       int64 `json:"searches"`
+	SearchesPerDay int64 `json:"searchesPerDay"`
+	Units          int64 `json:"units"`
+	UnitsPerDay    int64 `json:"unitsPerDay"`
+	ResetsAt       int64 `json:"resetsAt"` // Unix milliseconds
+}
+
+// Quota is what every session has spent today. The page shows it at all
+// times, so it needs no login.
+func (c *Copy) Quota() QuotaView {
+	units, searches := c.st.quota.Today()
+	return QuotaView{
+		// Retries can take the count past the limit.
+		Searches:       min(searches, youtube.SearchCallsPerDay),
+		SearchesPerDay: youtube.SearchCallsPerDay,
+		Units:          min(units, youtube.UnitsPerDay),
+		UnitsPerDay:    youtube.UnitsPerDay,
+		ResetsAt:       c.st.quota.Resets().UnixMilli(),
+	}
+}
+
 // Resolve checks the chosen playlists and finds where each one goes.
 func (c *Copy) Resolve(ctx context.Context, sourceIDs []string) ([]DestinationView, error) {
 	st := c.st
@@ -179,17 +202,17 @@ func (c *Copy) Plan(ctx context.Context, req PlanRequest) (*RunView, error) {
 			return nil, err
 		}
 	}
+	budget := copier.NewBudget(youtube.SearchCallsPerDay, yt.Client.SearchesUsed())
 	jobs, err := copier.Prepare(ctx, sp.Client, dests, copier.Options{})
 	if err != nil {
 		if ctx.Err() != nil {
 			// Stopped while reading Spotify: nothing planned, plan again.
-			return &RunView{Phase: "planned", Channel: *channelOf(yt), Cancelled: true}, nil
+			return runView(ctx, yt, nil, budget, "planned"), nil
 		}
 		return nil, err
 	}
 	observe := st.progress()
 	copier.LookUp(ctx, yt, jobs, observe)
-	budget := copier.NewBudget(youtube.SearchCallsPerDay, yt.Client.SearchesUsed())
 	copier.Match(ctx, yt, jobs, budget, observe)
 	// Like the CLI: searching again would spend the searches that worked.
 	searchErr := copier.KeepFound(jobs)

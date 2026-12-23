@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { translator, type Lang, type Translate } from "./translator";
+import { locales, translator, type Lang, type Translate } from "./translator";
 
+export { locales };
 export type { Lang, Translate };
 
 const I18n = createContext<{ lang: Lang; t: Translate }>({ lang: "es", t: translator("es") });

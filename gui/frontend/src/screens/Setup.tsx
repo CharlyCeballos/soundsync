@@ -3,7 +3,7 @@ import type { Flow } from "../flow";
 import { useT } from "../i18n";
 import type { Key } from "../i18n/en";
 import { Icon, Spinner } from "../components/Icon";
-import { CopyButton, ExternalLink } from "../components/ui";
+import { ActionBar, CopyButton, ExternalLink } from "../components/ui";
 import { SettingsFile } from "./SettingsFile";
 import { useCredentials, type CredentialName, type CredentialsForm } from "./useCredentials";
 
@@ -41,11 +41,13 @@ export function Setup({ flow }: { flow: Flow }) {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>{t("setupTitle")}</h1>
-        <p>{t("setupLead")}</p>
+        <div>
+          <h1>{t("setupTitle")}</h1>
+          <p>{t("setupLead")}</p>
+        </div>
       </div>
 
-      <form onSubmit={submit} noValidate>
+      <form className="stack" onSubmit={submit} noValidate>
         <div className="panel">
           <Client title={t("setupSpotify")} what={t("setupSpotifyWhat")} guide={links.setupGuide + SPOTIFY_GUIDE} ready={form.saved("spotifyClientId") === "set"}>
             <li>
@@ -105,16 +107,14 @@ export function Setup({ flow }: { flow: Flow }) {
 
         <SettingsFile flow={flow} />
 
-        <div className="actionbar">
-          {flow.error
-            ? <p className="bar-error multiline" role="alert"><Icon name="alert" />{flow.error}</p>
-            : <p className="muted" role="status">{t(form.missing.length > 0 ? "setupStillMissing" : "setupNothingMissing", { list: missing })}</p>}
-          <span className="spacer" />
+        <ActionBar note={flow.error
+          ? <p className="bar-error multiline" role="alert"><Icon name="alert" />{flow.error}</p>
+          : <p role="status">{t(form.missing.length > 0 ? "setupStillMissing" : "setupNothingMissing", { list: missing })}</p>}>
           <button type="submit" className="btn btn-primary btn-lg" disabled={!form.canSave} aria-busy={form.pending === "save"}>
             {t(form.missing.length > 0 ? "setupSave" : "setupSaveContinue")}
             {form.pending === "save" ? <Spinner /> : form.missing.length === 0 && <Icon name="arrowRight" />}
           </button>
-        </div>
+        </ActionBar>
       </form>
     </div>
   );

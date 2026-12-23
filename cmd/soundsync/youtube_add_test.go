@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +14,8 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
+	"github.com/CharlyCeballos/soundsync/internal/quota"
+	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/transfer"
 	"github.com/CharlyCeballos/soundsync/internal/youtube"
 )
@@ -55,7 +58,7 @@ func TestYouTubeAddFlowAndIdempotence(t *testing.T) {
 		t.Errorf("inserts=%d searches=%d, want 2 and 2", inserts, searches)
 	}
 	mustContain(t, "stdout", out,
-		"Searching 2 track(s): 2 of the 100 daily searches.",
+		"Searching 2 track(s): 2 of the 100 searches left today.",
 		"2 track(s) need no search: already in the YouTube playlist, or matched earlier in this session.",
 		"Ariana Grande, Mac Miller — The Way (feat. Mac Miller)",
 		"[Ariana Grande - Topic]",
@@ -91,7 +94,7 @@ func TestYouTubeAddTwoPlaylistsInParallel(t *testing.T) {
 		t.Errorf("one confirmation for both playlists, got %d", n)
 	}
 	mustContain(t, "stdout", out,
-		"Searching 4 track(s) in parallel: 4 of the 100 daily searches.",
+		"Searching 4 track(s) in parallel: 4 of the 100 searches left today.",
 		"About to change 2 playlist(s)",
 		`"The Way to My Favorite Part": add 2 video(s)`,
 		`"Covers": add 2 video(s)`,
@@ -122,7 +125,7 @@ func TestYouTubeAddRetriesMisses(t *testing.T) {
 	}
 	mustContain(t, "stdout", out,
 		"1 track(s) need no search",
-		"Searching 1 track(s): 1 of the 100 daily searches.",
+		"Searching 1 track(s): 1 of the 98 searches left today.",
 	)
 }
 
@@ -233,11 +236,11 @@ func TestYouTubeAddRemovesRepeatedCopies(t *testing.T) {
 // swap stays, the match is not added back, nothing is removed.
 func TestYouTubeAddKeepsManualReplacement(t *testing.T) {
 	yt := fakeapi.NewChannel()
-	yt.Seed("PLcov", "hallV", "Hallelujah", "ninV", "Nine Inch Nails - Hurt (Official Video)")
+	yt.Seed("PLcov", "hallV", "Hallelujah", "liveV", "Johnny Cash - Hurt (Live)")
 	a := newTestApp(t, yt)
 	out, _ := runLines(t, a, "youtube add Covers", "exit")
-	if got := yt.Videos("PLcov"); len(got) != 2 || got[1] != "ninV" {
-		t.Errorf("videos = %v, want the user's ninV kept", got)
+	if got := yt.Videos("PLcov"); len(got) != 2 || got[1] != "liveV" {
+		t.Errorf("videos = %v, want the user's liveV kept", got)
 	}
 	if _, inserts := counts(yt); inserts != 0 || yt.Deletes != 0 {
 		t.Errorf("inserts=%d deletes=%d, want none", inserts, yt.Deletes)
@@ -392,12 +395,39 @@ func TestYouTubeAddMaxSearches(t *testing.T) {
 		t.Errorf("searches=%d inserts=%d deletes=%d, want 1, 1, 0", searches, inserts, yt.Deletes)
 	}
 	mustContain(t, "stdout", out,
-		"Searching 1 of 2 track(s): 1 search(es) left in this session (--max-searches)",
+		"Searching 1 of 2 track(s): 1 search(es) left today (--max-searches)",
 		"1 track(s) not searched yet",
 		"1 track(s) wait for the next run",
 	)
 	if strings.Contains(out, "To remove") {
 		t.Errorf("a run that left tracks unsearched must not remove anything:\n%s", out)
+	}
+}
+
+// Google counts per day: the next run starts from what the earlier ones
+// left, and --max-searches is a limit for the day.
+func TestYouTubeAddKeepsTheDaysCount(t *testing.T) {
+	yt, dir := fakeapi.NewChannel(), t.TempDir()
+	newRun := func(line string) string {
+		a := newTestApp(t, yt)
+		login := a.newYouTube
+		a.newYouTube = func(ctx context.Context, out io.Writer, a *app) (*session.YouTube, error) {
+			s, err := login(ctx, out, a)
+			s.Client.WithQuota(quota.NewMeter(dir))
+			return s, err
+		}
+		out, _ := runLines(t, a, line, "exit")
+		return out
+	}
+	newRun("youtube add Covers --max-searches 1 -y")
+	mustContain(t, "second run", newRun("youtube add Covers --max-searches 1 -y"),
+		"No searches left until midnight Pacific time (--max-searches): 1 track(s) wait for the next run.",
+		"1 of 100 searches.")
+	mustContain(t, "third run", newRun("youtube add Covers -y"),
+		"Searching 1 track(s): 1 of the 99 searches left today.",
+		"2 of 100 searches.")
+	if searches, inserts := counts(yt); searches != 2 || inserts != 2 {
+		t.Errorf("searches=%d inserts=%d, want 2 and 2", searches, inserts)
 	}
 }
 

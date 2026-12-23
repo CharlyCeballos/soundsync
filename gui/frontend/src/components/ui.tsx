@@ -84,6 +84,28 @@ export function YouTubeAttribution({ channelURL }: { channelURL: string }) {
   );
 }
 
+/** ActionBar is the step's one obvious next action, always in reach: what to
+ * know before pressing on the left, the buttons on the right. */
+export function ActionBar({ note, children }: { note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="actionbar">
+      <div className="actionbar-card">
+        <div className="actionbar-note">{note}</div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** SkeletonRows holds a list's place while it loads. */
+export function SkeletonRows({ count, label }: { count: number; label: string }) {
+  return (
+    <ul className="list" aria-label={label}>
+      {Array.from({ length: count }, (_, i) => <li key={i}><div className="skeleton" /></li>)}
+    </ul>
+  );
+}
+
 export const PAGE_SIZE = 20; // Spotify: never more than 20 items in a content set
 
 /** Pager moves through a list in sets of PAGE_SIZE. */
@@ -94,7 +116,7 @@ export function Pager({ page, total, onPage, after }: { page: number; total: num
   const to = Math.min(total, (page + 1) * PAGE_SIZE);
   return (
     <div className="pager">
-      <span className="num">{t("pagerRange", { from, to, total })}</span>
+      <p className="num">{t("pagerRange", { from, to, total })}</p>
       {after}
       {pages > 1 && (
         <div className="row">

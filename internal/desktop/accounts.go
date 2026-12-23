@@ -115,6 +115,7 @@ func (a *Accounts) ConnectYouTube(ctx context.Context) (*Channel, error) {
 	if err != nil {
 		return nil, err
 	}
+	y.Client.WithQuota(st.quota)
 	st.mu.Lock()
 	old := st.yt
 	st.yt = y

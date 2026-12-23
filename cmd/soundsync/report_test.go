@@ -15,7 +15,7 @@ import (
 func TestYouTubeAddReportCSV(t *testing.T) {
 	yt := fakeapi.NewChannel()
 	yt.Seed("PLway", "junkV", "Totally Unrelated Song")
-	yt.Seed("PLcov", "ninV", "Nine Inch Nails - Hurt (Official Video)")
+	yt.Seed("PLcov", "liveV", "Johnny Cash - Hurt (Live)")
 	path := filepath.Join(t.TempDir(), "run.csv")
 	out, errOut := runLines(t, newTestApp(t, yt), "youtube add Way Covers -y --report "+path, "exit")
 	if errOut != "" {
@@ -48,7 +48,7 @@ func TestYouTubeAddReportCSV(t *testing.T) {
 		{"The Way to My Favorite Part", "3", "My Favorite Part", "added", "https://www.youtube.com/watch?v=firstV"},
 		{"The Way to My Favorite Part", "", "", "removed", "https://www.youtube.com/watch?v=junkV"},
 		{"Covers", "1", "Hallelujah", "added", "https://www.youtube.com/watch?v=hallV"},
-		{"Covers", "2", "Hurt", "kept yours", "https://www.youtube.com/watch?v=ninV"},
+		{"Covers", "2", "Hurt", "kept yours", "https://www.youtube.com/watch?v=liveV"},
 	}
 	if len(records) != len(want)+1 {
 		t.Fatalf("rows = %d, want %d:\n%v", len(records)-1, len(want), records)

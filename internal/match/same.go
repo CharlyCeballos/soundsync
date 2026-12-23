@@ -48,7 +48,7 @@ func SameLength(trackMS int, video time.Duration) bool {
 func Squash(s string) string { return strings.Join(strings.Fields(Fold(s)), "") }
 
 // Fold lowercases and drops the accents of Latin letters, so "Tú Con Él" on
-// YouTube compares equal to "Tu Con El" on Spotify (todo I.14).
+// YouTube compares equal to "Tu Con El" on Spotify (todo I.15).
 func Fold(s string) string { return unaccent.Replace(strings.ToLower(s)) }
 
 var unaccent = strings.NewReplacer(

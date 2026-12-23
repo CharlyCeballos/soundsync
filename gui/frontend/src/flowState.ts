@@ -23,6 +23,7 @@ type CopyState = {
 
 export type FlowState = CopyState & {
   status: Models.Status | null;
+  quota: Models.QuotaView | null;
   lang: Lang;
   update: Models.Release | null;
   step: Step;
@@ -56,6 +57,7 @@ export function initialState(lang: Lang): FlowState {
   return {
     ...noCopy,
     status: null,
+    quota: null,
     lang,
     update: null,
     step: 1,

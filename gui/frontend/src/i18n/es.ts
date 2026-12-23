@@ -10,6 +10,14 @@ export const es: Messages = {
   stepBack: "Volver a {label}",
   language: "Idioma",
 
+  quotaTitle: "Gasto de hoy en YouTube",
+  quotaSearches: "Búsquedas",
+  quotaSearchesHint: "Cada canción que aún no está en YouTube usa una búsqueda.",
+  quotaUnits: "Unidades",
+  quotaUnitsHint: "Crear una playlist, o agregar o quitar un video, usa 50 unidades; leer y buscar usa 1.",
+  quotaOf: "{used} de {perDay}",
+  quotaResets: "Reinicio: {time}",
+
   footerPrivacy: "Política de privacidad",
   footerTerms: "Términos de uso",
   footerYouTubeTerms: "Términos de servicio de YouTube",
@@ -153,13 +161,19 @@ export const es: Messages = {
   privacyShort_unlisted: "no listada",
   privacyShort_public: "pública",
   findSongs: "Buscar las canciones en YouTube",
-  findSongsNote:
-    "Cada canción que aún no está en YouTube usa una búsqueda, y YouTube permite unas 100 al día. Las que ya se copiaron no usan ninguna.",
+  findSongsNote: {
+    one: "Cada canción que aún no está en YouTube usa una búsqueda y hoy te queda {count} de {perDay}. La mayoría de las ya copiadas no usa ninguna.",
+    other: "Cada canción que aún no está en YouTube usa una búsqueda y hoy te quedan {count} de {perDay}. La mayoría de las ya copiadas no usa ninguna.",
+  },
+  noSearchesNote: "Se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico; las canciones nuevas esperan hasta entonces.",
   answerFirst: "Responde la pregunta de arriba para continuar.",
   searching: "Buscando las canciones en YouTube…",
   searchDone: "Búsqueda terminada: revisa los cambios abajo.",
   progressSongs: "{done} de {total} canciones",
+  progressVideos: "{done} de {total} videos",
   stop: "Detener",
+  stopSearchNote: "Si detienes la búsqueda, no se escribe nada en YouTube.",
+  stopWriteNote: "Si detienes la copia, lo ya escrito se queda y puedes terminar después.",
   stoppedNothingWritten: "Detenido. No se escribió nada en YouTube.",
 
   changesTitle: "Lo que cambiará en {channel}",
@@ -168,8 +182,9 @@ export const es: Messages = {
   actionAdd: { one: "Agregar {count} video", other: "Agregar {count} videos" },
   actionRemove: { one: "Quitar {count} video", other: "Quitar {count} videos" },
   upToDate: "Ya está al día",
-  cost: "Usa {units} de las {perDay} unidades de quota que YouTube da al día (llevas {used} en esta sesión).",
+  cost: "Usa {units} de las unidades de quota de hoy.",
   nothingToWrite: "Todo está al día. No hay nada que escribir.",
+  nothingYet: "Por ahora no hay nada que escribir.",
   writeToYouTube: "Escribir en YouTube",
   consentNote: "Nada cambia en YouTube hasta que presiones «Escribir en YouTube».",
   back: "Volver",
@@ -187,15 +202,15 @@ export const es: Messages = {
   watchOnYouTube: "Ver en YouTube",
   noVideoRows: "No cambia ningún video en esta playlist.",
   waitingNote: {
-    one: "{count} canción espera la próxima búsqueda: se acabaron las de hoy.",
-    other: "{count} canciones esperan la próxima búsqueda: se acabaron las de hoy.",
+    one: "{count} canción espera la próxima búsqueda.",
+    other: "{count} canciones esperan la próxima búsqueda.",
   },
   leftOutNote: {
     one: "{count} canción no cabe: una playlist de YouTube admite como máximo 5,000 videos.",
     other: "{count} canciones no caben: una playlist de YouTube admite como máximo 5,000 videos.",
   },
   exhaustedNote:
-    "YouTube dice que se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico. Lo que se encontró sí se puede escribir.",
+    "Se acabaron las búsquedas de hoy. Vuelven a medianoche, hora del Pacífico. Lo que se encontró sí se puede escribir.",
   searchStoppedNote:
     "Una búsqueda siguió fallando del lado de YouTube y la búsqueda se detuvo. Lo que se encontró sí se puede escribir; las demás canciones esperan a la siguiente búsqueda.",
 
@@ -225,6 +240,9 @@ export const es: Messages = {
 
   writingTitle: "Escribiendo en YouTube…",
   doneTitle: "Tus playlists ya están en YouTube",
+  doneSummary: "{changes} en el canal {channel}.",
+  doneAdded: { one: "{count} video agregado", other: "{count} videos agregados" },
+  doneRemoved: { one: "{count} video quitado", other: "{count} videos quitados" },
   doneStoppedTitle: "La copia se detuvo",
   doneStoppedNote: "Lo escrito se queda. Vuelve a copiar más tarde para terminar: Soundsync solo agrega lo que falta.",
   inSync: "Al día",
@@ -240,7 +258,7 @@ export const es: Messages = {
   adoptedKept:
     "Sus otros videos se quedaron. Las próximas copias quitan los que no correspondan a ninguna canción de Spotify, después de mostrártelo.",
   openInMusic: "Abrir en YouTube Music",
-  quotaUsed: "En esta sesión se usaron {units} de {perDay} unidades de quota y {searches} de {searchesPerDay} búsquedas.",
+  showVideos: { one: "Ver {count} video", other: "Ver los {count} videos" },
   reportTitle: "Reporte",
   reportBody: "Una fila por canción con lo que pasó con ella. Descárgalo ahora: Soundsync no guarda una copia.",
   reportCSV: "Descargar en CSV (hoja de cálculo)",

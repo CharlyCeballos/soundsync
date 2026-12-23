@@ -15,8 +15,10 @@ import (
 	"github.com/CharlyCeballos/soundsync/internal/apihttp"
 	"github.com/CharlyCeballos/soundsync/internal/config"
 	"github.com/CharlyCeballos/soundsync/internal/consent"
+	"github.com/CharlyCeballos/soundsync/internal/copier"
 	"github.com/CharlyCeballos/soundsync/internal/fakeapi"
 	"github.com/CharlyCeballos/soundsync/internal/i18n"
+	"github.com/CharlyCeballos/soundsync/internal/quota"
 	"github.com/CharlyCeballos/soundsync/internal/report"
 	"github.com/CharlyCeballos/soundsync/internal/session"
 	"github.com/CharlyCeballos/soundsync/internal/spotify"
@@ -248,7 +250,7 @@ func TestFullCopyFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Phase != "planned" || plan.Units != 4*youtube.WriteUnits || plan.Changing != 2 || plan.SearchesUsed != 4 || plan.SearchesLeft != 96 {
+	if plan.Phase != "planned" || plan.Units != 4*youtube.WriteUnits || plan.Changing != 2 {
 		t.Fatalf("plan = %+v", plan)
 	}
 	if way := plan.Playlists[0]; way.Add != 2 || way.Skipped != 1 || len(way.Rows) != 3 || way.Rows[0].Status != report.ToAdd {
@@ -460,8 +462,8 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	plan, err := f.app.Copy.Plan(ctx, PlanRequest{Privacy: youtube.PrivacyPrivate})
-	if err == nil && !plan.Cancelled {
-		t.Fatalf("plan = %+v, want cancelled", plan)
+	if q := f.app.Copy.Quota(); err != nil || !plan.Cancelled || q.Searches != 0 {
+		t.Fatalf("plan = %+v quota = %+v err = %v, want it cancelled with no search spent", plan, q, err)
 	}
 	if _, err := f.app.Copy.Write(t.Context()); err == nil {
 		t.Error("an incomplete plan must not be written")
@@ -475,6 +477,46 @@ func TestCancelledPlanCannotBeWritten(t *testing.T) {
 	if _, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate}); !errors.Is(err, ErrResolveFirst) {
 		t.Errorf("planning after a write needs a fresh resolve: err = %v", err)
 	}
+}
+
+// Google gives 100 searches a day, however many times the app is opened or
+// the account connected. The count is there from the first screen.
+func TestTodaysSearchesOutliveTheSession(t *testing.T) {
+	f := newFixture(t, fakeapi.NewChannel())
+	wantQuota := func(when string, searches int64, units func(int64) bool) {
+		t.Helper()
+		q := f.app.Copy.Quota()
+		if q.Searches != searches || q.SearchesPerDay != 100 || !units(q.Units) || q.UnitsPerDay != 10000 {
+			t.Errorf("%s: quota = %+v, want %d searches", when, q, searches)
+		}
+	}
+	earlier := quota.NewMeter(f.dir) // another session, or the command line
+	earlier.Add(500, 98)
+	wantQuota("before any login", 98, func(units int64) bool { return units == 500 })
+	if in := time.Until(time.UnixMilli(f.app.Copy.Quota().ResetsAt)); in <= 0 || in > 25*time.Hour {
+		t.Errorf("the count starts over in %v, want it at the next midnight", in)
+	}
+
+	for range 2 { // the second time the searches are gone
+		f.connect(t)
+		if _, err := f.app.Copy.Resolve(t.Context(), []string{fakeapi.WayID, fakeapi.CoversID}); err != nil {
+			t.Fatal(err)
+		}
+		plan, err := f.app.Copy.Plan(t.Context(), PlanRequest{Privacy: youtube.PrivacyPrivate})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if waiting := plan.Playlists[0].Waiting + plan.Playlists[1].Waiting; waiting < 2 || !plan.SearchesExhausted {
+			t.Errorf("plan = %+v, want songs waiting for tomorrow", plan)
+		}
+		wantQuota("after a search", 100, func(units int64) bool { return units > 500 })
+	}
+	if n := f.ch.Counts().Searches; n != 2 {
+		t.Errorf("searches sent = %d, want the 2 the day had left", n)
+	}
+
+	earlier.Add(10000, 3) // retries can go past the limit
+	wantQuota("past the limit", 100, func(units int64) bool { return units == 10000 })
 }
 
 func init() { apihttp.FirstWait = time.Millisecond }
@@ -540,6 +582,7 @@ func TestExplainYouTubeRefusals(t *testing.T) {
 	for err, want := range map[error]string{
 		&youtube.APIError{Status: 400, Reason: "invalidPlaylistSnippet"}: "names take 1 to 150 characters",
 		&youtube.APIError{Status: 503, Reason: "backendError"}:           "(error 503)",
+		copier.ErrSiblingQuota: "Another playlist reached YouTube's daily quota",
 	} {
 		if got := explain(fmt.Errorf("%q: %w", "Covers", err)); !strings.Contains(got, want) {
 			t.Errorf("explain(%v) = %q, want %q in it", err, got, want)
